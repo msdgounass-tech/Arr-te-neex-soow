@@ -8,6 +8,7 @@ import { Checklist } from "@/components/seller/Checklist";
 import { Icon } from "@/components/ui/Icon";
 import { AiShortcut } from "@/components/ai/AiShortcut";
 import { ShopNumbers } from "@/components/ai/ShopNumbers";
+import { TodayActions } from "@/components/ai/TodayActions";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Tableau de bord" };
@@ -23,6 +24,7 @@ export default async function SellerDashboard() {
         <div><h1 className="text-2xl font-bold md:text-3xl">Tableau de bord</h1><p className="text-slate">{shop.name}</p></div>
         {canManage && <Link href="/vendeur/produits/nouveau" className="btn btn-primary press"><Icon name="plus" size={18} /> Ajouter un produit</Link>}
       </div>
+      <Suspense fallback={<div className="skeleton h-40 rounded-2xl" aria-label="Chargement des actions" />}><TodayActions shop={shop} pending={o.orders.pending} /></Suspense>
       <Suspense fallback={<div className="skeleton h-48 rounded-2xl" aria-label="Analyse en cours" />}><ShopNumbers /></Suspense>
       <AiShortcut title="Shoppy AI" text="Vos alertes, opportunités et actions de la semaine, calculées sur vos vraies données."
         links={[{ href: "/vendeur/ia", label: "Ouvrir Shoppy AI" }, { href: "/vendeur/ia/plan", label: "Mon plan d'action" }]} />
@@ -39,7 +41,7 @@ export default async function SellerDashboard() {
           <StatCard label="À confirmer" value={o.orders.pending} icon="bell" tone="orange" href="/vendeur/commandes?statut=pending" />
           <StatCard label="En cours" value={o.orders.inProgress} icon="truck" href="/vendeur/commandes?statut=en-cours" />
           <StatCard label="Terminées" value={o.orders.completed} icon="check" tone="success" href="/vendeur/commandes?statut=completed" />
-          <StatCard label="Chiffre d'affaires (30 j)" value={formatPrice(s?.revenue_completed ?? 0)} icon="wallet" hint="Commandes terminées uniquement" />
+          <StatCard label="Chiffre d'affaires (30 j)" value={s?.revenue_completed ?? 0} money icon="wallet" hint="Commandes terminées uniquement" />
         </div>
       </section>
 
@@ -48,8 +50,8 @@ export default async function SellerDashboard() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Produits publiés" value={o.products.published} icon="tag" href="/vendeur/produits" />
           <StatCard label="Indisponibles" value={o.products.unavailable} icon="eye-off" href="/vendeur/produits?filtre=indisponibles" />
-          <StatCard label="Visites de la boutique" value={formatNumber(s?.shop_views ?? 0)} icon="store" href="/vendeur/statistiques" />
-          <StatCard label="Consultations de produits" value={formatNumber(s?.product_views ?? 0)} icon="eye" href="/vendeur/statistiques" />
+          <StatCard label="Visites de la boutique" value={s?.shop_views ?? 0} icon="store" href="/vendeur/statistiques" />
+          <StatCard label="Consultations de produits" value={s?.product_views ?? 0} icon="eye" href="/vendeur/statistiques" />
         </div>
       </section>
 

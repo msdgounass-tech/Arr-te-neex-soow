@@ -296,3 +296,19 @@ select pg_temp.ok(jsonb_typeof(public.demand_insights(30) -> 'top_products') = '
 select pg_temp.ok((select count(*) >= 1 from public.admin_quiz_list((select id from public.learning_lessons where slug = 'prix-et-marge'))), 'l''administrateur lit les exercices avec leurs réponses');
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.ok(pg_temp.fails($$select public.demand_insights(30)$$, null), 'un client sans boutique n''accède pas à Demand Intelligence');
+
+-- ── Contrôle des annonces (migration 13)
+reset role;
+select pg_temp.ok(cardinality(public.listing_red_flags('Pistolet en plastique pour enfant')) = 1, 'terme à risque détecté');
+select pg_temp.ok(cardinality(public.listing_red_flags('Robe wax élégante, livraison à Dakar')) = 0, 'annonce normale non signalée');
+select pg_temp.ok('paiement suspect' = any(public.listing_red_flags('Envoyez l''argent avant par Western Union')), 'arnaque au paiement d''avance détectée');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(pg_temp.fails($$update public.products set description = 'Réplique parfaite' where shop_id = public.my_shop_id() and status = 'published'$$, 'ANNONCE_A_VERIFIER'),
+  'publication refusée pour une annonce à risque');
+update public.products set status = 'draft', description = 'Réplique parfaite' where shop_id = public.my_shop_id() and slug = 'robe-wax-elegante-coupe-droite';
+select public.request_listing_review((select id from public.products where slug = 'robe-wax-elegante-coupe-droite'));
+select pg_temp.ok((select status = 'pending' and 'contrefaçon' = any(terms) from public.listing_reviews), 'vérification demandée par le vendeur');
+select pg_temp.ok(pg_temp.fails($$select public.admin_review_listing((select product_id from public.listing_reviews), true)$$, 'INTERDIT'), 'le vendeur ne peut pas approuver son annonce');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select public.admin_review_listing((select product_id from public.listing_reviews), true);
+select pg_temp.ok((select status = 'published' from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'annonce approuvée et publiée par l''administration');

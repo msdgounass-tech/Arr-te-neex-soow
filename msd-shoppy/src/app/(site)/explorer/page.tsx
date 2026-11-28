@@ -6,6 +6,7 @@ import { ExploreToolbar } from "@/components/explore/Filters";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { ShopCard } from "@/components/shop/ShopCard";
 import { EmptyState } from "@/components/ui/bits";
+import { understand } from "@/lib/smart-search";
 import { getCategories, getDomains, getRegions, getTrustMap, logSearch, searchProducts, searchShops, type SearchParams } from "@/lib/queries";
 
 type Params = Record<string, string | undefined>;
@@ -27,6 +28,14 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
     region: sp.region || undefined, available: sp.dispo === "1" || undefined, sort, page, perPage: PER_PAGE,
   };
   const [domains, categories, regions] = await Promise.all([getDomains(), getCategories(), getRegions()]);
+  // Recherche intelligente : « robe moins de 15 000 f à Thiès » → filtres prix, région, disponibilité (si non déjà choisis).
+  const raw = query.q;
+  const u = raw && sp.brut !== "1" ? understand(raw, regions.map((r) => r.name)) : null;
+  if (u && u.chips.length) {
+    query.q = u.q || undefined;
+    query.max ??= u.max; query.min ??= u.min; query.region ??= u.region; query.available ??= u.available;
+    if (!query.sort && u.sort) query.sort = u.sort;
+  }
   const domainById = new Map(domains.map((d) => [d.id, d]));
 
   let content: React.ReactNode; let total = 0;
@@ -63,7 +72,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
     <div className="container-page py-5 md:py-8">
       <h1 className="sr-only">Explorer</h1>
       <div className="md:hidden"><Suspense><HeaderSearch /></Suspense></div>
-      {query.q && <p className="mt-4 text-lg font-semibold md:mt-0">Résultats pour « {query.q} »</p>}
+      {raw && <p className="mt-4 text-lg font-semibold md:mt-0">Résultats pour « {query.q ?? raw} »</p>}
+      {u && u.chips.length > 0 && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="text-slate">Shoppy a compris :</span>
+          {u.chips.map((c) => <span key={c} className="rounded-full bg-orange-soft px-2.5 py-0.5 font-medium text-orange-text">{c}</span>)}
+          <Link href={`/explorer?q=${encodeURIComponent(raw!)}&brut=1`} className="link">Chercher le texte exact</Link></p>
+      )}
       <div className="mt-4"><Suspense><ExploreToolbar domains={domains} categories={categories} regions={regions} total={total} view={view} /></Suspense></div>
       <div className="mt-5">{content}</div>
     </div>

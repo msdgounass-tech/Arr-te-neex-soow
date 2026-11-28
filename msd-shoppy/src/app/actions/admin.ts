@@ -38,3 +38,6 @@ export async function setAiSettingAction(_: ActionResult | null, form: FormData)
   if (extra.length > 2000) return { ok: false, error: "Consignes trop longues (2 000 caractères maximum)." };
   return run("admin_set_ai_setting", { p_task: String(form.get("task")), p_model: String(form.get("model") ?? ""), p_extra: extra }, ["/admin/ia"], "Réglage de la tâche enregistré.");
 }
+
+export const reviewListingAction = async (productId: string, approve: boolean) =>
+  run("admin_review_listing", { p_product: productId, p_approve: approve, p_note: null }, ["/admin/moderation", "/admin"], approve ? "Annonce approuvée et publiée." : "Annonce refusée, le vendeur est prévenu.");

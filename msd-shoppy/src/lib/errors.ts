@@ -48,6 +48,7 @@ const MESSAGES: Record<string, string> = {
   NIVEAU_INVALIDE: "Niveau non reconnu.",
   QUOTA_INVALIDE: "Quota invalide.",
   MODULE_INTROUVABLE: "Module introuvable.",
+  ANNONCE_A_VERIFIER: "Votre annonce contient un terme à vérifier (produit réglementé ou paiement à risque). Elle est enregistrée en brouillon et envoyée à l'équipe Shoppy, qui vous répond rapidement par notification.",
   PRODUIT_INACCESSIBLE: "Ce produit n'appartient pas à votre boutique.",
 };
 

@@ -5,11 +5,11 @@ import { AiError, CopyBlock, Thinking, UsageLine } from "@/components/ai/AiBits"
 
 type Out = { whatsapp: string; facebook: string; instagram: string; tiktok: string; variants: string[]; video: { hook: string; scenes: string[]; voiceover: string }; audience: string[]; visual_tips: string[] };
 
-export function AdWriter({ products, initial, canTranslate }: { products: { id: string; title: string }[]; initial?: string; canTranslate: boolean }) {
+export function AdWriter({ products, initial, initialBrief, canTranslate }: { products: { id: string; title: string }[]; initial?: string; initialBrief?: string; canTranslate: boolean }) {
   const ai = useAi<Out>("ad_copy");
   const tr = useAi<{ text: string; note: string | null }>("translate");
   const [productId, setProductId] = useState(initial && products.some((p) => p.id === initial) ? initial : products[0]?.id ?? "");
-  const [brief, setBrief] = useState("");
+  const [brief, setBrief] = useState(initialBrief ?? "");
   const r = ai.result;
   const translate = (text: string) => canTranslate ? (t: "en" | "wo" | "fr") => void tr.run({ text, target: t }) : undefined;
   return (

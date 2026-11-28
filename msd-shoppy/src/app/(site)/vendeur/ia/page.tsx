@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 export const metadata = { title: "Vue d'ensemble" };
 
 const MODULE_FEATURE: Record<string, string> = {
-  "/vendeur/ia/plan": "action_plan", "/vendeur/ia/conseiller": "ai_chat", "/vendeur/ia/marche": "market", "/vendeur/ia/concurrents": "competitors",
+  "/vendeur/ia/plan": "action_plan", "/vendeur/ia/calendrier": "sales", "/vendeur/ia/conseiller": "ai_chat", "/vendeur/ia/marche": "market", "/vendeur/ia/concurrents": "competitors",
   "/vendeur/ia/ventes": "sales", "/vendeur/ia/prix": "pricing", "/vendeur/ia/creer": "ai_content", "/vendeur/ia/publicite": "ai_ads",
   "/vendeur/ia/stock": "stock", "/vendeur/ia/fidelisation": "ai_chat",
 };

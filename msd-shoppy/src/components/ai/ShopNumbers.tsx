@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
 import { aiConfigured } from "@/lib/ai/provider";
-import { delta, salesFindings, stockAlerts, conversion, type SalesInsights } from "@/lib/insights";
+import { delta, salesFindings, stockAlerts, conversion } from "@/lib/insights";
+import { getSalesInsights } from "@/lib/ai/data";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { ConfidenceTag } from "@/components/ai/Locked";
 import { AdvisorInline } from "@/components/ai/AdvisorInline";
+import { CountUp } from "@/components/motion/CountUp";
 
 const QUESTION = "Analyse les chiffres de ma boutique sur les 30 derniers jours : ce qui marche, ce qui ne marche pas, pourquoi, et les 3 actions les plus utiles cette semaine.";
 
@@ -18,8 +20,7 @@ function Trend({ cur, prev }: { cur: number; prev: number }) {
 /** Bloc « Shoppy AI analyse vos chiffres » : constats calculés sur les vraies données + analyse rédigée à la demande. */
 export async function ShopNumbers() {
   const sb = await supabaseServer();
-  const [{ data }, { data: lvl }] = await Promise.all([sb.rpc("ai_sales_insights", { p_days: 30 }), sb.rpc("feature_level", { p_feature: "ai_chat" })]);
-  const s = data as SalesInsights | null;
+  const [s, { data: lvl }] = await Promise.all([getSalesInsights(30), sb.rpc("feature_level", { p_feature: "ai_chat" })]);
   if (!s) return null;
   const t = s.totals;
   const notes = [...salesFindings(s), ...stockAlerts(s).filter((a) => a.level !== "dormant").map((a) => ({ kind: a.level, productId: a.productId, title: a.title, text: a.text, tone: "danger" as const, confidence: "moyenne" as const }))].slice(0, 3);
@@ -30,10 +31,10 @@ export async function ShopNumbers() {
       <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-ink text-white"><Icon name="sparkles" size={20} /></span>
         <div><h2 id="ai-numbers" className="font-semibold">Shoppy AI analyse vos chiffres</h2><p className="text-xs text-slate">30 derniers jours, comparés aux 30 précédents · données réelles</p></div></div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div><span className="text-xs text-slate">Consultations</span><b className="block font-display text-xl">{formatNumber(t.views)}</b><Trend cur={t.views} prev={t.views_prev} /></div>
-        <div><span className="text-xs text-slate">Commandes</span><b className="block font-display text-xl">{formatNumber(t.orders)}</b><Trend cur={t.orders} prev={t.orders_prev} /></div>
+        <div><span className="text-xs text-slate">Consultations</span><b className="block font-display text-xl"><CountUp value={t.views} /></b><Trend cur={t.views} prev={t.views_prev} /></div>
+        <div><span className="text-xs text-slate">Commandes</span><b className="block font-display text-xl"><CountUp value={t.orders} /></b><Trend cur={t.orders} prev={t.orders_prev} /></div>
         <div><span className="text-xs text-slate">Conversion</span><b className="block font-display text-xl">{conv == null ? "—" : `${conv} %`}</b><ConfidenceTag value={t.views >= 200 ? "bonne" : t.views >= 30 ? "moyenne" : "faible"} /></div>
-        <div><span className="text-xs text-slate">Chiffre d'affaires</span><b className="block font-display text-xl">{formatPrice(t.revenue)}</b><Trend cur={t.revenue} prev={t.revenue_prev} /></div>
+        <div><span className="text-xs text-slate">Chiffre d'affaires</span><b className="block font-display text-xl"><CountUp value={t.revenue} kind="money" /></b><Trend cur={t.revenue} prev={t.revenue_prev} /></div>
       </div>
       {notes.length > 0 ? (
         <ul className="space-y-2">{notes.map((n) => (

@@ -13,6 +13,7 @@
   --dur-sheet-exit: 250ms;
   --dur-toast: 400ms;
   --stagger: 50ms;
+  --dur-count: 600ms;
 }
 
 /* Appui : retour immédiat sur tout élément pressable */

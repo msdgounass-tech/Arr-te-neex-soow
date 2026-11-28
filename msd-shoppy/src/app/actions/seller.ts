@@ -135,7 +135,13 @@ export async function saveProductAction(input: { id?: string; fields: Record<str
 
   let id = input.id;
   if (id) {
-    const { error } = await sb.from("products").update(p.data).eq("id", id).eq("shop_id", shop.id);
+    let { error } = await sb.from("products").update(p.data).eq("id", id).eq("shop_id", shop.id);
+    if (error?.message.includes("ANNONCE_A_VERIFIER")) {
+      // Texte à risque sur une annonce publiée : enregistré en brouillon et envoyé en vérification.
+      ({ error } = await sb.from("products").update({ ...p.data, status: "draft" }).eq("id", id).eq("shop_id", shop.id));
+      if (!error) { await sb.rpc("request_listing_review", { p_product: id }); revalidatePath("/vendeur/produits");
+        return { ok: false, error: friendlyError({ message: "ANNONCE_A_VERIFIER" }), data: { id: id!, status: "draft" } } as ActionResult<{ id: string; status: string }>; }
+    }
     if (error) return { ok: false, error: friendlyError(error) };
   } else {
     const { data, error } = await sb.from("products").insert({ ...p.data, shop_id: shop.id, status: "draft" }).select("id").single();
@@ -158,7 +164,10 @@ export async function saveProductAction(input: { id?: string; fields: Record<str
   let status = "draft";
   if (input.publish) {
     const { error } = await sb.rpc("publish_product", { p_product: id });
-    if (error) { revalidatePath("/vendeur/produits"); return { ok: false, error: friendlyError(error), data: { id, status: "draft" } } as ActionResult<{ id: string; status: string }>; }
+    if (error) {
+      if (error.message.includes("ANNONCE_A_VERIFIER")) await sb.rpc("request_listing_review", { p_product: id });
+      revalidatePath("/vendeur/produits"); return { ok: false, error: friendlyError(error), data: { id, status: "draft" } } as ActionResult<{ id: string; status: string }>;
+    }
     status = "published";
   } else {
     const { data } = await sb.from("products").select("status").eq("id", id).single();

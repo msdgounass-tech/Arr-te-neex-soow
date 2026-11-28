@@ -12,6 +12,8 @@ import { TrustMini } from "@/components/shop/Trust";
 import { ShopAvatar } from "@/components/shop/ShopCard";
 import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
+import { ReviewSummary } from "@/components/shop/ReviewSummary";
+import { CompareButton } from "@/components/product/Compare";
 import { SITE } from "@/lib/site";
 
 export const revalidate = 60;
@@ -68,7 +70,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="mt-2"><TrustMini trust={trust} shopSlug={shop.slug} /></div>
           <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
           <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
-          <div className="mt-3 flex gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><ShareButton url={`/p/${product.slug}`} title={product.title} shopId={shop.id} productId={product.id} /></div>
+          <div className="mt-3 flex gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><ShareButton url={`/p/${product.slug}`} title={product.title} shopId={shop.id} productId={product.id} /><CompareButton productId={product.id} /></div>
 
           <Link href={`/b/${shop.slug}`} className="card press mt-6 flex items-center gap-3 p-3">
             <ShopAvatar shop={shop} size={48} />
@@ -88,6 +90,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <section className="mt-6"><h2 className="mb-2 font-semibold">Description</h2>
             <div className="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink/90">{product.description || "Le vendeur n'a pas encore ajouté de description. Contactez-le pour plus de détails."}</div>
           </section>
+          <ReviewSummary shopId={shop.id} />
           <p className="mt-6 rounded-2xl bg-mist p-4 text-xs text-slate">Le paiement et la livraison se règlent directement avec le vendeur. Une commande passée sur Shoppy by MSD vous permet de suivre son statut et de laisser un avis vérifié.</p>
         </div>
       </div>

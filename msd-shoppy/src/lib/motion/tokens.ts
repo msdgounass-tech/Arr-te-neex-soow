@@ -15,4 +15,5 @@ export const dur = {
   sheetExit: 0.25,
   toast: 0.4,
   stagger: 0.05,
+  count: 0.6,
 } as const;

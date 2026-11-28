@@ -1,6 +1,5 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HeaderSearch } from "@/components/layout/HeaderSearch";
@@ -29,7 +28,7 @@ function Section({ title, href, children, reveal = true }: { title: string; href
 // Images de catégories présentes dans public/images/categories (sinon, l'icône est affichée).
 const CATEGORY_IMAGES = new Set<string>(readCategoryImages());
 function readCategoryImages(): string[] {
-  try { return readdirSync(join(process.cwd(), "public/images/categories")).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/\.webp$/, "")); }
+  try { return readdirSync(join(process.cwd(), "public/images/categories")).filter((f) => f.endsWith(".svg")).map((f) => f.replace(/\.svg$/, "")); }
   catch { return []; }
 }
 
@@ -54,7 +53,7 @@ export default async function HomePage() {
             Les boutiques du Sénégal, réunies en un seul endroit.
           </h1>
           <p className="mt-3 max-w-xl text-base font-medium text-ink md:text-lg">Trouvez un produit, comparez les vendeurs et commandez directement chez eux.</p>
-          <div className="mt-5 max-w-2xl"><Suspense fallback={<div className="h-14 rounded-full bg-white" />}><HeaderSearch large placeholder="Robe wax, téléphone, engrais…" /></Suspense></div>
+          <div className="mt-5 max-w-2xl"><Suspense fallback={<div className="h-14 rounded-full bg-white" />}><HeaderSearch large placeholder="Ex. robe moins de 15 000 F à Dakar" /></Suspense></div>
         </div>
       </section>
 
@@ -65,9 +64,8 @@ export default async function HomePage() {
             <li key={d.id}>
               <Link href={`/explorer?domaine=${d.id}`} aria-label={d.name} className="press flex h-full flex-col items-center gap-2 rounded-2xl p-1.5 text-center hover:bg-mist">
                 {CATEGORY_IMAGES.has(d.slug) ? (
-                  <span className="relative aspect-square w-full max-w-20 overflow-hidden rounded-2xl bg-orange-soft">
-                    <Image src={`/images/categories/${d.slug}.webp`} alt="" fill sizes="(min-width: 768px) 96px, 22vw" className="object-cover" />
-                  </span>
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/images/categories/${d.slug}.svg`} alt="" width={160} height={160} loading="lazy" className="aspect-square w-full max-w-20 rounded-2xl" />
                 ) : (
                   <span className="grid aspect-square w-full max-w-20 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name={d.icon} size={26} /></span>
                 )}
