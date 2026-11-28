@@ -11,8 +11,19 @@ import { toast } from "@/components/ui/toast";
 type Mode = "signin" | "signup" | "forgot" | "reset";
 
 const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/compte");
-/** Navigation complète : le serveur lit la session fraîchement créée et choisit la bonne page. */
-const goAfterLogin = (next: string | null) => window.location.assign(`/auth/destination${next ? `?suite=${encodeURIComponent(safeNext(next))}` : ""}`);
+/** Après connexion : page demandée, sinon administration, espace vendeur ou compte (choisi ici, sans détour par le serveur). */
+async function goAfterLogin(next: string | null, userId?: string) {
+  if (next && safeNext(next) !== "/compte") { window.location.assign(safeNext(next)); return; }
+  let dest = "/compte";
+  if (userId) {
+    const sb = supabaseBrowser();
+    const [{ data: prof }, { data: shop }] = await Promise.all([
+      sb.from("profiles").select("is_platform_admin").eq("id", userId).maybeSingle(),
+      sb.from("shops").select("id").eq("owner_id", userId).maybeSingle()]);
+    dest = prof?.is_platform_admin ? "/admin" : shop ? "/vendeur" : "/compte";
+  }
+  window.location.assign(dest);
+}
 
 export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
   const router = useRouter();
@@ -35,16 +46,16 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
     const sb = supabaseBrowser();
     try {
       if (mode === "signin") {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast("Vous êtes connecté.");
-        goAfterLogin(next);
+        await goAfterLogin(next, data.user?.id);
         return;
       } else if (mode === "signup") {
         const { data, error } = await sb.auth.signUp({ email, password, options: {
           data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?suite=${encodeURIComponent(safeNext(next))}` } });
         if (error) throw error;
-        if (data.session) { toast("Compte créé. Bienvenue sur Shoppy by MSD."); goAfterLogin(next); return; }
+        if (data.session) { toast("Compte créé. Bienvenue sur Shoppy by MSD."); await goAfterLogin(next, data.user?.id); return; }
         else setSent(true);
       } else if (mode === "forgot") {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?suite=/nouveau-mot-de-passe` });

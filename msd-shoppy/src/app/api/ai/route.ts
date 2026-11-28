@@ -9,7 +9,7 @@ import { friendlyError } from "@/lib/errors";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 // À incrémenter à chaque changement des consignes : invalide le cache des anciennes générations.
-const PROMPT_VERSION = "v4:";
+const PROMPT_VERSION = "v5:";
 
 const AI_ERRORS: Record<string, [number, string]> = {
   IA_NON_CONFIGUREE: [503, "Shoppy AI n'est pas encore activé sur la plateforme (clé du fournisseur d'IA non configurée). Les analyses calculées restent disponibles."],

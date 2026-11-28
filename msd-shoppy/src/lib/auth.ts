@@ -5,11 +5,16 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Profile, Shop, Subscription, SubscriptionStatus } from "@/lib/types";
 
-export const getUser = cache(async () => {
+export interface SessionUser { id: string; email: string | undefined }
+
+/** Utilisateur connecté. getClaims vérifie la signature du jeton (clés ES256) localement : pas d'aller-retour réseau à chaque page. */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
   if (!isSupabaseConfigured) return null;
   const supabase = await supabaseServer();
-  const { data } = await supabase.auth.getUser();
-  return data.user ?? null;
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub || c.is_anonymous) return null;
+  return { id: c.sub, email: typeof c.email === "string" ? c.email : undefined };
 });
 
 export async function requireUser(next: string) {

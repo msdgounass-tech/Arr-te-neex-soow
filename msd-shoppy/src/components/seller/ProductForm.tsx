@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/toast";
 import { SuccessMark } from "@/components/motion/SuccessMark";
 import { AiFill, type AiFillResult } from "@/components/ai/AiFill";
+import { PhotoEditor, type EditorHints } from "./PhotoEditor";
 
 type V = { key: string; id?: string; size: string; color: string; model: string; sku: string; price: string; stock: string };
 const toV = (v: ProductVariant): V => ({ key: v.id, id: v.id, size: v.size ?? "", color: v.color ?? "", model: v.model ?? "", sku: v.sku ?? "", price: v.price ? String(v.price) : "", stock: v.stock != null ? String(v.stock) : "" });
@@ -32,6 +33,14 @@ export function ProductForm({ product, images: initialImages, variants: initialV
   const [pending, start] = useTransition();
   const [celebrate, setCelebrate] = useState(false);
   const [aiDone, setAiDone] = useState<{ r: AiFillResult; files: File[] } | null>(null);
+  const [editing, setEditing] = useState<{ files: File[]; hints?: EditorHints } | null>(null);
+  /** Toute photo passe par la retouche (cadrage carré, lumière, inscription) avant l'envoi. */
+  function startEdit(list: FileList | File[] | null, hints?: EditorHints) {
+    const files = Array.from(list ?? []).filter((x) => x.type.startsWith("image/")).slice(0, 8 - images.length);
+    if (!files.length) return;
+    if (!productId && (f.title.trim().length < 3 || !Number(f.price))) { setError("Indiquez d'abord le titre et le prix, puis ajoutez les photos."); return; }
+    setEditing({ files, hints });
+  }
   function applyAi(r: AiFillResult, files: File[]) {
     const cat = r.category ? categories.find((c) => c.slug === r.category) : undefined;
     setF((cur) => ({ ...cur, title: r.title.slice(0, 120), description: r.description.slice(0, 5000), category_id: cat ? String(cat.id) : cur.category_id }));
@@ -98,6 +107,8 @@ export function ProductForm({ product, images: initialImages, variants: initialV
   }
 
   return (
+    <>
+    {editing && <PhotoEditor files={editing.files} hints={editing.hints} onCancel={() => setEditing(null)} onDone={(out) => { setEditing(null); void onFiles(out); }} />}
     <form onSubmit={(e) => { e.preventDefault(); void save(true); }} noValidate className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <fieldset disabled={!canManage} className="space-y-5">
         {ai && <AiFill enabled={ai.enabled} reason={ai.reason} context={{ title: f.title, description: f.description, price: f.price }} onResult={applyAi} />}
@@ -111,7 +122,7 @@ export function ProductForm({ product, images: initialImages, variants: initialV
               <div className="mt-3 rounded-xl bg-mist p-3">
                 <p>Indiquez le <b>prix</b> plus bas, puis ajoutez les {aiDone.files.length} photo(s) analysée(s) à la fiche.</p>
                 <button type="button" className="btn btn-sm btn-primary press mt-2" disabled={!Number(f.price) || uploading > 0}
-                  onClick={async () => { const fl = aiDone.files; setAiDone((d) => d && { ...d, files: [] }); await onFiles(fl); }}>Ajouter ces photos à la fiche</button>
+                  onClick={() => { const fl = aiDone.files; setAiDone((d) => d && { ...d, files: [] }); startEdit(fl, { caption: aiDone.r.photo_caption ?? undefined, focus: aiDone.r.focus }); }}>Retoucher et ajouter ces photos</button>
                 {!Number(f.price) && <p className="mt-1 text-xs text-slate">Le bouton s'active dès que le prix est indiqué.</p>}
               </div>)}
           </section>
@@ -136,10 +147,10 @@ export function ProductForm({ product, images: initialImages, variants: initialV
             {Array.from({ length: uploading }).map((_, i) => <li key={`u${i}`} className="skeleton aspect-square rounded-xl" aria-label="Envoi en cours" />)}
             {images.length + uploading < 8 && (
               <li><label className="press flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-xs text-slate hover:border-[#cfd3db]">
-                <Icon name="upload" /> Ajouter<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} /></label></li>
+                <Icon name="upload" /> Ajouter<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { startEdit(e.target.files); e.target.value = ""; }} /></label></li>
             )}
           </ul>
-          <p className="hint">Lumière du jour, fond uni, plusieurs angles. Les photos sont optimisées automatiquement avant l'envoi.</p>
+          <p className="hint">Lumière du jour, fond uni, plusieurs angles. Avant l'envoi, vous pouvez cadrer, éclairer et ajouter une inscription sur chaque photo.</p>
         </section>
 
         <section className="card space-y-4 p-5">
@@ -189,5 +200,6 @@ export function ProductForm({ product, images: initialImages, variants: initialV
         </div>
       </aside>
     </form>
+    </>
   );
 }

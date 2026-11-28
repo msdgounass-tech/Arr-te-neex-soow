@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: { default: "Espace vendeur", template
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {
   const { shop, subscription, status } = await requireShop();
   const sb = await supabaseServer();
-  await sb.rpc("ensure_subscription_reminders");
-  const { count } = await sb.from("orders").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "pending");
+  const [, { count }] = await Promise.all([sb.rpc("ensure_subscription_reminders"),
+    sb.from("orders").select("id", { count: "exact", head: true }).eq("shop_id", shop.id).eq("status", "pending")]);
   const trialDays = subscription && status === "trial" ? Math.max(0, Math.ceil((new Date(subscription.trial_ends_at).getTime() - Date.now()) / 86_400_000)) : null;
   return (
     <div className="container-page py-4 md:py-8">

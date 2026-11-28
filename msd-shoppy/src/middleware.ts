@@ -18,9 +18,10 @@ export async function middleware(request: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
+  // Rafraîchit la session si besoin et vérifie le jeton localement (clé publique ES256 mise en cache).
+  const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  if (!data.user && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+  if (!data?.claims?.sub && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     url.search = `?suite=${encodeURIComponent(path + request.nextUrl.search)}`;

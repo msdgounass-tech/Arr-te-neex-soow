@@ -8,7 +8,8 @@ export async function GET(request: NextRequest) {
   const go = (p: string) => NextResponse.redirect(new URL(p, url.origin));
   if (suite && suite.startsWith("/") && !suite.startsWith("//") && suite !== "/compte") return go(suite);
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
+  const { data } = await sb.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
   if (!user) return go("/connexion");
   const [{ data: profile }, { data: shop }] = await Promise.all([
     sb.from("profiles").select("is_platform_admin").eq("id", user.id).maybeSingle(),

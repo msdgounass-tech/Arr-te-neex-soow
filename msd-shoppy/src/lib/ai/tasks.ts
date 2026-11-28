@@ -23,6 +23,8 @@ export const productContentSchema = z.object({
   detected_product: z.string().nullable().describe("Type de produit identifié sur la photo, ou null"),
   visible_features: z.array(z.string()).describe("Caractéristiques réellement visibles sur les photos (couleur, forme, matière apparente, accessoires), 2 à 6"),
   presentation_tips: z.array(z.string()).describe("2 à 4 conseils concrets pour mieux présenter ce produit (photos, mise en scène, informations à ajouter)"),
+  photo_caption: z.string().nullable().describe("Inscription courte à afficher sur la photo principale (2 à 5 mots), uniquement à partir d'informations fournies par le vendeur (livraison, garantie, état, nouveauté). null si rien de vérifiable."),
+  focus: z.object({ x: z.number(), y: z.number() }).nullable().describe("Centre du produit sur la PREMIÈRE photo, en pourcentage de la largeur (x) et de la hauteur (y), de 0 à 100 ; null sans photo"),
 });
 
 export const adCopySchema = z.object({

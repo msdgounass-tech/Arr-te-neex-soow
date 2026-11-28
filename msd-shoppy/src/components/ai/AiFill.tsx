@@ -6,7 +6,8 @@ import { AiError, Thinking, UsageLine } from "@/components/ai/AiBits";
 import { Icon } from "@/components/ui/Icon";
 
 export type AiFillResult = { title: string; description: string; category: string | null; keywords: string[]; selling_points: string[];
-  to_verify: string[]; detected_product: string | null; visible_features: string[]; presentation_tips: string[] };
+  to_verify: string[]; detected_product: string | null; visible_features: string[]; presentation_tips: string[];
+  photo_caption: string | null; focus: { x: number; y: number } | null };
 
 async function toBase64(file: File) {
   const buf = new Uint8Array(await file.arrayBuffer());

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireShop } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -5,7 +6,7 @@ import { StatCard } from "@/components/seller/StatCard";
 import { BarChart } from "@/components/seller/BarChart";
 import { MarkStepDone } from "@/components/seller/MarkStepDone";
 import { formatNumber, formatPrice } from "@/lib/format";
-import { AiShortcut } from "@/components/ai/AiShortcut";
+import { ShopNumbers } from "@/components/ai/ShopNumbers";
 import type { SellerStats } from "@/lib/types";
 
 export const metadata = { title: "Statistiques" };
@@ -22,8 +23,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <MarkStepDone stepKey="understand_stats" />
-      <AiShortcut title="Comprendre ces chiffres" text="Shoppy AI explique vos résultats produit par produit et propose des actions concrètes."
-        links={[{ href: "/vendeur/ia/ventes", label: "Analyse des ventes" }, { href: "/vendeur/ia/conseiller?q=Explique-moi+mes+statistiques+et+dis-moi+quoi+faire", label: "Poser une question" }]} />
+      <Suspense fallback={<div className="skeleton h-48 rounded-2xl" aria-label="Analyse en cours" />}><ShopNumbers /></Suspense>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-2xl font-bold md:text-3xl">Statistiques</h1>
         <nav aria-label="Période" className="flex rounded-full bg-mist p-1">
