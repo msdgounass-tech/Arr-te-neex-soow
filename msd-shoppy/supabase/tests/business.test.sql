@@ -377,3 +377,14 @@ select pg_temp.ok(public.buyer_ai_reserve((select id from public.products where 
 select pg_temp.ok(pg_temp.fails($$select public.buyer_ai_reserve(gen_random_uuid())$$, 'PRODUIT_INTROUVABLE'), 'question refusée sur un produit inexistant');
 reset role;
 select pg_temp.ok((select count(*) = 0 from public.ai_usage where feature = 'buyer_ask' and created_at >= date_trunc('month', now()) and feature = 'ai_content'), 'les questions acheteurs ne consomment pas le quota du vendeur');
+
+-- ── Recherche par photo (migration 16)
+select pg_temp.as_anon();
+select pg_temp.ok(public.photo_search_reserve() > 0, 'un visiteur peut lancer une recherche par photo');
+select pg_temp.ok(pg_temp.fails($$select * from public.photo_search_log$$, 'permission'), 'le journal des recherches par photo est réservé à l''administration');
+reset role;
+update public.ai_modules set enabled = false where feature = 'photo_search';
+select pg_temp.as_anon();
+select pg_temp.ok(pg_temp.fails($$select public.photo_search_reserve()$$, 'MODULE_DESACTIVE'), 'recherche par photo désactivable par l''administration');
+reset role;
+update public.ai_modules set enabled = true where feature = 'photo_search';

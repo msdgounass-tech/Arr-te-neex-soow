@@ -1,22 +1,53 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { compressImage } from "@/lib/compress";
+import { toast } from "@/components/ui/toast";
 
-/** Recherche : la requête est transmise à Explorer (?q=…) et y reste affichée. */
+async function toBase64(file: File) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Recherche texte (?q=…) ou par photo : la photo est transformée en requête par Shoppy AI, puis la recherche normale s'applique. */
 export function HeaderSearch({ large = false, placeholder = "Rechercher un produit, une boutique…" }: { large?: boolean; placeholder?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  async function byPhoto(f: File | undefined) {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const { file: c } = await compressImage(f, 768, 0.8);
+      const mediaType = (["image/webp", "image/jpeg", "image/png"].includes(c.type) ? c.type : "image/jpeg") as "image/jpeg";
+      const r = await fetch("/api/ai/photo-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaType, data: await toBase64(c) }) });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok || !json.query) { toast(json.error ?? "Recherche par photo impossible.", "error", 5000); return; }
+      setQ(json.query);
+      router.push(`/explorer?q=${encodeURIComponent(json.query)}&photo=${encodeURIComponent(json.label ?? "")}`);
+    } catch { toast("Recherche par photo impossible. Vérifiez votre connexion.", "error"); }
+    finally { setBusy(false); if (file.current) file.current.value = ""; }
+  }
+
   return (
     <form role="search" action="/explorer" onSubmit={(e) => { e.preventDefault(); router.push(`/explorer${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`); }}
       className="relative w-full">
       <label htmlFor={large ? "search-hero" : "search-header"} className="sr-only">Rechercher</label>
       <Icon name="search" size={large ? 22 : 18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate" />
       <input id={large ? "search-hero" : "search-header"} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
-        placeholder={placeholder} enterKeyHint="search" autoComplete="off"
-        className={`w-full rounded-full border border-line bg-white text-ink placeholder:text-slate focus:border-transparent focus:outline-2 focus:outline-orange-strong ${large ? "h-14 pl-12 pr-28 text-base shadow-sm" : "h-11 pl-11 pr-4 text-sm"}`} />
-      {large && <button type="submit" className="btn btn-primary press absolute right-1.5 top-1/2 h-11 -translate-y-1/2">Chercher</button>}
+        placeholder={busy ? "Shoppy AI regarde votre photo…" : placeholder} enterKeyHint="search" autoComplete="off" disabled={busy}
+        className={`w-full rounded-full border border-line bg-white text-ink placeholder:text-slate focus:border-transparent focus:outline-2 focus:outline-orange-strong ${large ? "h-14 pl-12 pr-40 text-base shadow-sm" : "h-11 pl-11 pr-12 text-sm"}`} />
+      <label className={`press absolute top-1/2 grid -translate-y-1/2 cursor-pointer place-items-center rounded-full text-slate hover:bg-mist hover:text-ink ${large ? "right-[7.25rem] h-11 w-11" : "right-1 h-9 w-9"} ${busy ? "animate-pulse" : ""}`}
+        aria-label="Rechercher avec une photo" title="Rechercher avec une photo">
+        <Icon name="image" size={large ? 22 : 18} />
+        <input ref={file} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => void byPhoto(e.target.files?.[0])} />
+      </label>
+      {large && <button type="submit" className="btn btn-primary press absolute right-1.5 top-1/2 h-11 -translate-y-1/2" disabled={busy}>Chercher</button>}
     </form>
   );
 }
