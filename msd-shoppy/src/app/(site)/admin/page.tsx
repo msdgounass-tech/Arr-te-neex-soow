@@ -9,15 +9,20 @@ export const metadata = { title: "Vue d'ensemble" };
 
 export default async function AdminHome() {
   const sb = await supabaseServer();
-  const [{ data }, { data: orders }] = await Promise.all([
+  const [{ data }, { data: orders }, { data: ai }] = await Promise.all([
     sb.rpc("admin_overview"),
+    sb.rpc("admin_ai_overview"),
     sb.from("orders").select("id, number, status, total, created_at, shop:shops(name)").order("created_at", { ascending: false }).limit(8),
   ]);
+  const budget = (ai as { budget?: { used_pct: number | null; alert_pct: number } } | null)?.budget;
   const o = (data ?? {}) as Record<string, number>;
   const recent = (orders ?? []) as unknown as (Pick<Order, "id" | "number" | "status" | "total" | "created_at"> & { shop: { name: string } | null })[];
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold md:text-3xl">Vue d'ensemble</h1>
+      {budget?.used_pct != null && budget.used_pct >= budget.alert_pct && (
+        <Link href="/admin/ia" role="alert" className="press block rounded-2xl bg-danger-soft p-4 text-sm text-danger"><b>Shoppy AI : {budget.used_pct} % du budget mensuel consommé.</b> Voir les coûts et le budget</Link>
+      )}
       {(o.payments_pending > 0 || o.tickets_open > 0) && (
         <div className="grid gap-2 sm:grid-cols-2">
           {o.payments_pending > 0 && <Link href="/admin/paiements" className="press rounded-2xl bg-ink p-4 text-sm text-white"><b>{o.payments_pending} paiement{o.payments_pending > 1 ? "s" : ""} d'abonnement</b> à vérifier</Link>}

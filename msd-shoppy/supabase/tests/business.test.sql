@@ -453,3 +453,29 @@ select pg_temp.ok((public.seller_stats(30) ->> 'orders')::int = (public.seller_s
 select pg_temp.ok((public.demand_insights(30) -> 'totals') ? 'orders_completed', 'Demand Intelligence distingue commandes confirmées et terminées');
 select pg_temp.ok(((public.demand_insights(30, 999) -> 'totals') ->> 'product_views')::int = 0, 'totaux filtrés par domaine (domaine sans activité = 0)');
 reset role;
+
+-- ── Budget Shoppy AI et coûts (migration 18)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(pg_temp.fails($$select public.admin_set_ai_budget(1000, 80, false)$$, 'INTERDIT'), 'seul l''administrateur règle le budget IA');
+select pg_temp.ok((select count(*) = 0 from public.ai_budget), 'le budget IA est invisible des vendeurs');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select public.admin_set_ai_budget(0.01, 80, true);
+reset role;
+update public.photo_search_log set cost_usd = 0.02 where id = (select min(id) from public.photo_search_log);
+select pg_temp.as_anon();
+select pg_temp.ok(pg_temp.fails($$select public.photo_search_reserve()$$, 'BUDGET_IA_ATTEINT'), 'budget atteint : la recherche par photo s''arrête');
+select pg_temp.ok(pg_temp.fails($$select public.buyer_ai_reserve((select id from public.products where slug = 'robe-wax-elegante-coupe-droite'))$$, 'BUDGET_IA_ATTEINT'), 'budget atteint : l''assistant acheteur s''arrête');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select pg_temp.ok((public.admin_ai_overview() -> 'by_feature') @> '[{"feature":"photo_search"}]', 'le coût de la recherche par photo figure dans la vue administrateur');
+select pg_temp.ok((public.admin_ai_overview() -> 'budget' ->> 'used_pct')::numeric >= 100, 'pourcentage du budget consommé calculé');
+select pg_temp.ok((select count(*) >= 1 from public.admin_audit where table_name = 'ai_budget'), 'modification du budget journalisée');
+select public.admin_set_ai_budget(25, 80, true);
+select pg_temp.as_anon();
+select pg_temp.ok(public.photo_search_reserve() > 0, 'budget relevé : la recherche par photo reprend');
+reset role;
+-- Cache : une photo déjà analysée est resservie sans nouvel appel.
+select public.photo_search_finalize((select max(id) from public.photo_search_log), true, 'sac cuir marron', 'claude-haiku-5-5', 900, 40, 0.0001, repeat('a', 64), 'Un sac en cuir marron');
+select pg_temp.as_anon();
+select pg_temp.ok(public.photo_search_cached(repeat('a', 64)) ->> 'query' = 'sac cuir marron', 'même photo : résultat resservi depuis le cache');
+select pg_temp.ok(public.photo_search_cached('court') is null, 'empreinte invalide refusée par le cache');
+reset role;

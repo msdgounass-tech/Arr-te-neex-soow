@@ -42,6 +42,7 @@ const MESSAGES: Record<string, string> = {
   MODULE_DESACTIVE: "Ce module de Shoppy AI est momentanément désactivé.",
   FONCTION_NON_INCLUSE: "Cette fonction n'est pas incluse dans votre formule.",
   QUOTA_EPUISE: "Vous avez utilisé tout votre quota Shoppy AI de ce mois pour cette fonction.",
+  BUDGET_IA_ATTEINT: "Shoppy AI a atteint son budget du mois : les nouvelles générations reprendront bientôt. Les analyses calculées restent disponibles.",
   TROP_DE_REQUETES: "Trop de demandes en peu de temps. Patientez une minute.",
   STATUT_INVALIDE: "Statut non reconnu.",
   ACTION_INTROUVABLE: "Recommandation introuvable.",

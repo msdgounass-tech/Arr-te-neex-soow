@@ -39,6 +39,13 @@ export async function setAiSettingAction(_: ActionResult | null, form: FormData)
   return run("admin_set_ai_setting", { p_task: String(form.get("task")), p_model: String(form.get("model") ?? ""), p_extra: extra }, ["/admin/ia"], "Réglage de la tâche enregistré.");
 }
 
+export async function setAiBudgetAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const usd = Number(String(form.get("monthly_usd") ?? "").replace(",", "."));
+  const pct = Number(form.get("alert_pct"));
+  if (!Number.isFinite(usd) || usd < 0) return { ok: false, error: "Indiquez un budget valide (en dollars)." };
+  return run("admin_set_ai_budget", { p_monthly_usd: usd, p_alert_pct: pct, p_hard_stop: form.get("hard_stop") === "on" }, ["/admin/ia", "/admin"], "Budget Shoppy AI enregistré.");
+}
+
 export const reviewListingAction = async (productId: string, approve: boolean) =>
   run("admin_review_listing", { p_product: productId, p_approve: approve, p_note: null }, ["/admin/moderation", "/admin"], approve ? "Annonce approuvée et publiée." : "Annonce refusée, le vendeur est prévenu.");
 

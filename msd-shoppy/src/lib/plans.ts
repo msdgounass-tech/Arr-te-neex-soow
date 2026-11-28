@@ -66,6 +66,9 @@ export const FEATURE_LABEL: Record<string, string> = {
   stock: "Gestion intelligente du stock",
   action_plan: "Plan d'action",
   export: "Rapports exportables",
+  coupons: "Coupons de réduction",
+  buyer_ask: "Assistant des acheteurs (questions sur les fiches)",
+  photo_search: "Recherche par photo (acheteurs)",
 };
 
 export type Level = "none" | "basic" | "full" | "advanced";

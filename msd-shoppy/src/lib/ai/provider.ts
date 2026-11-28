@@ -34,13 +34,17 @@ export function estimateCost(model: string, inputTokens: number, outputTokens: n
   return Math.round(((inputTokens * p.input + outputTokens * p.output) / 1_000_000) * 1e6) / 1e6;
 }
 
+export const DEFAULT_MODEL = "claude-haiku-5-5";
+export const defaultModel = () => process.env.SHOPPY_AI_MODEL || DEFAULT_MODEL;
+
 export function aiConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 class AnthropicProvider implements AiProvider {
   name = "anthropic";
-  model = process.env.SHOPPY_AI_MODEL || "claude-opus-5-5";
+  // Modèle économique par défaut ; un modèle plus puissant se choisit tâche par tâche dans /admin/ia.
+  model = process.env.SHOPPY_AI_MODEL || DEFAULT_MODEL;
   private client = new Anthropic({ maxRetries: 2, timeout: 60_000 });
 
   async generate<T extends z.ZodType>(req: AiRequest<T>): Promise<AiResult<z.infer<T>>> {
