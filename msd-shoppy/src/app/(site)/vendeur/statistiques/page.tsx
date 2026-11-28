@@ -40,10 +40,11 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           <StatCard label="Consultations de produits" value={formatNumber(s.product_views)} icon="eye" />
           <StatCard label="Contacts (appel + WhatsApp)" value={formatNumber(contacts)} icon="phone" hint={`${s.whatsapp} WhatsApp · ${s.calls} appels`} />
           <StatCard label="Ajouts en favori" value={formatNumber(s.favorites)} icon="heart" />
-          <StatCard label="Commandes reçues" value={formatNumber(s.orders)} icon="package" tone="orange" />
+          <StatCard label="Commandes reçues" value={formatNumber(s.orders)} icon="package" tone="orange"
+            hint={s.orders_confirmed != null ? `${s.orders_confirmed} confirmées · ${s.orders_cancelled ?? 0} annulées ou refusées` : undefined} />
           <StatCard label="Ventes confirmées" value={formatNumber(s.completed_orders)} icon="check" tone="success" hint="Commandes terminées" />
           <StatCard label="Chiffre d'affaires" value={formatPrice(s.revenue_completed)} icon="wallet" hint="Commandes terminées uniquement" />
-          <StatCard label="Partages" value={formatNumber(s.shares)} icon="share" />
+          <StatCard label="Partages" value={formatNumber(s.shares)} icon="share" hint={s.cart_adds != null ? `${s.cart_adds} ajouts au panier` : undefined} />
         </div>
         <div className="grid gap-4 xl:grid-cols-2">
           <BarChart title="Consultations par jour" unit="consultations" data={s.series.map((d) => ({ day: d.day, value: d.views }))} />
@@ -68,7 +69,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         <section className="card space-y-2 p-5 text-sm">
           <h2 className="font-semibold">Comment lire ces chiffres</h2>
           {conversion != null && <p><b>{conversion} %</b> des consultations de produits ont mené à une commande sur la période.</p>}
-          <p className="text-slate">Une visite ou une consultation est comptée une fois par session de navigation. Vos propres visites ne sont jamais comptées.</p>
+          <p className="text-slate">Une visite ou une consultation est comptée une fois par visiteur et par demi-heure ; les répétitions et les clics automatiques sont ignorés. Vos propres visites ne sont jamais comptées. Les périodes couvrent des jours entiers, aujourd&apos;hui inclus.</p>
           <p className="text-slate">Les ventes confirmées correspondent aux commandes terminées sur Shoppy by MSD. Les commandes annulées ou refusées, et les ventes conclues uniquement sur WhatsApp, n'y figurent pas.</p>
           <Link href="/vendeur/assistant#understand_stats" className="link inline-block">Guide : comprendre ses statistiques</Link>
         </section>

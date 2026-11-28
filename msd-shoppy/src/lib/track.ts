@@ -14,6 +14,15 @@ function visitSource(): string | null {
   } catch { return null; }
 }
 
+/** Identifiant aléatoire du navigateur (aucune donnée personnelle) : permet à la base d'ignorer les répétitions. */
+function visitorId(): string | null {
+  try {
+    let v = localStorage.getItem("msd-vid");
+    if (!v) { v = crypto.randomUUID(); localStorage.setItem("msd-vid", v); }
+    return v;
+  } catch { return null; }
+}
+
 /** Enregistre une interaction réelle (au plus une fois par session pour les consultations). */
 export function track(shopId: string, type: EventType, productId?: string) {
   if (!isSupabaseConfigured) return;
@@ -21,5 +30,5 @@ export function track(shopId: string, type: EventType, productId?: string) {
     const key = `msd-seen:${type}:${productId ?? shopId}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* navigation privée */ }
   }
-  void supabaseBrowser().rpc("track_event", { p_shop: shopId, p_type: type, p_product: productId ?? null, p_source: visitSource() });
+  void supabaseBrowser().rpc("track_event", { p_shop: shopId, p_type: type, p_product: productId ?? null, p_source: visitSource(), p_visitor: visitorId() });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { aiConfigured, getProvider } from "@/lib/ai/provider";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -20,8 +20,7 @@ N'invente aucune marque ni caractéristique invisible. Ne décris jamais une per
 
 /** Recherche par photo (acheteurs) : la photo devient une requête, puis la recherche normale s'applique. La photo n'est pas conservée. */
 export async function POST(req: Request) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
-  if (!rateLimit(`photo:${ip}`, 5, 10 * 60_000)) return NextResponse.json({ error: "Trop de recherches par photo. Réessayez dans quelques minutes ou tapez votre recherche." }, { status: 429 });
+  if (!(await rateLimit("photo", clientIp(req.headers)))) return NextResponse.json({ error: "Trop de recherches par photo. Réessayez dans quelques minutes ou tapez votre recherche." }, { status: 429 });
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Photo invalide." }, { status: 400 });
   if (!aiConfigured()) return NextResponse.json({ error: "La recherche par photo n'est pas disponible pour le moment." }, { status: 503 });

@@ -68,7 +68,7 @@ export interface Address {
 }
 export interface SellerStats {
   days: number; shop_views: number; product_views: number; calls: number; whatsapp: number; shares: number; favorites: number;
-  orders: number; completed_orders: number; revenue_completed: number;
+  orders: number; orders_confirmed?: number; orders_cancelled?: number; cart_adds?: number; completed_orders: number; revenue_completed: number;
   series: { day: string; views: number; orders: number }[];
   top_products: { id: string; title: string; views: number }[];
 }

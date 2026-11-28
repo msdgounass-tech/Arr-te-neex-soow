@@ -4,10 +4,11 @@ import { confidence, delta } from "@/lib/insights";
 import { formatNumber } from "@/lib/format";
 
 export type Demand = {
-  days: number;
-  totals: { searches: number; searches_no_result: number; product_views: number; favorites: number; cart_adds: number; orders_confirmed: number };
+  days: number; domain?: number | null;
+  totals: { searches: number; searches_no_result: number; product_views: number; product_views_prev?: number; favorites: number; cart_adds: number;
+    orders_confirmed: number; orders_completed?: number };
   series: { day: string; views: number; cart_adds: number; orders: number; searches: number }[];
-  categories: { id: number; name: string; domain_id: number; views: number; views_prev: number; favorites: number; cart_adds: number; orders: number; supply: number; demand_per_offer: number | null }[];
+  categories: { id: number; name: string; domain_id: number; views: number; views_prev: number; favorites: number; cart_adds: number; orders: number; orders_completed?: number; supply: number; demand_per_offer: number | null }[];
   top_searches: { term: string; count: number; avg_results: number }[];
   unmet_searches: { term: string; count: number; avg_results: number }[];
   top_products: { title: string; shop: string; views: number; cart_adds: number; favorites: number }[] | null;
@@ -40,6 +41,12 @@ function Bars({ rows }: { rows: { label: string; value: number; hint: string }[]
   );
 }
 
+function viewsTrend(now: number, prev?: number) {
+  if (prev == null) return "";
+  const v = delta(now, prev);
+  return v == null ? "pas de période précédente" : `${v > 0 ? "+" : ""}${v} % vs période précédente`;
+}
+
 export function DemandDashboard({ d, limited = false }: { d: Demand; limited?: boolean }) {
   const t = d.totals;
   const cats = limited ? d.categories.slice(0, 3) : d.categories;
@@ -47,11 +54,13 @@ export function DemandDashboard({ d, limited = false }: { d: Demand; limited?: b
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-2"><ConfidenceTag value={confidence(t.product_views, t.orders_confirmed)} />
-        <span className="text-xs text-slate">{d.days} derniers jours · toute la marketplace · données agrégées et anonymes</span></div>
-      <DataNote>Une consultation, un favori, un ajout au panier ou une recherche montrent un intérêt : ce ne sont pas des achats. Seules les commandes confirmées sont des achats. Aucun historique individuel n'est montré.</DataNote>
+        <span className="text-xs text-slate">{d.days} derniers jours, aujourd&apos;hui inclus · {d.domain ? "secteur sélectionné" : "toute la marketplace"} · données agrégées et anonymes</span></div>
+      <DataNote>Une consultation, un favori, un ajout au panier ou une recherche montrent un intérêt : ce ne sont pas des achats. Une commande confirmée est acceptée par le vendeur ; une commande terminée est livrée et clôturée. Chaque visiteur n'est compté qu'une fois par produit et par demi-heure. Aucun historique individuel n'est montré.</DataNote>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {[["Recherches", t.searches, `${t.searches_no_result} sans résultat`], ["Consultations de produits", t.product_views, ""], ["Favoris", t.favorites, ""],
-          ["Ajouts au panier", t.cart_adds, "mesurés depuis le 28/11/2026"], ["Commandes confirmées", t.orders_confirmed, "achats réels"]].map(([l, v, h]) => (
+        {[["Recherches", t.searches, `${t.searches_no_result} sans résultat${d.domain ? " · tous secteurs" : ""}`],
+          ["Consultations de produits", t.product_views, viewsTrend(t.product_views, t.product_views_prev)], ["Favoris", t.favorites, ""],
+          ["Ajouts au panier", t.cart_adds, "mesurés depuis le 28/11/2026"], ["Commandes confirmées", t.orders_confirmed, "acceptées par le vendeur"],
+          ["Commandes terminées", t.orders_completed ?? 0, "livrées et clôturées"]].map(([l, v, h]) => (
           <div key={l as string} className="card p-4"><span className="text-sm text-slate">{l}</span><b className="block font-display text-2xl">{formatNumber(v as number)}</b>{h && <span className="text-xs text-slate">{h}</span>}</div>))}
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

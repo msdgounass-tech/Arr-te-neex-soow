@@ -40,7 +40,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { product, images, variants, shop, category, trust } = data;
   const [shopInfo, similar] = await Promise.all([
     getShopBySlug(shop.slug),
-    searchProducts({ category: product.category_id ?? undefined, perPage: 11, sort: "popular" }),
+    searchProducts({ category: product.category_id ?? undefined, perPage: 11, sort: "popular", available: true }),
   ]);
   const others = similar.items.filter((p) => p.id !== product.id).slice(0, 10);
   const similarTrust = await getTrustMap(others.map((p) => p.shop.id));

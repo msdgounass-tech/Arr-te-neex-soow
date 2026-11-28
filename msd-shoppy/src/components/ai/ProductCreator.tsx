@@ -31,13 +31,18 @@ export function ProductCreator({ products, categories, canTranslate, initialId }
     if (!list?.length) return;
     setBusy(true);
     const added: typeof photos = [];
-    for (const f of Array.from(list).slice(0, MAX - photos.length)) {
-      if (!f.type.startsWith("image/")) continue;
-      const { file } = await compressImage(f, 1024, 0.8);
-      added.push({ mediaType: (["image/webp", "image/jpeg", "image/png"].includes(file.type) ? file.type : "image/jpeg") as "image/webp", data: await toBase64(file), url: URL.createObjectURL(file) });
-    }
-    setPhotos((p) => [...p, ...added].slice(0, MAX));
-    setBusy(false);
+    let failed = 0;
+    try {
+      for (const f of Array.from(list).slice(0, MAX - photos.length)) {
+        if (!f.type.startsWith("image/")) { failed++; continue; }
+        try {
+          const { file } = await compressImage(f, 1024, 0.8);
+          added.push({ mediaType: (["image/webp", "image/jpeg", "image/png"].includes(file.type) ? file.type : "image/jpeg") as "image/webp", data: await toBase64(file), url: URL.createObjectURL(file) });
+        } catch { failed++; }
+      }
+      setPhotos((p) => [...p, ...added].slice(0, MAX));
+      if (failed) toast(`${failed} photo(s) n'ont pas pu être lues. Essayez une photo JPEG ou PNG.`, "error", 5000);
+    } finally { setBusy(false); }
   }
   function submit() {
     const p = products.find((x) => x.id === existing);

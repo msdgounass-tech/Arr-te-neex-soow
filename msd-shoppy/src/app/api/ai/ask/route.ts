@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { AiError, aiConfigured, getProvider } from "@/lib/ai/provider";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { formatPrice } from "@/lib/format";
 
 export const runtime = "nodejs";
@@ -20,8 +20,7 @@ Si l'information n'y figure pas, réponds found=false et dis simplement que le v
 
 /** Assistant acheteur : réponse tirée de la fiche, plafonnée par visiteur et par jour. */
 export async function POST(req: Request) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
-  if (!rateLimit(`ask:${ip}`, 6, 10 * 60_000)) return NextResponse.json({ error: "Trop de questions en peu de temps. Réessayez dans quelques minutes, ou écrivez au vendeur." }, { status: 429 });
+  if (!(await rateLimit("ask", clientIp(req.headers)))) return NextResponse.json({ error: "Trop de questions en peu de temps. Réessayez dans quelques minutes, ou écrivez au vendeur." }, { status: 429 });
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Question invalide." }, { status: 400 });
   if (!aiConfigured()) return NextResponse.json({ error: "L'assistant n'est pas disponible pour le moment. Écrivez au vendeur." }, { status: 503 });

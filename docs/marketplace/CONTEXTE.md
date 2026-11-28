@@ -23,7 +23,7 @@ Fichier de reprise : à lire en premier dans toute nouvelle session, avant d'ouv
 | Fin de commande | Vendeur : livrée → terminée ; ou client : « J'ai bien reçu » (expédiée/livrée → terminée) | Seules les commandes terminées comptent comme ventes |
 | Badges | Calculés en base : e-mail confirmé, vendeur confirmé (5 commandes, 3 avis ≥ 4/5), très réactif (90 % < 24 h), établie (6 mois) ; « vérifiée » par l'admin | Critères vérifiables, non attribuables par le vendeur |
 | Qualité des fiches | Score 0–100 en base (photos 30, titre 15, description 25, prix 10, catégorie 10, disponibilité 10) ; obligatoire pour publier : catégorie + 1 photo | Ne bloque jamais au-delà de l'obligatoire |
-| Statistiques | Événements réels (visites, consultations, appels, WhatsApp, partages, favoris), 1 fois par session, visites du vendeur exclues | Aucune statistique inventée |
+| Statistiques | Événements réels (visites, consultations, appels, WhatsApp, partages, favoris, paniers), dédoublonnés en base par visiteur (empreinte anonyme, IP jamais stockée) et plafonnés contre les robots, visites du vendeur exclues ; périodes en jours calendaires entiers (migration 17) | Aucune statistique inventée |
 | Langue / monnaie | Français, FCFA (XOF) | V1 Sénégal |
 | Tarifs | Starter 2 900 F, Pro 5 000 F, Business 12 000 F / mois ; annuel avec mois offerts | Décidés par le propriétaire (2026-11-28) |
 | Ambiance sonore | Composée en Web Audio, désactivée par défaut, jamais de démarrage automatique | Aucun fichier, aucun impact sur le chargement |

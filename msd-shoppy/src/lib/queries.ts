@@ -56,9 +56,9 @@ export async function searchProducts(p: SearchParams): Promise<{ items: ProductC
   return { items: await getProductCardsByIds(rows.map((r) => r.id)), total: rows[0]?.total_count ?? 0 };
 }
 
-export async function logSearch(term: string, results: number) {
+export async function logSearch(term: string, results: number, visitor?: string) {
   if (!isSupabaseConfigured) return;
-  await supabasePublic().rpc("log_search", { p_term: term, p_results: results });
+  await supabasePublic().rpc("log_search", { p_term: term, p_results: results, p_visitor: visitor ?? null });
 }
 
 export async function searchShops(q?: string, domain?: number, region?: string, limit = 24): Promise<Shop[]> {

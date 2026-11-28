@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { compressImage } from "@/lib/compress";
+import { toast } from "@/components/ui/toast";
 import { useAi } from "@/components/ai/useAi";
 import { AiError, Thinking, UsageLine } from "@/components/ai/AiBits";
 import { Icon } from "@/components/ui/Icon";
@@ -38,10 +39,13 @@ export function AiFill({ enabled, reason, context, onResult }: {
     setFiles((p) => [...p, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX));
   }
   async function run() {
-    const images = await Promise.all(files.map(async ({ file }) => {
-      const { file: c } = await compressImage(file, 1024, 0.8);
-      return { mediaType: (["image/webp", "image/jpeg", "image/png"].includes(c.type) ? c.type : "image/jpeg") as "image/webp", data: await toBase64(c) };
-    }));
+    let images: { mediaType: "image/webp"; data: string }[];
+    try {
+      images = await Promise.all(files.map(async ({ file }) => {
+        const { file: c } = await compressImage(file, 1024, 0.8);
+        return { mediaType: (["image/webp", "image/jpeg", "image/png"].includes(c.type) ? c.type : "image/jpeg") as "image/webp", data: await toBase64(c) };
+      }));
+    } catch (e) { toast((e as Error).message || "Une photo n'a pas pu être lue.", "error", 5000); return; }
     const r = await ai.run({ notes: [notes, context.description ? `Description actuelle : ${context.description}` : ""].filter(Boolean).join("\n"),
       title: context.title, price: Number(context.price) || undefined, images });
     if (r) { onResult(r, files.map((f) => f.file)); setOpen(false); }

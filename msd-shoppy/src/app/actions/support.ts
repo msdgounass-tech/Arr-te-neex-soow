@@ -2,12 +2,11 @@
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { friendlyError, type ActionResult } from "@/lib/errors";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { headers } from "next/headers";
 
 export async function submitTicketAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!rateLimit(`ticket:${ip}`, 5, 60 * 60 * 1000)) return { ok: false, error: "Trop de messages envoyés. Réessayez dans une heure." };
+  if (!(await rateLimit("ticket", clientIp(await headers())))) return { ok: false, error: "Trop de messages envoyés. Réessayez dans une heure." };
   if (form.get("website")) return { ok: true, message: "Message envoyé." }; // champ piège anti-robot
   const parsed = z.object({
     email: z.email("Indiquez une adresse e-mail valide."),

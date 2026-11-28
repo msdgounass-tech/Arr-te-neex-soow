@@ -40,8 +40,8 @@ export default async function HomePage() {
   const [domains, newest, popular, recommended, shops] = await Promise.all([
     getDomains(),
     searchProducts({ sort: "newest", perPage: 10 }),
-    searchProducts({ sort: "popular", perPage: 10 }),
-    searchProducts({ sort: "relevance", perPage: 10 }),
+    searchProducts({ sort: "popular", perPage: 10, available: true }),
+    searchProducts({ sort: "relevance", perPage: 10, available: true }),
     searchShops(undefined, undefined, undefined, 8),
   ]);
   const all: ProductCardData[] = [...newest.items, ...popular.items, ...recommended.items];

@@ -388,3 +388,68 @@ select pg_temp.as_anon();
 select pg_temp.ok(pg_temp.fails($$select public.photo_search_reserve()$$, 'MODULE_DESACTIVE'), 'recherche par photo désactivable par l''administration');
 reset role;
 update public.ai_modules set enabled = true where feature = 'photo_search';
+
+-- ── Fiabilité des statistiques et anti-abus (migration 17)
+reset role;
+select pg_temp.as_anon();
+select set_config('request.headers', '{"x-forwarded-for":"41.82.10.1"}', false);
+-- Un visiteur qui recharge la page 50 fois ne compte que pour une consultation.
+select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'product_view', (select id from public.products where shop_id = (select id from public.shops where name = 'Bamba Tech') limit 1), null, 'visiteur-a')
+  from generate_series(1, 50);
+-- Un autre visiteur sur la même connexion mobile (même IP) est bien compté.
+select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'product_view', (select id from public.products where shop_id = (select id from public.shops where name = 'Bamba Tech') limit 1), null, 'visiteur-b');
+reset role;
+select pg_temp.ok((select count(*) = 2 from public.events where type = 'product_view' and visitor like 'v:%'), 'consultations répétées dédoublonnées, visiteurs distincts conservés');
+select pg_temp.ok((select count(*) = 0 from public.events where visitor like '%41.82%'), 'l''adresse IP brute n''est jamais stockée');
+-- Changer d'identifiant à chaque appel ne permet pas de dépasser le plafond par connexion.
+select pg_temp.as_anon();
+select set_config('request.headers', '{"x-forwarded-for":"41.82.10.2"}', false);
+select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'whatsapp_click', null, null, 'robot-' || g) from generate_series(1, 700) g;
+reset role;
+select pg_temp.ok((select count(*) <= 600 from public.events where type = 'whatsapp_click'), 'plafond d''événements par connexion appliqué (robot à identifiants changeants)');
+select pg_temp.ok(pg_temp.fails($$set role anon; select * from public.rate_hits$$, 'permission'), 'compteurs de limitation illisibles par les visiteurs');
+reset role;
+select pg_temp.ok(pg_temp.fails($$set role anon; select * from public.app_secrets$$, 'permission'), 'sel de hachage inaccessible');
+reset role;
+-- Recherches : une même recherche répétée n'est comptée qu'une fois ; tendances = au moins 2 visiteurs distincts.
+delete from public.search_log;
+select pg_temp.as_anon();
+select public.log_search('sac a main', 4, 'srv-visiteur1') from generate_series(1, 30);
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.search_log where term = 'sac a main'), 'recherche répétée par le même visiteur comptée une seule fois');
+select pg_temp.as_anon();
+select public.log_search('terme-' || g, 0, 'srv-spammeur') from generate_series(1, 60) g;
+reset role;
+select pg_temp.ok((select count(*) = 40 from public.search_log where visitor = 's:srv-spammeur'), 'un visiteur ne peut pas enregistrer plus de 40 recherches par heure');
+-- Limitation persistante côté serveur : limite fixée en base, sujet obligatoire.
+select pg_temp.as_anon();
+select pg_temp.ok((select bool_and(public.rate_check('photo', 'empreinte-test-1')) from generate_series(1, 5)), '5 recherches par photo autorisées');
+select pg_temp.ok(public.rate_check('photo', 'empreinte-test-1') = false, 'la 6e recherche par photo est refusée (limite persistante)');
+select pg_temp.ok(pg_temp.fails($$select public.rate_check('illimite', 'empreinte-test-1')$$, 'ACTION_INVALIDE'), 'type de limite inconnu refusé');
+-- Tri « Populaires » : un produit en rupture n'est pas mis en avant.
+reset role;
+insert into public.products (shop_id, title, slug, description, price, status, availability, category_id, published_at)
+  select shop_id, 'Pagne tissé main', 'pagne-tisse-main', 'Pagne tissé à la main, 2 mètres, coton.', 9000, 'draft', 'in_stock', category_id, now()
+  from public.products where slug = 'robe-wax-elegante-coupe-droite';
+insert into public.product_images (product_id, url, width, height) select id, 'https://exemple.test/p.webp', 1200, 1200 from public.products where slug = 'pagne-tisse-main';
+update public.products set status = 'published' where slug = 'pagne-tisse-main';
+-- La robe a des commandes et des favoris : elle serait première… sauf si elle est en rupture.
+update public.products set availability = 'out_of_stock' where slug = 'robe-wax-elegante-coupe-droite';
+select pg_temp.as_anon();
+select pg_temp.ok((select availability <> 'out_of_stock' from public.products where id = (select id from public.search_products(null, null, null, null, null, null, null, null, 'popular') limit 1)),
+  'tri « Populaires » : produit en rupture relégué');
+reset role;
+update public.products set availability = 'in_stock' where slug = 'robe-wax-elegante-coupe-droite';
+select pg_temp.as_anon();
+select pg_temp.ok((select p.slug = 'robe-wax-elegante-coupe-droite' from public.products p where p.id = (select id from public.search_products(null, null, null, null, null, null, null, null, 'popular') limit 1)),
+  'tri « Populaires » : le produit le plus commandé passe en tête quand il est disponible');
+reset role;
+-- Périodes harmonisées et commandes ventilées.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(public.period_since(7) = date_trunc('day', now()) - interval '6 days', 'période de 7 jours = 7 jours calendaires, aujourd''hui inclus');
+select pg_temp.ok((public.seller_stats(30) ->> 'orders')::int = (public.seller_stats(30) ->> 'orders_confirmed')::int
+  + (public.seller_stats(30) ->> 'orders_cancelled')::int + (select count(*) from public.orders where shop_id = public.my_shop_id() and status = 'pending' and created_at >= public.period_since(30)),
+  'commandes reçues = confirmées + annulées/refusées + en attente');
+select pg_temp.ok((public.demand_insights(30) -> 'totals') ? 'orders_completed', 'Demand Intelligence distingue commandes confirmées et terminées');
+select pg_temp.ok(((public.demand_insights(30, 999) -> 'totals') ->> 'product_views')::int = 0, 'totaux filtrés par domaine (domaine sans activité = 0)');
+reset role;
