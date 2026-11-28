@@ -52,7 +52,7 @@ npm run dev                   # http://localhost:3000
 
 ```bash
 npm test                                  # tests unitaires (format, qualité, assistant, images, jetons d'animation)
-PGPORT=54322 scripts/test-db.sh           # migrations + 155 tests métier et sécurité sur un PostgreSQL local vierge
+PGPORT=54322 scripts/test-db.sh           # migrations + 200 tests métier et sécurité sur un PostgreSQL local vierge
 npm run typecheck && npm run build
 ```
 

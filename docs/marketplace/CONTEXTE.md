@@ -16,7 +16,7 @@ Fichier de reprise : à lire en premier dans toute nouvelle session, avant d'ouv
 | Dépôt | Sous-dossier `msd-shoppy/` de ce dépôt | Seul dépôt accessible à cette session ; déplaçable tel quel dans un dépôt dédié |
 | Base de données | Supabase **dédié** (à créer) ; jamais `gounass-luxury` (4 applications, tables `products`/`orders` déjà prises) | Isolation des données et des comptes |
 | Panier | Multi-boutiques, **une commande par boutique** | Chaque vendeur gère ses commandes ; frais de livraison par boutique |
-| Commande sans compte | **Non** (consultation libre, commande avec compte) | Avis vérifiés, suivi, notifications |
+| Commande sans compte | **Oui depuis le 2026-11-28** (décision du propriétaire) : session invité Supabase, commandes seulement, clé serveur `GUEST_ORDER_KEY` exigée par la base, numéro mobile valide, plafonds (6/24 h par invité, 5 en cours par numéro, 5/h par connexion), code secret de suivi par commande (jamais stocké en clair, blocage après 5 erreurs), page `/suivi`, rattachement au compte créé ensuite | Le code ne vérifie pas le numéro ; avis et réclamations restent réservés aux comptes |
 | Expiration de l'abonnement | Boutique masquée, gestion en lecture seule, commandes en cours toujours traitables, **rien n'est supprimé** | Demande du cahier des charges |
 | Paiement des abonnements (V1) | Le vendeur déclare la référence Wave / Orange Money → statut « paiement en attente » → validation par un administrateur | Aucun paiement simulé ; API Wave/Orange Money à brancher plus tard |
 | Paiement des achats | Directement au vendeur (à la livraison, Wave, Orange Money) | Shoppy by MSD n'encaisse rien en V1 |
@@ -103,3 +103,13 @@ Revue des animations : `/review-animations` en 3 passes — Bloquer, Bloquer, pu
 
 - **2026-11-25** — Analyse de l'environnement, plan, installation des 4 skills, architecture d'animations, vérification technique (maquette Motion testée, 3 corrections).
 - **2026-11-26** — Développement de Shoppy by MSD : schéma, RLS et fonctions métier (58 tests) ; design system (orange #F26B1D / #C9480B, encre #1C2230, Bricolage Grotesque + Onest) ; expérience client complète ; espace vendeur complet avec assistant ; abonnements (essai, déclaration, rappels) ; promotion Facebook ; centre d'aide ; SEO (métadonnées, JSON-LD Product/Store, sitemap, robots, aperçu Open Graph). Aucun déploiement.
+
+## Chantiers 1 à 4 (2026-11-28) — migrations 17 à 19
+| Chantier | Contenu | Où |
+| --- | --- | --- |
+| 1. Fiabilité et sécurité | Limitation persistante (`rate_hits`, `rate_check`), statistiques dédoublonnées et plafonnées, périodes harmonisées, Demand Intelligence filtrée, tri « Populaires » réel | migration 17, `lib/rate-limit.ts`, `lib/track.ts` |
+| 2. Shoppy AI et coûts | Haiku par défaut, budget mensuel global avec alerte et arrêt automatique (25 $ par défaut, réglable dans `/admin/ia`), coût de la recherche par photo inclus, cache des photos (7 jours), cause des échecs journalisée | migration 18, `/admin/ia` |
+| 3. Ventes et confiance | Commande sans compte, `/suivi`, réclamations (`/reclamations/[id]`, `/vendeur/reclamations`, `/admin/reclamations`), campagnes (origine et nom de campagne sur la commande, tableau dans les statistiques), retours visibles sur la fiche produit, recherche sans résultat (synonymes locaux) | migration 19 |
+| 4. Design | Orange conservé + bleu nuit `#172033` + gris clair `#F2F5F3`, accueil, cartes, navigation, statistiques, identité Shoppy AI (`.ai-badge`, `.ai-surface`) | `globals.css`, `app/(site)/page.tsx` |
+
+Réglages externes faits : Supabase « connexions anonymes » activées (pour la commande invité) ; Vercel `RATE_LIMIT_SECRET` et `GUEST_ORDER_KEY` (sensibles) ; empreinte de la clé invité dans `app_secrets` (hors dépôt).
