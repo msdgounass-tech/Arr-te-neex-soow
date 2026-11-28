@@ -46,7 +46,7 @@ export default async function SellerProducts({ searchParams }: { searchParams: P
           const ql = qualityLabel(p.quality_score);
           return (
             <li key={p.id} className="card flex gap-3 p-3">
-              <Link href={`/vendeur/produits/${p.id}`} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-mist">{img ? <Image src={img.url} alt="" fill sizes="80px" className="object-cover" /> : <span className="grid h-full place-items-center text-slate"><Icon name="image" /></span>}</Link>
+              <Link href={`/vendeur/produits/${p.id}`} aria-label={`Modifier « ${p.title} »`} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-mist">{img ? <Image src={img.url} alt="" fill sizes="80px" className="object-cover" /> : <span className="grid h-full place-items-center text-slate"><Icon name="image" /></span>}</Link>
               <div className="min-w-0 flex-1">
                 <Link href={`/vendeur/produits/${p.id}`} className="line-clamp-1 font-medium hover:underline">{p.title}</Link>
                 <p className="text-sm"><b>{formatPrice(p.price)}</b>{p.stock != null && <span className="text-slate"> · stock {p.stock}</span>}{p.sku && <span className="text-slate"> · réf. {p.sku}</span>}</p>

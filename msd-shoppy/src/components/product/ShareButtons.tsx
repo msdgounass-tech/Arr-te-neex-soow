@@ -5,13 +5,9 @@ import { toast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/Sheet";
 import { track } from "@/lib/track";
 import { SITE } from "@/lib/site";
+import { copyText } from "@/lib/clipboard";
 
-async function copy(text: string) {
-  try { await navigator.clipboard.writeText(text); return true; } catch {
-    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
-    const ok = document.execCommand("copy"); ta.remove(); return ok;
-  }
-}
+const copy = copyText;
 
 /** Partage (WhatsApp, Facebook, lien direct, partage natif du téléphone). */
 export function ShareButton({ url, title, shopId, productId, compact = false }: { url: string; title: string; shopId: string; productId?: string; compact?: boolean }) {

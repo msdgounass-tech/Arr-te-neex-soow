@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { cart, groupByShop, useCart } from "@/lib/store/cart";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { placeOrdersAction } from "@/app/actions/orders";
+import { rememberGuestOrders } from "@/lib/guest-orders";
+import { visitAttribution } from "@/lib/track";
 import { formatPrice } from "@/lib/format";
 import type { Address, DeliveryZone, Region } from "@/lib/types";
 import { EmptyState } from "@/components/ui/bits";
@@ -16,8 +18,8 @@ const PAYMENTS = [
   ["orange_money_direct", "Orange Money, directement au vendeur", "Le vendeur vous indique son numéro Orange Money après confirmation."],
 ] as const;
 
-export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
-  { regions: Region[]; addresses: Address[]; defaultName: string; defaultPhone: string }) {
+export function CheckoutForm({ regions, addresses, defaultName, defaultPhone, guest = false }:
+  { regions: Region[]; addresses: Address[]; defaultName: string; defaultPhone: string; guest?: boolean }) {
   const router = useRouter();
   const lines = useCart();
   const groups = groupByShop(lines);
@@ -25,7 +27,7 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
   const def = addresses.find((a) => a.is_default) ?? addresses[0];
   const [form, setForm] = useState({
     recipient_name: def?.recipient_name ?? defaultName, phone: def?.phone ?? defaultPhone, region: def?.region ?? "", city: def?.city ?? "",
-    address_details: def?.details ?? "", note: "", payment_method: "cash_on_delivery", save_address: addresses.length === 0,
+    address_details: def?.details ?? "", note: "", payment_method: "cash_on_delivery", save_address: !guest && addresses.length === 0, website: "",
   });
   const [zones, setZones] = useState<Record<string, DeliveryZone[]>>({});
   const [coupons, setCoupons] = useState<Record<string, { code: string; discount: number; label: string }>>({});
@@ -82,10 +84,13 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
     setError(null); setErrors({});
     start(async () => {
       const res = await placeOrdersAction(lines.map((l) => ({ product_id: l.productId, variant_id: l.variantId, quantity: l.quantity })),
-        { ...form, zones: Object.fromEntries(Object.entries(chosen).filter(([, v]) => v)), coupons: Object.fromEntries(Object.entries(coupons).map(([k, v]) => [k, v.code])) });
+        { ...form, zones: Object.fromEntries(Object.entries(chosen).filter(([, v]) => v)), coupons: Object.fromEntries(Object.entries(coupons).map(([k, v]) => [k, v.code])) },
+        visitAttribution());
       if (!res.ok) { setError(res.error); setErrors(res.fields ?? {}); return; }
       cart.clear();
-      router.replace(`/commande/confirmation?n=${encodeURIComponent((res.data ?? []).map((o) => o.number).join(","))}`);
+      const placed = res.data ?? [];
+      if (guest) rememberGuestOrders(placed, form.phone);
+      router.replace(`/commande/confirmation?n=${encodeURIComponent(placed.map((o) => o.number).join(","))}${guest ? "&invite=1" : ""}`);
     });
   }
   const field = (k: string) => ({ "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `${k}-err` : undefined });
@@ -108,7 +113,11 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
             <div><label className="label" htmlFor="city">Ville ou quartier</label><input id="city" className="field" autoComplete="address-level2" value={form.city} onChange={set("city")} {...field("city")} />{err("city")}</div>
           </div>
           <div><label className="label" htmlFor="address_details">Précisions pour trouver l'adresse</label><textarea id="address_details" rows={2} className="field" placeholder="Rue, repère, étage…" value={form.address_details} onChange={set("address_details")} /></div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[var(--color-orange-strong)]" checked={form.save_address} onChange={set("save_address")} />Enregistrer cette adresse dans mon compte</label>
+          {guest ? (
+            <p className="rounded-xl bg-orange-soft/60 p-3 text-sm">Commande sans compte : après l&apos;envoi, vous recevrez un <b>code secret de suivi</b> pour chaque commande. Notez-le bien.</p>
+          ) : <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[var(--color-orange-strong)]" checked={form.save_address} onChange={set("save_address")} />Enregistrer cette adresse dans mon compte</label>}
+          {/* Champ piège : invisible pour les personnes, rempli par les robots (la commande est alors refusée). */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden"><label>Site web<input tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} /></label></div>
         </section>
 
         {totals.map((g) => (
@@ -158,7 +167,7 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
         {blocked && <p className="text-sm text-danger">Certains articles ne sont plus disponibles. <a href="/panier" className="link">Modifier le panier</a></p>}
         {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">{error}</p>}
         <button type="submit" disabled={pending || blocked || !checked} className="btn btn-primary press w-full">{pending ? "Envoi…" : groups.length > 1 ? `Envoyer les ${groups.length} commandes` : "Envoyer la commande"}</button>
-        <p className="text-xs text-slate">Le vendeur confirme ensuite votre commande. Vous suivez chaque étape dans votre compte.</p>
+        <p className="text-xs text-slate">{guest ? "Le vendeur vous appelle pour confirmer. Vous suivez chaque étape avec votre code de suivi." : "Le vendeur confirme ensuite votre commande. Vous suivez chaque étape dans votre compte."}</p>
       </aside>
     </form>
   );

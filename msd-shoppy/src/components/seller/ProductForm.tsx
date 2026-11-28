@@ -137,11 +137,11 @@ export function ProductForm({ product, images: initialImages, variants: initialV
                 {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] font-semibold text-white">Principale</span>}
                 <div className="absolute inset-x-1 bottom-1 flex justify-between">
                   <span className="flex gap-1">
-                    <button type="button" aria-label="Avancer" disabled={i === 0} onClick={() => move(i, -1)} className="press grid h-7 w-7 place-items-center rounded-full bg-white/90 disabled:opacity-40"><Icon name="chevron-left" size={14} /></button>
-                    <button type="button" aria-label="Reculer" disabled={i === images.length - 1} onClick={() => move(i, 1)} className="press grid h-7 w-7 place-items-center rounded-full bg-white/90 disabled:opacity-40"><Icon name="chevron-right" size={14} /></button>
+                    <button type="button" aria-label="Avancer" disabled={i === 0} onClick={() => move(i, -1)} className="press grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-sm disabled:opacity-40"><Icon name="chevron-left" size={16} /></button>
+                    <button type="button" aria-label="Reculer" disabled={i === images.length - 1} onClick={() => move(i, 1)} className="press grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-sm disabled:opacity-40"><Icon name="chevron-right" size={16} /></button>
                   </span>
-                  <button type="button" aria-label="Supprimer la photo" onClick={async () => { const r = await deleteProductImageAction(img.id); if (r.ok) setImages((x) => x.filter((y) => y.id !== img.id)); else toast(r.error, "error"); }}
-                    className="press grid h-7 w-7 place-items-center rounded-full bg-white/90 text-danger"><Icon name="trash" size={14} /></button>
+                  <button type="button" aria-label="Supprimer la photo" onClick={async () => { if (!window.confirm("Supprimer définitivement cette photo ?")) return; const r = await deleteProductImageAction(img.id); if (r.ok) setImages((x) => x.filter((y) => y.id !== img.id)); else toast(r.error, "error"); }}
+                    className="press grid h-9 w-9 place-items-center rounded-full bg-white/90 text-danger shadow-sm"><Icon name="trash" size={16} /></button>
                 </div>
               </li>
             ))}

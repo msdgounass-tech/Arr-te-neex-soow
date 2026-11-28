@@ -88,6 +88,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                     {z.regions.length ? <span className="text-slate"> ({z.regions.join(", ")})</span> : null}</span></li>))}</ul>
             </section>
           )}
+          {(!shopInfo || shopInfo.zones.length === 0) && (
+            <section className="mt-6"><h2 className="mb-2 font-semibold">Livraison et retrait</h2>
+              <p className="flex items-start gap-2 text-sm"><Icon name="truck" size={18} className="mt-0.5 text-orange-text" /><span>Le vendeur n&apos;a pas encore indiqué ses zones et tarifs de livraison : les frais et le délai sont à convenir avec lui avant la confirmation.</span></p>
+            </section>
+          )}
+          <section className="mt-6"><h2 className="mb-2 font-semibold">Retours et échanges</h2>
+            <p className="flex items-start gap-2 text-sm"><Icon name="shield" size={18} className="mt-0.5 text-orange-text" />
+              <span className="whitespace-pre-line">{shop.return_policy || "Le vendeur n'a pas précisé sa politique de retour. Demandez-lui les conditions d'échange avant de commander."}</span></p>
+            <p className="mt-2 text-xs text-slate">En cas de problème après la commande, signalez-le depuis le suivi : le vendeur doit répondre sous 48 heures, puis Shoppy by MSD peut arbitrer.</p>
+          </section>
           <section className="mt-6"><h2 className="mb-2 font-semibold">Description</h2>
             <div className="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink/90">{product.description || "Le vendeur n'a pas encore ajouté de description. Contactez-le pour plus de détails."}</div>
           </section>

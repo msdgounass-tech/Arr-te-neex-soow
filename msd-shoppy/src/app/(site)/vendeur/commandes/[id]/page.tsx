@@ -54,6 +54,7 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
                 <textarea name="note" maxLength={200} defaultValue={(o as { tracking_note?: string | null }).tracking_note ?? ""} className="field min-h-16 text-sm" placeholder="Ex. Livreur Moussa, 77 000 00 00, passage demain vers 10 h" />
               </ActionForm></section>)}
           <section className="card space-y-2 p-4 text-sm"><h2 className="font-semibold">Client</h2>
+            {(o as { is_guest?: boolean }).is_guest && <p className="mb-2 rounded-xl bg-warning-soft px-3 py-2 text-xs font-semibold text-warning">Commande sans compte : appelez le client pour confirmer avant de préparer ou d&apos;expédier.</p>}
             <p>{o.recipient_name}<br />{formatPhone(o.phone)}<br />{o.city}, {o.region}{o.address_details ? <><br />{o.address_details}</> : null}</p>
             {o.note && <p className="rounded-xl bg-mist p-2"><b>Message :</b> {o.note}</p>}
             <p><b>Paiement :</b> {PAY[o.payment_method]}</p>

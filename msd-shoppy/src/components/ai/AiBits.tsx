@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { copyText } from "@/lib/clipboard";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/toast";
 import { aiFeedbackAction } from "@/app/actions/ai";
@@ -11,7 +12,7 @@ export function CopyBlock({ label, text, onTranslate }: { label: string; text: s
       <div className="mb-2 flex items-center justify-between gap-2"><b className="text-sm">{label}</b>
         <div className="flex gap-1">
           {onTranslate && <><button type="button" className="chip press" onClick={() => onTranslate("en")}>EN</button><button type="button" className="chip press" onClick={() => onTranslate("wo")}>Wolof</button></>}
-          <button type="button" className="chip press" onClick={() => { void navigator.clipboard.writeText(value).then(() => toast("Copié")); }}><Icon name="copy" size={14} /> Copier</button>
+          <button type="button" className="chip press" onClick={async () => { const ok = await copyText(value); toast(ok ? "Copié" : "Copie impossible : sélectionnez le texte et copiez-le à la main.", ok ? "success" : "error"); }}><Icon name="copy" size={14} /> Copier</button>
         </div></div>
       <textarea className="field min-h-24 text-sm" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`${label} (modifiable)`} />
     </div>

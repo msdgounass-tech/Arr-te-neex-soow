@@ -17,6 +17,16 @@ export const getUser = cache(async (): Promise<SessionUser | null> => {
   return { id: c.sub, email: typeof c.email === "string" ? c.email : undefined };
 });
 
+/** « user » : compte réel ; « guest » : session invité (commande sans compte) ; null : visiteur. */
+export const getSessionKind = cache(async (): Promise<"user" | "guest" | null> => {
+  if (!isSupabaseConfigured) return null;
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub) return null;
+  return c.is_anonymous ? "guest" : "user";
+});
+
 export async function requireUser(next: string) {
   const user = await getUser();
   if (!user) redirect(`/connexion?suite=${encodeURIComponent(next)}`);

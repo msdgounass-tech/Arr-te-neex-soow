@@ -8,6 +8,7 @@ import { MarkStepDone } from "@/components/seller/MarkStepDone";
 import { formatNumber, formatPrice } from "@/lib/format";
 import { ShopNumbers } from "@/components/ai/ShopNumbers";
 import type { SellerStats } from "@/lib/types";
+import { SITE } from "@/lib/site";
 
 export const metadata = { title: "Statistiques" };
 const SRC_LABEL: Record<string, string> = { whatsapp: "WhatsApp", facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", autre: "Autres liens", direct: "Direct / recherche" };
@@ -15,9 +16,12 @@ const SRC_LABEL: Record<string, string> = { whatsapp: "WhatsApp", facebook: "Fac
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ jours?: string }> }) {
   const { jours } = await searchParams;
   const days = [7, 30, 90].includes(Number(jours)) ? Number(jours) : 30;
-  await requireShop();
+  const { shop } = await requireShop();
   const sb = await supabaseServer();
-  const [{ data }, { data: src }] = await Promise.all([sb.rpc("seller_stats", { p_days: days }), sb.rpc("traffic_sources", { p_days: days })]);
+  const [{ data }, { data: src }, { data: camp }] = await Promise.all([sb.rpc("seller_stats", { p_days: days }), sb.rpc("traffic_sources", { p_days: days }),
+    sb.rpc("campaign_performance", { p_days: days })]);
+  const perf = camp as { sources: { source: string; visits: number; orders: number; completed: number; revenue: number }[];
+    campaigns: { campaign: string; source: string; orders: number; completed: number; revenue: number }[] } | null;
   const sources = Object.entries((src ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]);
   const totalSrc = sources.reduce((n, [, v]) => n + v, 0);
   const s = data as SellerStats | null;
@@ -56,6 +60,22 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
               <div className="mt-1 h-2 rounded-full bg-mist"><div className="h-2 rounded-full bg-orange-strong" style={{ width: `${(v / totalSrc) * 100}%` }} /></div></li>))}</ul>
             : <p className="mt-2 text-sm text-slate">Pas encore de visite sur la période.</p>}
           <p className="mt-2 text-xs text-slate">Les liens partagés depuis Shoppy (boutons WhatsApp, Facebook, affiche, catalogue) indiquent leur origine. « Direct » regroupe les autres visites. Mesuré depuis le 28/11/2026.</p>
+        </section>
+        <section className="card overflow-x-auto p-5"><h2 className="font-semibold">Quelles campagnes vous rapportent des commandes</h2>
+          <p className="mt-1 text-sm text-slate">Visites, commandes et ventes terminées selon l&apos;origine du lien. Les clics seuls ne suffisent pas : regardez les commandes.</p>
+          {perf && perf.sources.some((r) => r.visits || r.orders) ? (
+            <table className="mt-3 w-full min-w-[480px] text-left text-sm">
+              <thead className="text-xs text-slate"><tr><th className="py-2">Origine</th><th>Visites</th><th>Commandes</th><th>Taux</th><th>Ventes terminées</th></tr></thead>
+              <tbody className="divide-y divide-line">{perf.sources.filter((r) => r.visits || r.orders).map((r) => (
+                <tr key={r.source}><td className="py-2 font-medium">{SRC_LABEL[r.source] ?? r.source}</td><td>{formatNumber(r.visits)}</td><td>{formatNumber(r.orders)}</td>
+                  <td>{r.visits >= 10 ? `${Math.round((r.orders / r.visits) * 1000) / 10} %` : "—"}</td><td>{r.completed ? `${r.completed} · ${formatPrice(r.revenue)}` : "—"}</td></tr>))}</tbody></table>
+          ) : <p className="mt-2 text-sm text-slate">Pas encore de donnée sur la période.</p>}
+          {perf && perf.campaigns.length > 0 && <>
+            <h3 className="mt-4 text-sm font-semibold">Vos campagnes nommées</h3>
+            <ul className="mt-2 space-y-1 text-sm">{perf.campaigns.map((c) => <li key={c.campaign} className="flex flex-wrap justify-between gap-2"><span>« {c.campaign} » <span className="text-slate">({SRC_LABEL[c.source] ?? c.source})</span></span>
+              <span className="text-slate">{c.orders} commande{c.orders > 1 ? "s" : ""}{c.completed ? ` · ${formatPrice(c.revenue)} encaissés` : ""}</span></li>)}</ul></>}
+          <p className="mt-3 text-xs text-slate">Pour nommer une campagne, ajoutez <code className="rounded bg-mist px-1">?src=whatsapp&amp;campagne=tabaski</code> au lien de votre boutique :
+            <span className="block break-all">{`${SITE.url}/b/${shop.slug}?src=whatsapp&campagne=tabaski`}</span> Mesuré depuis le 28/11/2026.</p>
         </section>
         <section className="card p-5"><h2 className="font-semibold">Produits les plus consultés</h2>
           {s.top_products.length ? (

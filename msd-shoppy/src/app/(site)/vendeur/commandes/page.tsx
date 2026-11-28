@@ -29,7 +29,7 @@ export default async function SellerOrders({ searchParams }: { searchParams: Pro
         <ul className="space-y-3">{orders.map((o) => (
           <li key={o.id}><Link href={`/vendeur/commandes/${o.id}`} className="card press flex items-center justify-between gap-3 p-4 hover:border-[#cfd3db]">
             <div className="min-w-0"><p className="font-semibold">{o.number}</p>
-              <p className="truncate text-sm text-slate">{o.recipient_name} · {o.city} · {o.items.reduce((s, i) => s + i.quantity, 0)} article(s) · {formatDate(o.created_at, true)}</p>
+              <p className="truncate text-sm text-slate">{(o as { is_guest?: boolean }).is_guest ? "Invité · " : ""}{o.recipient_name} · {o.city} · {o.items.reduce((s, i) => s + i.quantity, 0)} article(s) · {formatDate(o.created_at, true)}</p>
               <div className="mt-2"><StatusPill status={o.status} /></div></div>
             <b className="shrink-0">{formatPrice(o.total)}</b></Link></li>))}</ul>
       )}

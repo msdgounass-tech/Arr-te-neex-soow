@@ -7,6 +7,7 @@ import { getUser } from "@/lib/auth";
 import { isDemoMode, isSupabaseConfigured } from "@/lib/env";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
+import { GuestOrderClaimer } from "@/components/order/GuestOrderClaimer";
 
 async function unreadCount(userId: string | undefined) {
   if (!userId) return 0;
@@ -24,6 +25,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         Aller au contenu
       </a>
       <Header signedIn={Boolean(user)} unread={unread} />
+      <GuestOrderClaimer signedIn={Boolean(user)} />
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (
         <p className="bg-ink px-4 py-2 text-center text-xs text-white">

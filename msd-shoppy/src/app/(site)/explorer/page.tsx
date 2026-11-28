@@ -9,6 +9,7 @@ import { ProductGrid } from "@/components/product/ProductCard";
 import { ShopCard } from "@/components/shop/ShopCard";
 import { EmptyState } from "@/components/ui/bits";
 import { understand } from "@/lib/smart-search";
+import { alternatives } from "@/lib/synonyms";
 import { getCategories, getDomains, getRegions, getTrustMap, logSearch, searchProducts, searchShops, type SearchParams } from "@/lib/queries";
 
 type Params = Record<string, string | undefined>;
@@ -43,9 +44,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   let content: React.ReactNode; let total = 0;
   if (view === "boutiques") {
     const shops = await searchShops(query.q, query.domain, query.region, 48);
+    const shopTrust = await getTrustMap(shops.map((s) => s.id));
     total = shops.length;
     content = shops.length ? (
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shops.map((s) => <li key={s.id}><ShopCard shop={s} domain={domainById.get(s.domain_id)} /></li>)}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{shops.map((s) => <li key={s.id}><ShopCard shop={s} domain={domainById.get(s.domain_id)} trust={shopTrust[s.id]} /></li>)}</ul>
     ) : <EmptyState icon="store" title="Aucune boutique ne correspond" text="Essayez un autre mot ou retirez des filtres." />;
   } else {
     const res = await searchProducts(query);
@@ -53,7 +55,16 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
     // Demande non couverte : les recherches sont comptées pour Shoppy AI, avec une empreinte non réversible du visiteur
     // (jamais l'adresse IP) pour ignorer les répétitions et les abus.
     if (query.q && (query.page ?? 1) === 1) await logSearch(query.q, res.total, fingerprint(clientIp(await headers()))).catch(() => undefined);
-    const trust = await getTrustMap(res.items.map((p) => p.shop.id));
+    // Aucun résultat : variantes (synonymes, mots locaux, recherche élargie) essayées dans l'ordre, sans appel d'IA.
+    let near: { q: string; items: typeof res.items } | null = null; let tried: string[] = [];
+    if (!res.items.length && query.q) {
+      tried = alternatives(query.q);
+      for (const alt of tried.slice(0, 4)) {
+        const r = await searchProducts({ ...query, q: alt, page: 1, perPage: 12 });
+        if (r.items.length) { near = { q: alt, items: r.items }; break; }
+      }
+    }
+    const trust = await getTrustMap([...res.items, ...(near?.items ?? [])].map((p) => p.shop.id));
     const pages = Math.ceil(res.total / PER_PAGE);
     const pageHref = (n: number) => { const p = new URLSearchParams(sp as Record<string, string>); p.set("page", String(n)); return `/explorer?${p}`; };
     content = res.items.length ? (
@@ -67,8 +78,20 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           </nav>
         )}
       </>
-    ) : <EmptyState title={query.q ? `Aucun résultat pour « ${query.q} »` : "Aucun produit pour ces filtres"}
-          text="Vérifiez l'orthographe, utilisez un mot plus général ou retirez des filtres." action={{ href: "/explorer", label: "Voir tout le catalogue" }} />;
+    ) : near ? (
+      <div className="space-y-4">
+        <p className="rounded-2xl bg-mist p-4 text-sm">Aucun résultat exact pour « {query.q} ». Voici des produits proches pour <b>« {near.q} »</b>.</p>
+        <ProductGrid items={near.items} trust={trust} priorityCount={4} />
+        <SearchSuggestions tried={tried} domains={domains} />
+      </div>
+    ) : (
+      <div className="space-y-5">
+        <EmptyState title={query.q ? `Aucun résultat pour « ${query.q} »` : "Aucun produit pour ces filtres"}
+          text={query.q ? "Ce produit n'est pas encore proposé sur Shoppy by MSD. Votre recherche est transmise aux vendeurs (de façon anonyme) pour les aider à compléter leur offre." : "Retirez un filtre ou élargissez la recherche."}
+          action={{ href: "/explorer", label: "Voir tout le catalogue" }} />
+        <SearchSuggestions tried={tried} domains={domains} />
+      </div>
+    );
   }
 
   return (
@@ -85,5 +108,17 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       <div className="mt-4"><Suspense><ExploreToolbar domains={domains} categories={categories} regions={regions} total={total} view={view} /></Suspense></div>
       <div className="mt-5">{content}</div>
     </div>
+  );
+}
+
+/** Pistes après une recherche infructueuse : autres formulations, puis les grands rayons. */
+function SearchSuggestions({ tried, domains }: { tried: string[]; domains: { id: number; name: string }[] }) {
+  return (
+    <section className="space-y-3">
+      {tried.length > 0 && <div><h2 className="mb-2 text-sm font-semibold">Essayez aussi</h2>
+        <div className="flex flex-wrap gap-2">{tried.map((t) => <Link key={t} href={`/explorer?q=${encodeURIComponent(t)}`} className="chip press">{t}</Link>)}</div></div>}
+      <div><h2 className="mb-2 text-sm font-semibold">Parcourir les rayons</h2>
+        <div className="flex flex-wrap gap-2">{domains.slice(0, 8).map((d) => <Link key={d.id} href={`/explorer?domaine=${d.id}`} className="chip press">{d.name}</Link>)}</div></div>
+    </section>
   );
 }

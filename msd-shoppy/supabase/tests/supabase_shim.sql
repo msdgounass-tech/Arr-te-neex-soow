@@ -17,6 +17,7 @@ create table if not exists auth.users (
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   last_sign_in_at timestamptz,
+  is_anonymous boolean not null default false,
   created_at timestamptz not null default now()
 );
 

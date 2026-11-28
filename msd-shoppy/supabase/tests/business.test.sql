@@ -479,3 +479,90 @@ select pg_temp.as_anon();
 select pg_temp.ok(public.photo_search_cached(repeat('a', 64)) ->> 'query' = 'sac cuir marron', 'même photo : résultat resservi depuis le cache');
 select pg_temp.ok(public.photo_search_cached('court') is null, 'empreinte invalide refusée par le cache');
 reset role;
+
+-- ── Commande sans compte, code de suivi, campagnes, réclamations (migration 19)
+reset role;
+insert into auth.users (id, email, is_anonymous) values ('00000000-0000-0000-0000-0000000000e1', null, true);
+insert into public.app_secrets (name, value) values ('guest_order_key_hash', encode(sha256(convert_to('cle-test-invite', 'UTF8')), 'hex'));
+create or replace function pg_temp.as_guest() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated","is_anonymous":true}', false);
+  execute 'set role authenticated';
+end $$;
+create or replace function pg_temp.guest_order(phone text) returns jsonb language sql as $$
+  select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'pagne-tisse-main'), 'variant_id', null, 'quantity', 1)),
+    jsonb_build_object('recipient_name', 'Invité Test', 'phone', phone, 'region', 'Dakar', 'city', 'Plateau', 'payment_method', 'cash_on_delivery'))
+$$;
+select pg_temp.as_guest();
+select set_config('request.headers', '{}', false);
+select pg_temp.ok(pg_temp.fails($$select pg_temp.guest_order('77 111 22 33')$$, 'COMPTE_REQUIS'), 'commande invité refusée hors du serveur du site (en-tête secret absent)');
+select set_config('request.headers', '{"x-shoppy-guest-key":"mauvaise-cle"}', false);
+select pg_temp.ok(pg_temp.fails($$select pg_temp.guest_order('77 111 22 33')$$, 'COMPTE_REQUIS'), 'commande invité refusée avec une mauvaise clé');
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+select pg_temp.ok(pg_temp.fails($$select pg_temp.guest_order('60 111 22 33')$$, 'TELEPHONE_INVALIDE'), 'commande invité : numéro mobile sénégalais exigé');
+select set_config('test.g1', (pg_temp.guest_order('77 111 22 33') -> 0 ->> 'id'), false);
+select set_config('test.g2', (pg_temp.guest_order('77 111 22 33') -> 0 ->> 'id'), false);
+select pg_temp.ok((select bool_and(is_guest) from public.orders where id in (current_setting('test.g1')::uuid, current_setting('test.g2')::uuid)), 'commande invité enregistrée et signalée au vendeur');
+select pg_temp.ok(pg_temp.fails($$insert into public.shops (owner_id, name, slug, domain_id, region, city) values (auth.uid(), 'X', 'x-invite', 1, 'Dakar', 'Dakar')$$, null), 'un invité ne peut toujours pas ouvrir de boutique');
+select set_config('test.c1', public.create_order_access_code(current_setting('test.g1')::uuid), false);
+select set_config('test.c2', public.create_order_access_code(current_setting('test.g2')::uuid), false);
+select pg_temp.ok(current_setting('test.c1') ~ '^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$' and current_setting('test.c1') <> current_setting('test.c2'), 'code de suivi aléatoire de 12 caractères');
+select pg_temp.ok(pg_temp.fails($$select public.create_order_access_code(current_setting('test.g1')::uuid)$$, 'CODE_DEJA_CREE'), 'le code n''est délivré qu''une fois');
+reset role;
+select pg_temp.ok((select count(*) = 0 from public.order_access where code_hash ilike '%' || replace(current_setting('test.c1'), '-', '') || '%'), 'le code n''est jamais stocké en clair');
+select set_config('test.n1', (select number from public.orders where id = current_setting('test.g1')::uuid), false);
+select set_config('test.n2', (select number from public.orders where id = current_setting('test.g2')::uuid), false);
+select pg_temp.as_anon();
+select pg_temp.ok((public.guest_order_lookup(current_setting('test.n1'), lower(current_setting('test.c1'))) ->> 'number') = current_setting('test.n1'), 'suivi public avec le bon code (casse indifférente)');
+select pg_temp.ok(jsonb_array_length(public.guest_order_lookup(current_setting('test.n1'), current_setting('test.c1')) -> 'items') = 1, 'le suivi montre les articles de la commande');
+select pg_temp.ok(public.guest_order_lookup(current_setting('test.n1'), 'AAAA-BBBB-CCCC') is null, 'mauvais code : aucune information');
+select pg_temp.ok(public.guest_order_lookup(current_setting('test.n2'), current_setting('test.c1')) is null, 'le code d''une commande n''ouvre pas une autre commande');
+select public.guest_order_lookup(current_setting('test.n1'), 'AAAA-BBBB-CCC' || g) from generate_series(1, 4) g;
+select pg_temp.ok(pg_temp.fails($$select public.guest_order_lookup(current_setting('test.n1'), current_setting('test.c1'))$$, 'SUIVI_BLOQUE'), 'après 5 codes faux, le suivi est bloqué une heure');
+select pg_temp.ok(pg_temp.fails($$select public.claim_guest_order(current_setting('test.n2'), current_setting('test.c2'))$$, null), 'un visiteur sans compte ne peut pas rattacher une commande');
+-- Création de compte après la commande : rattachement avec le code.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(public.claim_guest_order(current_setting('test.n2'), current_setting('test.c2')) = current_setting('test.n2'), 'commande invité rattachée au compte créé ensuite');
+select pg_temp.ok((select count(*) = 1 from public.orders where id = current_setting('test.g2')::uuid), 'le client voit désormais la commande dans son compte');
+select pg_temp.ok(pg_temp.fails($$select public.claim_guest_order(current_setting('test.n2'), current_setting('test.c2'))$$, 'COMMANDE_DEJA_RATTACHEE'), 'une commande déjà rattachée ne peut pas être reprise');
+select pg_temp.ok(public.claim_guest_order(current_setting('test.n2'), 'ZZZZ-ZZZZ-ZZZZ') is null, 'rattachement avec un code faux : refusé');
+reset role;
+select pg_temp.ok((select failures >= 1 or locked_until is not null from public.order_access where order_id = current_setting('test.g2')::uuid), 'les codes faux tentés au rattachement sont comptés (pas d''essais illimités)');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+-- Plafond anti-abus : 5 commandes en cours par numéro.
+select pg_temp.as_guest();
+select pg_temp.guest_order('77 111 22 33') from generate_series(1, 3);
+select pg_temp.ok(pg_temp.fails($$select pg_temp.guest_order('77 111 22 33')$$, 'TROP_DE_COMMANDES'), 'au-delà de 5 commandes en cours pour un numéro, refus');
+-- Campagnes : origine enregistrée sur la commande, visible par le vendeur.
+select public.set_order_attribution(array[current_setting('test.g1')::uuid], 'whatsapp', 'Tabaski 2026!');
+reset role;
+select pg_temp.ok((select source = 'whatsapp' and campaign = 'tabaski 2026' from public.orders where id = current_setting('test.g1')::uuid), 'origine et campagne enregistrées sur la commande');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok((public.campaign_performance(30) -> 'campaigns') @> '[{"campaign":"tabaski 2026"}]', 'le vendeur voit les commandes générées par sa campagne');
+select pg_temp.ok(((select x from jsonb_array_elements(public.campaign_performance(30) -> 'sources') x where x ->> 'source' = 'whatsapp') ->> 'orders')::int >= 1, 'commandes par source (WhatsApp)');
+-- Réclamations.
+reset role;
+select set_config('test.co', (select id::text from public.orders where buyer_id = '00000000-0000-0000-0000-00000000000c' and status = 'completed' limit 1), false);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.open_claim(current_setting('test.co')::uuid, 'non_conforme', 'court')$$, 'DESCRIPTION_TROP_COURTE'), 'réclamation : description exigée');
+select set_config('test.claim', public.open_claim(current_setting('test.co')::uuid, 'non_conforme', 'La couleur ne correspond pas à la photo de la fiche.')::text, false);
+select pg_temp.ok(pg_temp.fails($$select public.open_claim(current_setting('test.co')::uuid, 'autre', 'Deuxième réclamation sur la même commande.')$$, 'RECLAMATION_EN_COURS'), 'une seule réclamation ouverte par commande');
+select pg_temp.ok(pg_temp.fails($$select public.escalate_claim(current_setting('test.claim')::uuid)$$, 'ESCALADE_TROP_TOT'), 'arbitrage possible après la réponse du vendeur ou 48 h');
+select pg_temp.ok(pg_temp.fails($$insert into public.claims (order_id, shop_id, buyer_id, reason) select id, shop_id, buyer_id, 'autre' from public.orders limit 1$$, 'permission'), 'réclamations : aucune écriture directe');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select count(*) = 0 from public.claims), 'un autre vendeur ne voit pas la réclamation');
+select pg_temp.ok(pg_temp.fails($$select public.reply_claim(current_setting('test.claim')::uuid, 'Je m''en mêle.')$$, 'INTERDIT'), 'un autre vendeur ne peut pas répondre');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.reply_claim(current_setting('test.claim')::uuid, 'Nous vous proposons un échange gratuit.');
+select pg_temp.ok((select status = 'reponse_vendeur' from public.claims where id = current_setting('test.claim')::uuid), 'réponse du vendeur enregistrée');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select public.escalate_claim(current_setting('test.claim')::uuid);
+select pg_temp.ok((select status = 'escaladee' from public.claims where id = current_setting('test.claim')::uuid), 'le client peut demander l''arbitrage de Shoppy');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select public.admin_decide_claim(current_setting('test.claim')::uuid, 'accord_amiable', 'Échange accepté par les deux parties.');
+select pg_temp.ok((select status = 'resolue' and decision = 'accord_amiable' from public.claims where id = current_setting('test.claim')::uuid), 'décision de l''administration enregistrée');
+select pg_temp.ok((select count(*) >= 5 from public.claim_messages where claim_id = current_setting('test.claim')::uuid), 'historique complet des échanges et décisions');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.reply_claim(current_setting('test.claim')::uuid, 'Encore une question')$$, 'RECLAMATION_CLOSE'), 'réclamation close : plus de messages');
+select pg_temp.ok((select count(*) >= 2 from public.notifications where user_id = auth.uid() and link like '/reclamations/%'), 'le client est notifié des réponses et de la décision');
+reset role;

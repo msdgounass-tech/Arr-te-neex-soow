@@ -30,10 +30,10 @@ export function Checklist({ steps, done, total, compact = false }: { steps: Step
                   <Link href={`/vendeur/assistant#${s.key}`} className="link">Comment faire ?</Link>
                   <Link href={`/vendeur/assistant?demo=${s.key}`} className="link">Voir la démonstration</Link>
                   {s.dismissed
-                    ? <button type="button" className="press text-slate hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "reset"); })}>Reprendre</button>
-                    : <button type="button" className="press text-slate hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "dismissed"); })}>Ignorer pour l'instant</button>}
+                    ? <button type="button" className="press min-h-10 rounded-lg px-2 text-slate hover:bg-mist hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "reset"); })}>Reprendre</button>
+                    : <button type="button" className="press min-h-10 rounded-lg px-2 text-slate hover:bg-mist hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "dismissed"); })}>Ignorer pour l'instant</button>}
                   {!["create_shop", "complete_profile", "choose_domain", "first_products", "improve_presentation"].includes(s.key) &&
-                    <button type="button" className="press text-slate hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "done"); })}>Marquer comme fait</button>}
+                    <button type="button" className="press min-h-10 rounded-lg px-2 text-slate hover:bg-mist hover:text-ink" onClick={() => start(async () => { await setAssistantStepAction(s.key, "done"); })}>Marquer comme fait</button>}
                 </div>
               )}
             </div>

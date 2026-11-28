@@ -45,7 +45,7 @@ export default async function HomePage() {
     searchShops(undefined, undefined, undefined, 8),
   ]);
   const all: ProductCardData[] = [...newest.items, ...popular.items, ...recommended.items];
-  const trust: Record<string, Trust> = await getTrustMap(all.map((p) => p.shop.id));
+  const [trust, shopTrust]: Record<string, Trust>[] = await Promise.all([getTrustMap(all.map((p) => p.shop.id)), getTrustMap(shops.map((s) => s.id))]);
   const domainById = new Map(domains.map((d) => [d.id, d]));
   const empty = newest.total === 0;
 
@@ -94,7 +94,7 @@ export default async function HomePage() {
           <Section title="Nouveautés" href="/explorer?tri=newest" reveal={false}><ProductRail items={newest.items} trust={trust} priority /></Section>
           {shops.length > 0 && (
             <Section title="Boutiques à découvrir" href="/explorer?vue=boutiques">
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{shops.map((s) => <li key={s.id}><ShopCard shop={s} domain={domainById.get(s.domain_id)} /></li>)}</ul>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{shops.map((s) => <li key={s.id}><ShopCard shop={s} domain={domainById.get(s.domain_id)} trust={shopTrust[s.id]} /></li>)}</ul>
             </Section>
           )}
           <Section title="Produits populaires" href="/explorer?tri=popular"><ProductRail items={popular.items} trust={trust} /></Section>

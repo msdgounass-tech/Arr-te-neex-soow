@@ -6,7 +6,7 @@ export function LangToggle({ lang }: { lang: "fr" | "wo" }) {
     <div className="flex items-center gap-2 text-sm" role="group" aria-label="Langue">
       {(["fr", "wo"] as const).map((l) => (
         <button key={l} type="button" aria-pressed={lang === l} onClick={() => set(l)}
-          className={`press rounded-full px-3 py-1 ${lang === l ? "bg-ink text-white" : "bg-mist text-ink"}`}>{l === "fr" ? "Français" : "Wolof (bêta)"}</button>))}
+          className={`press min-h-10 rounded-full px-4 py-2 ${lang === l ? "bg-ink text-white" : "bg-mist text-ink"}`}>{l === "fr" ? "Français" : "Wolof (bêta)"}</button>))}
     </div>
   );
 }

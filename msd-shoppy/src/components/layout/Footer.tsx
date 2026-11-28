@@ -8,7 +8,7 @@ import { readLang } from "@/lib/i18n";
 const COLS = [
   { title: "Acheter", links: [["/explorer", "Explorer le catalogue"], ["/explorer?vue=boutiques", "Toutes les boutiques"], ["/favoris", "Mes favoris"], ["/compte/commandes", "Suivre une commande"]] },
   { title: "Vendre", links: [["/vendre", "Ouvrir ma boutique"], ["/aide/guides-vendeurs", "Guides vendeurs"], ["/vendeur/assistant", "Assistant vendeur"], ["/aide/abonnements", "Abonnements"]] },
-  { title: "Aide", links: [["/aide", "Centre d'aide"], ["/aide/faq", "Questions fréquentes"], ["/aide/signaler", "Signaler un problème"], ["/aide/confiance", "Comment fonctionne la confiance"]] },
+  { title: "Aide", links: [["/aide", "Centre d'aide"], ["/aide/faq", "Questions fréquentes"], ["/suivi", "Suivre une commande"], ["/aide/signaler", "Signaler un problème"], ["/aide/confiance", "Comment fonctionne la confiance"]] },
 ];
 
 export async function Footer() {

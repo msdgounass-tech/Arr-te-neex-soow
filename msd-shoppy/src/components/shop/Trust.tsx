@@ -17,7 +17,7 @@ export function TrustMini({ trust, shopSlug }: { trust: Trust | null; shopSlug: 
   return (
     <Link href={`/b/${shopSlug}#confiance`} className="press flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       {trust.reviews_count > 0 && trust.average_rating != null
-        ? <span className="inline-flex items-center gap-1"><Stars value={trust.average_rating} /> <b>{trust.average_rating}</b> <span className="text-slate">({plural(trust.reviews_count, "avis", "avis")})</span></span>
+        ? <span className="inline-flex items-center gap-1"><Stars value={trust.average_rating} /> <b>{trust.average_rating}</b> <span className="text-slate">({plural(trust.reviews_count, "avis vérifié", "avis vérifiés")})</span></span>
         : <span className="text-slate">Pas encore d'avis</span>}
       <span className="text-slate">{plural(trust.completed_orders, "commande terminée", "commandes terminées")}</span>
       {trust.verified && <span className="inline-flex items-center gap-1 font-medium text-success"><Icon name="badge" size={15} /> Vérifiée</span>}

@@ -9,6 +9,8 @@ import { OrderTimeline, StatusPill } from "@/components/order/status";
 import { BuyerOrderActions } from "@/components/order/BuyerOrderActions";
 import { ContactButtons } from "@/components/product/ContactButtons";
 import { formatDate, formatPrice } from "@/lib/format";
+import { OpenClaimForm } from "@/components/order/ClaimForms";
+import { CLAIM_OPEN_STATUSES, CLAIM_STATUS } from "@/lib/claims";
 import type { Order, OrderEvent, OrderItem, Shop } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Suivi de commande", robots: { index: false } };
@@ -21,7 +23,10 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { data } = await sb.from("orders").select("*, shop:shops(*), items:order_items(*), events:order_events(*)").eq("id", id).eq("buyer_id", user.id).maybeSingle();
   if (!data) notFound();
   const o = data as Order & { shop: Shop; items: OrderItem[]; events: OrderEvent[] };
-  const { data: review } = await sb.from("reviews").select("id").eq("order_id", id).maybeSingle();
+  const [{ data: review }, { data: claims }] = await Promise.all([sb.from("reviews").select("id").eq("order_id", id).maybeSingle(),
+    sb.from("claims").select("id, status, created_at").eq("order_id", id).order("created_at", { ascending: false })]);
+  const openClaim = (claims ?? []).find((c) => !["resolue", "rejetee"].includes(c.status));
+  const canClaim = CLAIM_OPEN_STATUSES.includes(o.status) && Date.now() - new Date(o.created_at).getTime() < 60 * 86400_000;
   return (
     <div className="container-page max-w-3xl py-6 md:py-10">
       <PageTitle title={`Commande ${o.number}`} subtitle={`Passée le ${formatDate(o.created_at, true)}`} back="/compte/commandes" />
@@ -40,6 +45,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               <div className="flex justify-between"><dt className="text-slate">Livraison{o.delivery_label ? ` (${o.delivery_label})` : ""}</dt><dd>{o.delivery_fee == null ? "à convenir" : formatPrice(o.delivery_fee)}</dd></div>
               <div className="flex justify-between text-base"><dt className="font-semibold">Total</dt><dd className="font-bold">{formatPrice(o.total)}</dd></div>
             </dl></section>
+          <section className="card p-5" id="probleme"><h2 className="font-semibold">Un problème avec cette commande ?</h2>
+            {openClaim ? <p className="mt-2 text-sm">Réclamation en cours : <Link href={`/reclamations/${openClaim.id}`} className="link">{CLAIM_STATUS[openClaim.status]?.label ?? "voir"}</Link></p>
+              : canClaim ? <details className="mt-2"><summary className="press inline-flex min-h-10 cursor-pointer items-center font-semibold text-orange-text">Signaler un problème au vendeur</summary>
+                  <div className="mt-3"><OpenClaimForm orderId={o.id} /></div></details>
+              : <p className="mt-2 text-sm text-slate">Vous pourrez signaler un problème une fois la commande confirmée par le vendeur. En attendant, contactez-le directement.</p>}
+            {(claims ?? []).filter((c) => c.id !== openClaim?.id).map((c) => <p key={c.id} className="mt-2 text-xs text-slate"><Link href={`/reclamations/${c.id}`} className="link">Réclamation du {formatDate(c.created_at)}</Link> — {CLAIM_STATUS[c.status]?.label}</p>)}
+          </section>
         </div>
         <aside className="space-y-4">
           <BuyerOrderActions orderId={o.id} status={o.status} hasReview={Boolean(review)} />
