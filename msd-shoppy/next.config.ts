@@ -14,6 +14,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Métadonnées (manifeste, icônes, titre) toujours écrites dans <head> : en mode « flux », Next les plaçait parfois
+  // dans <body>, ce qui provoquait une erreur d'hydratation React (#418) au hasard du réseau.
+  htmlLimitedBots: /.*/,
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

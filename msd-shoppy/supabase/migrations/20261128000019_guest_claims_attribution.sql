@@ -35,7 +35,7 @@ begin
   if tg_table_name <> 'orders' then raise exception 'COMPTE_REQUIS'; end if;
   if not public.guest_request_ok() then raise exception 'COMPTE_REQUIS'; end if;
   digits := right(regexp_replace(coalesce(new.phone, ''), '\D', '', 'g'), 9);
-  if digits !~ '^(7[05678]|3[03])[0-9]{7}$' then raise exception 'TELEPHONE_INVALIDE'; end if;
+  if digits !~ '^(7[0125678]|3[03])[0-9]{7}$' then raise exception 'TELEPHONE_INVALIDE'; end if; -- mêmes préfixes que isValidSenegalPhone
   if (select count(*) from public.orders where buyer_id = auth.uid() and created_at > now() - interval '24 hours') >= 6 then
     raise exception 'TROP_DE_COMMANDES'; end if;
   if (select count(*) from public.orders where is_guest and right(regexp_replace(phone, '\D', '', 'g'), 9) = digits
