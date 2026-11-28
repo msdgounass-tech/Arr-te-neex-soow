@@ -21,7 +21,7 @@ export function AdWriter({ products, initial, initialBrief, canTranslate }: { pr
         <div><label className="label" htmlFor="brief">Votre message (offre, ton, occasion)</label>
           <textarea id="brief" className="field min-h-20" maxLength={1500} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder="Ex. : spécial Tabaski, livraison offerte à Dakar jusqu'à dimanche" /></div>
         <button type="button" className="btn btn-primary press" disabled={ai.loading} onClick={() => void ai.run({ productId: productId || undefined, brief })}>{ai.loading ? "Patientez…" : "Préparer mes publicités"}</button>
-        {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} />
+        {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
       </section>
       {r && (
         <section className="space-y-3" aria-live="polite">

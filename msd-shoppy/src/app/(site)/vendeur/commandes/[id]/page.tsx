@@ -8,6 +8,8 @@ import { SellerOrderActions } from "@/components/seller/SellerOrderActions";
 import { Icon } from "@/components/ui/Icon";
 import { formatDate, formatPhone, formatPrice, telLink, whatsappLink } from "@/lib/format";
 import { AiShortcut } from "@/components/ai/AiShortcut";
+import { ActionForm } from "@/components/account/forms";
+import { setTrackingAction } from "@/app/actions/seller";
 import type { Order, OrderEvent, OrderItem } from "@/lib/types";
 
 const PAY: Record<string, string> = { cash_on_delivery: "À la livraison ou au retrait", wave_direct: "Wave, directement à vous", orange_money_direct: "Orange Money, directement à vous" };
@@ -35,6 +37,7 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
                 <b className="text-sm">{formatPrice(it.line_total)}</b></li>))}</ul>
             <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
               <div className="flex justify-between"><dt className="text-slate">Articles</dt><dd>{formatPrice(o.subtotal)}</dd></div>
+              {(o as { discount?: number }).discount ? <div className="flex justify-between text-success"><dt>Code promo {(o as { coupon_code?: string }).coupon_code}</dt><dd>−{formatPrice((o as { discount?: number }).discount!)}</dd></div> : null}
               <div className="flex justify-between"><dt className="text-slate">Livraison{o.delivery_label ? ` (${o.delivery_label})` : ""}</dt><dd>{o.delivery_fee == null ? "à convenir avec le client" : formatPrice(o.delivery_fee)}</dd></div>
               <div className="flex justify-between text-base"><dt className="font-semibold">Total</dt><dd className="font-bold">{formatPrice(o.total)}</dd></div>
             </dl></section>
@@ -43,6 +46,13 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
         </div>
         <aside className="space-y-4">
           <section className="card p-4"><h2 className="mb-3 font-semibold">Étape suivante</h2><SellerOrderActions orderId={o.id} status={o.status} /></section>
+          {["confirmed", "preparing", "shipped", "delivered"].includes(o.status) && (
+            <section className="card p-4"><h2 className="mb-1 font-semibold">Suivi de livraison</h2>
+              <p className="mb-3 text-xs text-slate">Livreur, numéro, heure de passage ou lien de suivi (Paps, Yango, Tiak-Tiak…). Le client est prévenu.</p>
+              <ActionForm action={setTrackingAction} submitLabel="Envoyer au client" className="space-y-2">
+                <input type="hidden" name="orderId" value={o.id} />
+                <textarea name="note" maxLength={200} defaultValue={(o as { tracking_note?: string | null }).tracking_note ?? ""} className="field min-h-16 text-sm" placeholder="Ex. Livreur Moussa, 77 000 00 00, passage demain vers 10 h" />
+              </ActionForm></section>)}
           <section className="card space-y-2 p-4 text-sm"><h2 className="font-semibold">Client</h2>
             <p>{o.recipient_name}<br />{formatPhone(o.phone)}<br />{o.city}, {o.region}{o.address_details ? <><br />{o.address_details}</> : null}</p>
             {o.note && <p className="rounded-xl bg-mist p-2"><b>Message :</b> {o.note}</p>}

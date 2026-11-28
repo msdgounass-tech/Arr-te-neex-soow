@@ -16,6 +16,7 @@ const deliverySchema = z.object({
   note: z.string().trim().max(500).default(""),
   payment_method: z.enum(["cash_on_delivery", "wave_direct", "orange_money_direct"]),
   zones: z.record(z.string(), z.string()).default({}),
+  coupons: z.record(z.string(), z.string().trim().max(20)).default({}),
   save_address: z.boolean().default(false),
 });
 

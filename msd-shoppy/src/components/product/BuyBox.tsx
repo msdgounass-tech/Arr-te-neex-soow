@@ -6,6 +6,7 @@ import { cart } from "@/lib/store/cart";
 import { formatPrice } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
 import { Icon } from "@/components/ui/Icon";
+import { t } from "@/lib/i18n";
 import { track } from "@/lib/track";
 
 const variantLabel = (v: ProductVariant) => [v.size, v.color, v.model].filter(Boolean).join(" · ");
@@ -14,6 +15,8 @@ export function BuyBox({ product, variants, shop, image }: { product: Product; v
   const router = useRouter();
   const [variantId, setVariantId] = useState<string | null>(variants.length === 1 ? variants[0].id : null);
   const [qty, setQty] = useState(1);
+  const [wo, setWo] = useState(false);
+  useEffect(() => { setWo(/(?:^|; )lang=wo/.test(document.cookie)); }, []);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { track(shop.id, "product_view", product.id); }, [shop.id, product.id]);
 
@@ -75,8 +78,8 @@ export function BuyBox({ product, variants, shop, image }: { product: Product; v
       )}
       {error && <p role="alert" className="error-text">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={out} onClick={() => add(false)} className="btn btn-secondary press"><Icon name="cart" size={18} /> Ajouter</button>
-        <button type="button" disabled={out} onClick={() => add(true)} className="btn btn-primary press">Commander</button>
+        <button type="button" disabled={out} onClick={() => add(false)} className="btn btn-secondary press"><Icon name="cart" size={18} /> {wo ? t("wo", "add") : "Ajouter"}</button>
+        <button type="button" disabled={out} onClick={() => add(true)} className="btn btn-primary press">{wo ? t("wo", "order") : "Commander"}</button>
       </div>
     </div>
   );

@@ -42,6 +42,15 @@ export const adCopySchema = z.object({
   visual_tips: z.array(z.string()).describe("Conseils pour les visuels"),
 });
 
+export const weeklyPackSchema = z.object({
+  posts: z.array(z.object({
+    day: z.string().describe("Jour conseillé (lundi à dimanche)"),
+    product: z.string().nullable().describe("Titre exact du produit mis en avant, ou null pour un message de boutique"),
+    text: z.string().describe("Statut WhatsApp prêt à publier, 2 à 5 lignes, emojis sobres, prix si fourni, appel à commander"),
+    tip: z.string().describe("Conseil court pour la photo ou l'heure de publication"),
+  })).describe("Exactement 5 statuts, variés : nouveauté, produit phare, témoignage ou confiance, offre ou occasion, coulisses de la boutique"),
+});
+
 export const translateSchema = z.object({
   text: z.string(),
   note: z.string().nullable().describe("Remarque sur la traduction (termes sans équivalent, relecture conseillée), ou null"),
@@ -64,6 +73,8 @@ export const TASKS = {
     system: `${COMMON}\nTâche : rédiger une fiche produit qui donne envie d'acheter (titre, description, catégorie, mots-clés, arguments) à partir des notes du vendeur et, si fournie, de la photo. Identifie le produit sur la photo pour choisir le bon vocabulaire et la bonne catégorie. Si le titre ou les notes actuels ne correspondent pas à la photo, base-toi sur la photo et signale l'écart dans to_verify.` },
   ad_copy: { feature: "ai_ads", effort: "low", maxTokens: 3500, schema: adCopySchema,
     system: `${COMMON}\nTâche : préparer des textes publicitaires pour WhatsApp, Facebook, Instagram et TikTok, et un script vidéo court. Les publications sont publiées par le vendeur lui-même : tu ne crées ni ne gères aucune campagne.` },
+  weekly_pack: { feature: "ai_ads", effort: "low", maxTokens: 3000, schema: weeklyPackSchema,
+    system: `${COMMON}\nTâche : préparer le pack de 5 statuts WhatsApp de la semaine pour la boutique, à partir de ses produits réels et de l'événement commercial à venir s'il y en a un. N'invente ni promotion ni avis client : si tu proposes un témoignage, écris un modèle à compléter entre crochets.` },
   translate: { feature: "ai_translate", effort: "low", maxTokens: 3000, schema: translateSchema,
     system: `${COMMON}\nTâche : traduire fidèlement un texte commercial, sans rien ajouter. Pour le wolof, utilise l'orthographe officielle (CLAD) et signale dans note qu'une relecture par un locuteur est conseillée.` },
   advisor: { feature: "ai_chat", effort: "medium", maxTokens: 4000, schema: chatSchema,
@@ -79,6 +90,7 @@ export const INPUTS = {
   product_content: z.object({ notes: z.string().max(2000).default(""), title: z.string().max(140).default(""), price: z.number().int().positive().optional(), images: z.array(image).max(4).default([]) })
     .refine((v) => v.notes.trim() || v.title.trim() || v.images.length, "Ajoutez une photo ou quelques mots sur le produit."),
   ad_copy: z.object({ productId: z.string().uuid().optional(), brief: z.string().max(1500).default("") }),
+  weekly_pack: z.object({ theme: z.string().max(300).default("") }),
   translate: z.object({ text: z.string().min(2).max(4000), target: z.enum(["fr", "en", "wo"]) }),
   advisor: z.object({ question: z.string().min(3).max(600) }),
   customer_reply: z.object({ message: z.string().min(3).max(2000), context: z.string().max(600).default("") }),

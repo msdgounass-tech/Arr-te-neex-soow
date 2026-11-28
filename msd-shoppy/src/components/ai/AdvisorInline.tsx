@@ -11,7 +11,7 @@ export function AdvisorInline({ question, label }: { question: string; label: st
       {!ai.result && <button type="button" className="btn btn-primary press" disabled={ai.loading} onClick={() => void ai.run({ question })}>{ai.loading ? "Analyse en cours…" : label}</button>}
       {ai.loading && <Thinking label="Shoppy AI analyse vos chiffres…" />}<AiError message={ai.error} />
       {ai.result && <div className="rounded-2xl bg-mist/60 p-4" aria-live="polite"><AdvisorAnswer r={ai.result} /></div>}
-      <UsageLine usage={ai.usage} cached={ai.cached} />
+      <UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
     </div>
   );
 }

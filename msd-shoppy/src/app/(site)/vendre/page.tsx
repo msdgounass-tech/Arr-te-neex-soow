@@ -5,6 +5,7 @@ import { getMyShop, getUser } from "@/lib/auth";
 import { Icon } from "@/components/ui/Icon";
 import { Reveal } from "@/components/motion/Reveal";
 import { PlanPicker, type PlanRow } from "@/components/seller/PlanPicker";
+import { ReferralCapture } from "@/components/seller/ReferralCapture";
 import { supabasePublic } from "@/lib/supabase/public";
 
 export const metadata: Metadata = { title: "Vendre sur Shoppy by MSD", description: "Ouvrez votre boutique en ligne au Sénégal : 7 jours d'essai gratuit, un assistant pour vous guider, vos clients commandent directement chez vous." };
@@ -29,6 +30,7 @@ export default async function SellPage() {
   const plans = (data ?? []) as PlanRow[];
   return (
     <div className="container-page max-w-5xl py-8 md:py-14">
+      <ReferralCapture />
       <h1 className="text-3xl font-extrabold leading-tight md:text-5xl">Vendez à tout le Sénégal depuis votre téléphone.</h1>
       <p className="mt-3 max-w-xl text-lg text-slate">Ouvrez votre boutique en quelques minutes. Les 7 premiers jours sont gratuits, et vos données restent à vous.</p>
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">

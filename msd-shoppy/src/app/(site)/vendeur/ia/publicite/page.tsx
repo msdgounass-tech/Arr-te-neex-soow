@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getAiAccess } from "@/lib/ai/access";
 import { DataNote, Locked } from "@/components/ai/Locked";
 import { AdWriter } from "@/components/ai/AdWriter";
+import { WeeklyPack } from "@/components/ai/WeeklyPack";
 
 export const metadata = { title: "Mes publicités" };
 
@@ -16,7 +17,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
       <DataNote>Shoppy AI rédige vos textes et scripts. Il ne crée ni ne gère de campagne Meta ou Google : aucune connexion à ces plateformes n'est en place.
         Pour choisir quoi promouvoir, regardez <Link href="/vendeur/ia/ventes" className="link">vos produits qui convertissent bien</Link>.</DataNote>
       {!aiReady ? <DataNote>La génération par IA n'est pas encore activée sur la plateforme.</DataNote>
-        : <AdWriter products={(products ?? []) as { id: string; title: string }[]} initial={produit} initialBrief={brief?.slice(0, 1500)} canTranslate={level("ai_translate") !== "none"} />}
+        : <div className="space-y-5"><WeeklyPack /><AdWriter products={(products ?? []) as { id: string; title: string }[]} initial={produit} initialBrief={brief?.slice(0, 1500)} canTranslate={level("ai_translate") !== "none"} /></div>}
     </div>
   );
 }

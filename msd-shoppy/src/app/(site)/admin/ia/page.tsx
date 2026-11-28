@@ -21,6 +21,9 @@ export default async function AdminAiPage() {
     sb.from("ai_settings").select("*").order("task"),
     sb.from("ai_usage").select("id, created_at, task, status, model, input_tokens, output_tokens, cost_usd, error, shop:shops(name)").order("created_at", { ascending: false }).limit(40),
     sb.from("admin_audit").select("id, created_at, table_name, operation, row_data").order("created_at", { ascending: false }).limit(40)]);
+  const { data: votes } = await sb.from("ai_usage").select("task, feedback").not("feedback", "is", null).limit(5000);
+  const sat = new Map<string, { up: number; down: number }>();
+  for (const v of votes ?? []) { const c = sat.get(v.task) ?? { up: 0, down: 0 }; if (v.feedback === 1) c.up++; else c.down++; sat.set(v.task, c); }
   const o = ov as Overview | null;
   const keys = [...new Set((features ?? []).map((f) => f.feature as string))];
   return (
@@ -40,6 +43,12 @@ export default async function AdminAiPage() {
         <section className="card p-5"><h2 className="font-semibold">Boutiques les plus consommatrices</h2>
           <ul className="mt-3 divide-y divide-line text-sm">{o.top_shops.map((s) => <li key={s.shop} className="flex justify-between py-2"><span>{s.shop}</span><span className="text-slate">{s.calls} appels · {usd(s.cost_usd)}</span></li>)}</ul></section>
       )}
+      <section className="card p-5"><h2 className="font-semibold">Satisfaction des vendeurs (👍/👎)</h2>
+        {sat.size ? <ul className="mt-3 space-y-1 text-sm">{[...sat.entries()].map(([t, c]) => (
+          <li key={t} className="flex justify-between"><span>{TASK_LABEL[t] ?? t}</span><span className={c.down > c.up ? "text-danger" : "text-success"}>{Math.round((c.up / (c.up + c.down)) * 100)} % utiles · {c.up + c.down} avis</span></li>))}</ul>
+          : <p className="mt-2 text-sm text-slate">Pas encore d'avis. Ils apparaîtront quand les vendeurs noteront les textes générés.</p>}
+        <p className="mt-2 text-xs text-slate">Une tâche souvent notée 👎 : ajustez ses consignes complémentaires ci-dessous.</p>
+      </section>
       <section className="card p-5"><h2 className="font-semibold">Modèle et consignes par tâche</h2>
         <p className="mt-1 text-sm text-slate">Sans choix, le modèle par défaut s'applique ({process.env.SHOPPY_AI_MODEL || "claude-opus-5-5"}). Coût estimé d'une fiche produit : Haiku ≈ 0,4 F, Sonnet ≈ 8 F, Opus ≈ 17 F.
           Les consignes complémentaires s'ajoutent aux règles de base (qui interdisent d'inventer des données).</p>

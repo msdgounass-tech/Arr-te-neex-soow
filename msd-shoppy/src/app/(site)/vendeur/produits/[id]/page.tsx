@@ -29,5 +29,5 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     <ProductForm product={product as Product} images={images.sort((a, b) => a.position - b.position)} variants={variants.sort((a, b) => a.position - b.position)}
       domains={domains} categories={categories} canManage={canManage} firstProduct={false} ai={await aiFillAccess()} />
     {product.status === "published" && <div className="mt-6"><PosterMaker title={product.title} price={product.price} compareAt={product.compare_at_price}
-      imageUrl={[...images].sort((a, b) => a.position - b.position)[0]?.url ?? null} shopName={shop.name} url={`${SITE.url}/p/${product.slug}`} /></div>}</>);
+      imageUrl={[...images].sort((a, b) => a.position - b.position)[0]?.url ?? null} shopName={shop.name} url={`${SITE.url}/p/${product.slug}?src=whatsapp`} /></div>}</>);
 }

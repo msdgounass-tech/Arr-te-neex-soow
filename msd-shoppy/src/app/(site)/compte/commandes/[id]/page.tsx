@@ -36,6 +36,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <b className="text-sm">{formatPrice(it.line_total)}</b></li>))}</ul>
             <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
               <div className="flex justify-between"><dt className="text-slate">Articles</dt><dd>{formatPrice(o.subtotal)}</dd></div>
+              {(o as { discount?: number }).discount ? <div className="flex justify-between text-success"><dt>Code promo {(o as { coupon_code?: string }).coupon_code}</dt><dd>−{formatPrice((o as { discount?: number }).discount!)}</dd></div> : null}
               <div className="flex justify-between"><dt className="text-slate">Livraison{o.delivery_label ? ` (${o.delivery_label})` : ""}</dt><dd>{o.delivery_fee == null ? "à convenir" : formatPrice(o.delivery_fee)}</dd></div>
               <div className="flex justify-between text-base"><dt className="font-semibold">Total</dt><dd className="font-bold">{formatPrice(o.total)}</dd></div>
             </dl></section>
@@ -44,6 +45,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <BuyerOrderActions orderId={o.id} status={o.status} hasReview={Boolean(review)} />
           <section className="card space-y-3 p-4 text-sm"><h2 className="font-semibold">Vendeur</h2><Link href={`/b/${o.shop.slug}`} className="link">{o.shop.name}</Link>
             <ContactButtons shopId={o.shop.id} phone={o.shop.public_phone} whatsapp={o.shop.public_whatsapp} size="sm" message={`Bonjour ${o.shop.name}, je vous contacte au sujet de ma commande ${o.number} sur Shoppy by MSD.`} /></section>
+          {(o as { tracking_note?: string | null }).tracking_note && <section className="card border-orange-strong p-4 text-sm"><h2 className="mb-1 font-semibold">Suivi du vendeur</h2><p>{(o as { tracking_note?: string | null }).tracking_note}</p></section>}
           <section className="card p-4 text-sm"><h2 className="mb-2 font-semibold">Livraison</h2><p>{o.recipient_name}<br />{o.phone}<br />{o.city}, {o.region}{o.address_details ? <><br />{o.address_details}</> : null}</p>
             <h2 className="mb-1 mt-3 font-semibold">Paiement</h2><p>{PAY[o.payment_method]}</p></section>
         </aside>

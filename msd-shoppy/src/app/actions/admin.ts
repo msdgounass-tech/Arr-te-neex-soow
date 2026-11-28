@@ -41,3 +41,6 @@ export async function setAiSettingAction(_: ActionResult | null, form: FormData)
 
 export const reviewListingAction = async (productId: string, approve: boolean) =>
   run("admin_review_listing", { p_product: productId, p_approve: approve, p_note: null }, ["/admin/moderation", "/admin"], approve ? "Annonce approuvée et publiée." : "Annonce refusée, le vendeur est prévenu.");
+
+export const decideVerificationAction = async (shopId: string, approve: boolean) =>
+  run("admin_decide_verification", { p_shop: shopId, p_approve: approve, p_note: null }, ["/admin/verifications", "/admin/boutiques"], approve ? "Identité validée : badge attribué." : "Vérification refusée, le vendeur est prévenu.");

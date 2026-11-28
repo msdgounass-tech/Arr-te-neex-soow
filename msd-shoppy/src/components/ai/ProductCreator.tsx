@@ -75,7 +75,7 @@ export function ProductCreator({ products, categories, canTranslate, initialId }
           <textarea id="notes" className="field min-h-24" maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)}
             placeholder="Ex. : sac en cuir de Ngaye, fait main, 3 couleurs, livraison Dakar 24 h" /></div>
         <button type="button" className="btn btn-primary press" disabled={ai.loading || busy} onClick={submit}>{ai.loading ? "Patientez…" : "Proposer une fiche"}</button>
-        {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} />
+        {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
       </section>
       {r && (
         <section className="space-y-3" aria-live="polite">

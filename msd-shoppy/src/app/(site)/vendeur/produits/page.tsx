@@ -7,6 +7,8 @@ import { ProductRowActions } from "@/components/seller/ProductRowActions";
 import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
 import { qualityLabel } from "@/lib/quality";
+import { getSalesInsights } from "@/lib/ai/data";
+import { salesScore } from "@/lib/insights";
 import type { Product, ProductImage } from "@/lib/types";
 
 export const metadata = { title: "Produits" };
@@ -22,7 +24,8 @@ export default async function SellerProducts({ searchParams }: { searchParams: P
   if (filtre === "indisponibles") query = query.eq("status", "published").or("availability.eq.out_of_stock,stock.eq.0");
   if (filtre === "a-ameliorer") query = query.lt("quality_score", 80);
   if (q.trim()) query = query.ilike("title", `%${q.trim().replace(/[%_]/g, "")}%`);
-  const { data } = await query;
+  const [{ data }, ins] = await Promise.all([query, getSalesInsights(30)]);
+  const stats = new Map((ins?.products ?? []).map((x) => [x.id, x]));
   const products = (data ?? []) as (Product & { images: Pick<ProductImage, "url" | "position">[] })[];
   return (
     <div>
@@ -51,7 +54,11 @@ export default async function SellerProducts({ searchParams }: { searchParams: P
                   <Pill tone={p.status === "published" ? "success" : "neutral"}>{p.status === "published" ? "Publié" : p.status === "hidden" ? "Masqué" : "Brouillon"}</Pill>
                   {p.availability === "out_of_stock" || p.stock === 0 ? <Pill tone="danger">Rupture</Pill> : p.availability === "on_order" ? <Pill tone="warning">Sur commande</Pill> : null}
                   <Pill tone={ql.tone}>Qualité {p.quality_score}/100</Pill>
+                  {(() => { const st = stats.get(p.id); if (!st || p.status !== "published") return null; const sc = salesScore(st);
+                    return <Pill tone={sc >= 70 ? "success" : sc >= 45 ? "warning" : "danger"}>Score de vente {sc}/100</Pill>; })()}
                 </div>
+                {p.status === "published" && (stats.get(p.id) ? salesScore(stats.get(p.id)!) < 70 : false) && canManage && (
+                  <Link href={`/vendeur/produits/${p.id}`} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-orange-text"><Icon name="sparkles" size={14} /> Améliorer avec Shoppy AI</Link>)}
                 <div className="mt-2"><ProductRowActions id={p.id} status={p.status} canManage={canManage} /></div>
               </div>
             </li>

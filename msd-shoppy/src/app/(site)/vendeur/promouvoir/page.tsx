@@ -4,6 +4,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PageTitle, EmptyState } from "@/components/ui/bits";
 import { ShareButton, PromoteButton } from "@/components/product/ShareButtons";
 import { formatPrice } from "@/lib/format";
+import { WhatsAppKit } from "@/components/seller/WhatsAppKit";
+import { SITE } from "@/lib/site";
 
 export const metadata = { title: "Promotion" };
 
@@ -15,6 +17,8 @@ export default async function PromotePage() {
   return (
     <div className="space-y-6">
       <PageTitle title="Partager et promouvoir" subtitle="Chaque produit et votre boutique ont un lien direct, avec un aperçu (photo, titre, prix) sur WhatsApp et Facebook." />
+      <WhatsAppKit shopName={shop.name} shopUrl={`${SITE.url}/b/${shop.slug}?src=whatsapp`}
+        products={products.map((p) => ({ title: p.title, price: p.price, url: `${SITE.url}/p/${p.slug}?src=whatsapp` }))} />
       <section className="card p-5">
         <h2 className="font-semibold">Ma boutique</h2>
         <p className="mt-1 text-sm text-slate">/b/{shop.slug}</p>

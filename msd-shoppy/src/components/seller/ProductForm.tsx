@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { SuccessMark } from "@/components/motion/SuccessMark";
 import { AiFill, type AiFillResult } from "@/components/ai/AiFill";
 import { PhotoEditor, type EditorHints } from "./PhotoEditor";
+import { PriceHint } from "./PriceHint";
 
 type V = { key: string; id?: string; size: string; color: string; model: string; sku: string; price: string; stock: string };
 const toV = (v: ProductVariant): V => ({ key: v.id, id: v.id, size: v.size ?? "", color: v.color ?? "", model: v.model ?? "", sku: v.sku ?? "", price: v.price ? String(v.price) : "", stock: v.stock != null ? String(v.stock) : "" });
@@ -161,7 +162,7 @@ export function ProductForm({ product, images: initialImages, variants: initialV
             <select id="category_id" className="field" value={f.category_id} onChange={set("category_id")} {...inv("category_id")}><option value="">Choisir…</option>
               {domains.map((d) => <optgroup key={d.id} label={d.name}>{categories.filter((c) => c.domain_id === d.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}</select>{err("category_id")}</div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="label" htmlFor="price">Prix (FCFA)</label><input id="price" inputMode="numeric" className="field" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value.replace(/\D/g, "") })} {...inv("price")} />{err("price")}</div>
+            <div><label className="label" htmlFor="price">Prix (FCFA)</label><input id="price" inputMode="numeric" className="field" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value.replace(/\D/g, "") })} {...inv("price")} />{err("price")}<PriceHint categoryId={f.category_id} price={f.price} /></div>
             <div><label className="label" htmlFor="compare_at_price">Ancien prix (facultatif)</label><input id="compare_at_price" inputMode="numeric" className="field" value={f.compare_at_price} onChange={(e) => setF({ ...f, compare_at_price: e.target.value.replace(/\D/g, "") })} {...inv("compare_at_price")} />{err("compare_at_price")}</div>
           </div>
           <div className="grid grid-cols-2 gap-3">

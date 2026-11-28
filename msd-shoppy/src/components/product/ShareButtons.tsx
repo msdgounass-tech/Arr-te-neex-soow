@@ -31,9 +31,9 @@ export function ShareButton({ url, title, shopId, productId, compact = false }: 
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Partager">
         <div className="grid gap-2">
-          <a className="btn btn-whatsapp press" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${title} ${full}`)}`}>
+          <a className="btn btn-whatsapp press" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${title} ${full}${full.includes("?") ? "&" : "?"}src=whatsapp`)}`}>
             <Icon name="whatsapp" size={18} /> Partager sur WhatsApp</a>
-          <a className="btn btn-secondary press" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(full)}`}>
+          <a className="btn btn-secondary press" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${full}${full.includes("?") ? "&" : "?"}src=facebook`)}`}>
             <Icon name="facebook" size={18} /> Partager sur Facebook</a>
           <button type="button" className="btn btn-secondary press" onClick={async () => { if (await copy(full)) { toast("Lien copié"); setOpen(false); } }}>
             <Icon name="copy" size={18} /> Copier le lien</button>

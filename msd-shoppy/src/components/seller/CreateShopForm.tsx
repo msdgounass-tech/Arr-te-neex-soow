@@ -24,10 +24,10 @@ export function CreateShopForm({ domains, categories, regions }: { domains: Doma
       <div className="card p-8 text-center">
         <div className="flex justify-center"><SuccessMark /></div>
         <h2 className="mt-4 text-2xl font-bold">Votre boutique est ouverte</h2>
-        <p className="mt-2 text-slate">Votre essai gratuit de 7 jours commence maintenant. Ajoutez vos premiers produits pour être visible.</p>
+        <p className="mt-2 text-slate">Votre essai gratuit de 7 jours commence maintenant. Étape suivante : votre premier produit. Prenez 3 photos, Shoppy AI écrit le reste.</p>
         {state.message && <p className="mt-3 text-sm text-warning">{state.message}</p>}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Link href="/vendeur/produits/nouveau" className="btn btn-primary press">Ajouter mon premier produit</Link>
+          <Link href="/vendeur/produits/nouveau?bienvenue=1" className="btn btn-primary press">Créer mon premier produit avec Shoppy AI</Link>
           <Link href="/vendeur" className="btn btn-secondary press">Aller à mon espace vendeur</Link>
         </div>
       </div>

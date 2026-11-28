@@ -60,6 +60,17 @@ export function reorderQty(units: number, days: number, stock: number | null, ta
   return Math.max(0, Math.ceil((units / days) * targetDays) - stock);
 }
 
+/**
+ * Score de vente 0-100 : qualité de la fiche (40), conversion observée (30), intérêt des visiteurs (15), disponibilité (15).
+ * Sans assez de consultations (< 10), la part « conversion » est remplacée par la qualité : le score ne pénalise pas un produit récent.
+ */
+export function salesScore(p: Pick<ProductStat, "quality" | "views" | "orders" | "favorites" | "availability" | "stock">) {
+  const conv = p.views >= 10 ? Math.min(1, (p.orders / p.views) / 0.05) : p.quality / 100;
+  const interest = Math.min(1, (p.views + 3 * p.favorites) / 50);
+  const avail = p.availability === "out_of_stock" || p.stock === 0 ? 0 : p.availability === "on_order" ? 0.6 : 1;
+  return Math.round(p.quality * 0.4 + conv * 30 + interest * 15 + avail * 15);
+}
+
 export interface Finding { kind: string; productId?: string; title: string; text: string; confidence: Confidence; tone: "danger" | "warning" | "success" | "neutral" }
 
 /** Constats commerciaux par produit, classés par importance. */

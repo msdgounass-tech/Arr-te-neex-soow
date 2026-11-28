@@ -44,3 +44,33 @@ Règles : budget zéro (aucun service payant sans accord), aucune donnée invent
 ## Ordre de travail
 E1, E2, B2, B3, C3, B1, B6, C6, puis B4, B5, B7, D1-D5, C2, C4, C8, C9, C7, C5, C10, C12.
 À valider avant (payant) : C1, C11 (SMS et WhatsApp), D6.
+
+## État au 2026-11-28 (livré, sur le site protégé)
+
+| Point | État | Remarque |
+| --- | --- | --- |
+| E1 illustrations | Fait | 8 SVG dessinés, sans coût |
+| E2 chiffres animés | Fait | CountUp 0,6 s, désactivé si « réduire les animations » |
+| B2 3 actions du jour | Fait | Calculées sur les données, sans appel d'IA |
+| B3 calendrier | Fait | Dates religieuses estimées et signalées comme telles |
+| C3 affiche WhatsApp | Fait | Canvas 1080 × 1920, partage natif |
+| B1 acheteurs | Fait | Recherche en langage naturel (sans IA), comparaison de 3 produits, résumé des avis |
+| B6 contrôle des annonces | Fait (termes à risque) | Photos volées : non détectées (empreinte d'image à ajouter) |
+| C6 PWA | Fait | Manifeste, icônes, service worker, page hors connexion |
+| B4 première fiche | Fait | Redirection vers « Nouveau produit » avec Shoppy AI et guide en 3 étapes |
+| B5 👍/👎 | Fait | Satisfaction par tâche dans /admin/ia |
+| B7 quotas lisibles | Fait | « Il vous reste N fiches ce mois-ci » |
+| D1 score de vente | Fait | Qualité, conversion, intérêt, disponibilité |
+| D2 prix conseillé | Fait | Prix observés dans la catégorie |
+| D3 alertes de demande | Fait | Dans « Vos 3 actions du jour » |
+| D4 pack de la semaine | Fait | 5 statuts WhatsApp (quota publicités) |
+| D5 assistant acheteur | Fait | Réponses tirées de la fiche ; plafond 500/jour, 6 questions/10 min par visiteur |
+| C2 WhatsApp | Fait | Catalogue à copier, réponses rapides, liens avec origine |
+| C4 rappel panier | Fait (sur l'appareil) | Relance à distance : nécessite SMS ou WhatsApp payants |
+| C8 parrainage | Fait | 1 mois offert au premier paiement validé du filleul |
+| C9 provenance | Fait | WhatsApp, Facebook, Instagram, TikTok, direct |
+| C7 wolof | Bêta | Menu, accueil et boutons d'achat ; à faire relire par un locuteur |
+| C5 livraison | Fait (suivi manuel) | Intégration des API livreurs : à étudier avec les partenaires |
+| C10 identité | Fait | Document en stockage privé, validation dans /admin/verifications |
+| C12 coupons | Fait | Calcul en base, formules Pro et Business |
+| C1, C11 (SMS, WhatsApp), D6 | Non commencés | Payants : en attente de votre accord |

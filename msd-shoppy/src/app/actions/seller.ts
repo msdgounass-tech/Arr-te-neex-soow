@@ -273,3 +273,62 @@ export async function declarePaymentAction(_: ActionResult | null, form: FormDat
   revalidatePath("/vendeur", "layout");
   return { ok: true, message: "Paiement déclaré. Il sera vérifié avant l'activation de votre abonnement." };
 }
+
+const couponSchema = z.object({
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,20}$/, "Code : 3 à 20 lettres, chiffres ou tirets (ex. TABASKI10)."),
+  kind: z.enum(["percent", "amount"]), value: z.coerce.number().int().positive("Indiquez la remise."),
+  min_subtotal: z.coerce.number().int().min(0).default(0), ends_at: z.string().optional(), max_uses: z.coerce.number().int().positive().optional(),
+});
+
+/** Création d'un coupon (RLS : propriétaire, abonnement actif, formule Pro ou Business). */
+export async function createCouponAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const p = couponSchema.safeParse({ code: form.get("code"), kind: form.get("kind"), value: form.get("value"), min_subtotal: form.get("min_subtotal") || 0,
+    ends_at: form.get("ends_at") || undefined, max_uses: form.get("max_uses") || undefined });
+  if (!p.success) return { ok: false, error: p.error.issues[0].message };
+  if (p.data.kind === "percent" && p.data.value > 90) return { ok: false, error: "La remise ne peut pas dépasser 90 %." };
+  const { sb, shop } = await ctx();
+  if (!shop) return { ok: false, error: "Créez d'abord votre boutique." };
+  const { error } = await sb.from("coupons").insert({ shop_id: shop.id, ...p.data, ends_at: p.data.ends_at ? new Date(p.data.ends_at + "T23:59:59").toISOString() : null });
+  if (error) return { ok: false, error: error.code === "23505" ? "Ce code existe déjà." : error.message.includes("row-level") ? "Les coupons sont inclus dans les formules Pro et Business." : friendlyError(error) };
+  revalidatePath("/vendeur/coupons");
+  return { ok: true, message: "Coupon créé. Partagez le code à vos clients." };
+}
+
+export async function toggleCouponAction(id: string, active: boolean): Promise<ActionResult> {
+  const { sb } = await ctx();
+  const { error } = await sb.from("coupons").update({ active }).eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/vendeur/coupons");
+  return { ok: true, message: active ? "Coupon réactivé." : "Coupon désactivé." };
+}
+
+export async function setReferrerAction(code: string): Promise<ActionResult> {
+  const { sb } = await ctx();
+  const { error } = await sb.rpc("set_shop_referrer", { p_code: code });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/vendeur/parrainage");
+  return { ok: true, message: "Parrain enregistré. Merci !" };
+}
+export async function setReferrerFormAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  return setReferrerAction(String(form.get("code") ?? ""));
+}
+
+export async function setTrackingAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = String(form.get("orderId") ?? ""); const note = String(form.get("note") ?? "").slice(0, 200);
+  const { sb } = await ctx();
+  const { error } = await sb.rpc("set_order_tracking", { p_order: id, p_note: note });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath(`/vendeur/commandes/${id}`);
+  return { ok: true, message: note.trim() ? "Suivi envoyé au client." : "Suivi effacé." };
+}
+
+export async function submitVerificationAction(input: { name: string; type: string; last4: string; path: string }): Promise<ActionResult> {
+  const p = z.object({ name: z.string().trim().min(3, "Indiquez le nom complet (ou la raison sociale).").max(120), type: z.enum(["cni", "passeport", "ninea"]),
+    last4: z.string().trim().regex(/^[A-Za-z0-9]{2,6}$/, "Indiquez les 4 derniers caractères du numéro."), path: z.string().min(5) }).safeParse(input);
+  if (!p.success) return { ok: false, error: p.error.issues[0].message };
+  const { sb } = await ctx();
+  const { error } = await sb.rpc("submit_verification", { p_name: p.data.name, p_type: p.data.type, p_last4: p.data.last4, p_path: p.data.path });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/vendeur/confiance");
+  return { ok: true, message: "Document envoyé. L'équipe Shoppy vous répond par notification." };
+}

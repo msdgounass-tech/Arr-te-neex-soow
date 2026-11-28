@@ -1,17 +1,21 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { t, readLang, type Key } from "@/lib/i18n";
 import { Icon } from "@/components/ui/Icon";
 
 const ITEMS = [
-  { href: "/", label: "Accueil", icon: "home" },
-  { href: "/explorer", label: "Explorer", icon: "compass" },
-  { href: "/vendre", label: "Vendre", icon: "store", center: true },
-  { href: "/favoris", label: "Favoris", icon: "heart" },
-  { href: "/compte", label: "Compte", icon: "user" },
+  { href: "/", label: "Accueil", key: "nav_home", icon: "home" },
+  { href: "/explorer", label: "Explorer", key: "nav_explore", icon: "compass" },
+  { href: "/vendre", label: "Vendre", key: "nav_sell", icon: "store", center: true },
+  { href: "/favoris", label: "Favoris", key: "nav_favorites", icon: "heart" },
+  { href: "/compte", label: "Compte", key: "nav_account", icon: "user" },
 ];
 
 export function BottomNav() {
+  const [lang, setLang] = useState<"fr" | "wo">("fr");
+  useEffect(() => { setLang(readLang(document.cookie.match(/(?:^|; )lang=(\w+)/)?.[1])); }, []);
   const path = usePathname();
   const isActive = (href: string) => href === "/" ? path === "/" : path === href || path.startsWith(href + "/") ||
     (href === "/vendre" && path.startsWith("/vendeur"));
@@ -28,7 +32,7 @@ export function BottomNav() {
                   <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange-strong text-white shadow-[0_8px_20px_-6px_rgb(201_72_11/0.6)] ring-4 ring-white">
                     <Icon name={it.icon} size={26} />
                   </span>
-                  {it.label}
+                  {lang === "wo" ? t("wo", it.key as Key) : it.label}
                 </Link>
               </li>
             );
@@ -38,7 +42,7 @@ export function BottomNav() {
               <Link href={it.href} aria-current={active ? "page" : undefined}
                 className={`press flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-orange-text" : "text-slate"}`}>
                 <Icon name={it.icon} size={22} filled={active && it.icon === "heart"} strokeWidth={active ? 2.2 : 1.8} />
-                {it.label}
+                {lang === "wo" ? t("wo", it.key as Key) : it.label}
               </Link>
             </li>
           );

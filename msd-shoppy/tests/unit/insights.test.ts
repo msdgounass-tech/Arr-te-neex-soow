@@ -42,3 +42,12 @@ test("constats : produit consulté sans commande, rupture, incohérence", () => 
   assert.ok(a.some((x) => x.level === "rupture"));
   assert.ok(a.some((x) => x.level === "incoherent"));
 });
+
+test("score de vente : récent non pénalisé, rupture pénalisée", async () => {
+  const { salesScore } = await import("../../src/lib/insights.ts");
+  const fresh = salesScore({ quality: 80, views: 2, orders: 0, favorites: 0, availability: "in_stock", stock: 5 });
+  const out = salesScore({ quality: 80, views: 2, orders: 0, favorites: 0, availability: "out_of_stock", stock: 0 });
+  assert.ok(fresh > out);
+  assert.ok(fresh >= 60, `score récent ${fresh}`);
+  assert.ok(salesScore({ quality: 90, views: 100, orders: 6, favorites: 10, availability: "in_stock", stock: 3 }) >= 90);
+});

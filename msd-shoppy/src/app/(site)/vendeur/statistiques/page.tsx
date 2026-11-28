@@ -10,13 +10,16 @@ import { ShopNumbers } from "@/components/ai/ShopNumbers";
 import type { SellerStats } from "@/lib/types";
 
 export const metadata = { title: "Statistiques" };
+const SRC_LABEL: Record<string, string> = { whatsapp: "WhatsApp", facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", autre: "Autres liens", direct: "Direct / recherche" };
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ jours?: string }> }) {
   const { jours } = await searchParams;
   const days = [7, 30, 90].includes(Number(jours)) ? Number(jours) : 30;
   await requireShop();
   const sb = await supabaseServer();
-  const { data } = await sb.rpc("seller_stats", { p_days: days });
+  const [{ data }, { data: src }] = await Promise.all([sb.rpc("seller_stats", { p_days: days }), sb.rpc("traffic_sources", { p_days: days })]);
+  const sources = Object.entries((src ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1]);
+  const totalSrc = sources.reduce((n, [, v]) => n + v, 0);
   const s = data as SellerStats | null;
   const contacts = (s?.calls ?? 0) + (s?.whatsapp ?? 0);
   const conversion = s && s.product_views >= 20 ? Math.round((s.orders / s.product_views) * 1000) / 10 : null;
@@ -46,6 +49,13 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
           <BarChart title="Consultations par jour" unit="consultations" data={s.series.map((d) => ({ day: d.day, value: d.views }))} />
           <BarChart title="Commandes reçues par jour" unit="commandes" data={s.series.map((d) => ({ day: d.day, value: d.orders }))} />
         </div>
+        <section className="card p-5"><h2 className="font-semibold">D'où viennent vos visiteurs</h2>
+          {totalSrc ? <ul className="mt-3 space-y-2 text-sm">{sources.map(([k, v]) => (
+            <li key={k}><div className="flex justify-between"><span>{SRC_LABEL[k] ?? k}</span><span className="text-slate">{v} · {Math.round((v / totalSrc) * 100)} %</span></div>
+              <div className="mt-1 h-2 rounded-full bg-mist"><div className="h-2 rounded-full bg-orange-strong" style={{ width: `${(v / totalSrc) * 100}%` }} /></div></li>))}</ul>
+            : <p className="mt-2 text-sm text-slate">Pas encore de visite sur la période.</p>}
+          <p className="mt-2 text-xs text-slate">Les liens partagés depuis Shoppy (boutons WhatsApp, Facebook, affiche, catalogue) indiquent leur origine. « Direct » regroupe les autres visites. Mesuré depuis le 28/11/2026.</p>
+        </section>
         <section className="card p-5"><h2 className="font-semibold">Produits les plus consultés</h2>
           {s.top_products.length ? (
             <ol className="mt-3 space-y-2">{s.top_products.map((p, i) => {

@@ -11,7 +11,9 @@ type Action = { title: string; text: string; href: string; cta: string; icon: st
 /** « Vos 3 actions du jour » : priorités calculées sur les données réelles de la boutique (aucun appel d'IA payant). */
 export async function TodayActions({ shop, pending }: { shop: Shop; pending: number }) {
   const sb = await supabaseServer();
-  const [s, { data: domain }] = await Promise.all([getSalesInsights(30), sb.from("domains").select("slug").eq("id", shop.domain_id).maybeSingle()]);
+  const [s, { data: domain }, { data: demand }] = await Promise.all([getSalesInsights(30), sb.from("domains").select("slug").eq("id", shop.domain_id).maybeSingle(),
+    sb.rpc("demand_insights", { p_days: 7, p_domain: shop.domain_id })]);
+  const unmet = ((demand as { unmet_searches?: { term: string; count: number }[] } | null)?.unmet_searches ?? [])[0];
   const out: Action[] = [];
   const push = (a: Action) => { if (out.length < 3) out.push(a); };
   const published = s?.products.filter((p) => p.status === "published") ?? [];
@@ -22,6 +24,7 @@ export async function TodayActions({ shop, pending }: { shop: Shop; pending: num
     push({ title: `Stock : « ${a.title} »`, text: a.text, href: `/vendeur/produits/${a.productId}`, cta: "Mettre à jour", icon: "package", tone: "danger" });
   const ev = upcomingEvents().find((e) => isCampaignTime(e) && (!domain?.slug || e.domains.includes(domain.slug)));
   if (ev) push({ title: `${ev.name} dans ${ev.daysLeft} jour(s)`, text: `${ev.angle} : c'est le moment de préparer votre campagne.`, href: "/vendeur/ia/calendrier", cta: "Préparer", icon: "clock", tone: "orange" });
+  if (unmet) push({ title: `${unmet.count} personnes ont cherché « ${unmet.term} »`, text: "Cette semaine sur Shoppy, presque aucun produit ne correspond. Vous en vendez ?", href: "/vendeur/produits/nouveau", cta: "Ajouter ce produit", icon: "search", tone: "orange" });
   if (s) for (const f of salesFindings(s).filter((x) => x.kind === "views_no_orders").slice(0, 1))
     push({ title: f.title, text: f.text, href: `/vendeur/produits/${f.productId}`, cta: "Améliorer la fiche", icon: "edit", tone: "orange" });
   const weak = published.filter((p) => p.quality < 70).sort((a, b) => b.views - a.views)[0];

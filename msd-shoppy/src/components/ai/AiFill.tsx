@@ -70,7 +70,7 @@ export function AiFill({ enabled, reason, context, onResult }: {
             placeholder="Facultatif : ce que vous savez (marque, taille, état, livraison…)" aria-label="Informations sur le produit" />
           <button type="button" className="btn btn-primary press" disabled={ai.loading || (!files.length && !notes.trim() && !context.title.trim())} onClick={() => void run()}>
             {ai.loading ? "Shoppy AI rédige…" : "Remplir la fiche"}</button>
-          {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} />
+          {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
         </div>
       )}
     </section>

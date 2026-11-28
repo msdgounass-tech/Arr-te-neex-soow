@@ -8,6 +8,9 @@ import { ShopCard } from "@/components/shop/ShopCard";
 import { Reveal } from "@/components/motion/Reveal";
 import { Icon } from "@/components/ui/Icon";
 import { getDomains, getTrustMap, searchProducts, searchShops } from "@/lib/queries";
+import { CartReminder } from "@/components/cart/CartReminder";
+import { cookies } from "next/headers";
+import { t, readLang } from "@/lib/i18n";
 import type { ProductCardData, Trust } from "@/lib/types";
 
 export const revalidate = 60;
@@ -33,6 +36,7 @@ function readCategoryImages(): string[] {
 }
 
 export default async function HomePage() {
+  const lang = readLang((await cookies()).get("lang")?.value);
   const [domains, newest, popular, recommended, shops] = await Promise.all([
     getDomains(),
     searchProducts({ sort: "newest", perPage: 10 }),
@@ -50,15 +54,16 @@ export default async function HomePage() {
       <section className="bg-orange">
         <div className="container-page pb-8 pt-7 md:pb-14 md:pt-12">
           <h1 className="max-w-2xl text-[2rem] font-extrabold leading-[1.05] text-white md:text-5xl">
-            Les boutiques du Sénégal, réunies en un seul endroit.
+            {t(lang, "hero_title")}
           </h1>
-          <p className="mt-3 max-w-xl text-base font-medium text-ink md:text-lg">Trouvez un produit, comparez les vendeurs et commandez directement chez eux.</p>
-          <div className="mt-5 max-w-2xl"><Suspense fallback={<div className="h-14 rounded-full bg-white" />}><HeaderSearch large placeholder="Ex. robe moins de 15 000 F à Dakar" /></Suspense></div>
+          <p className="mt-3 max-w-xl text-base font-medium text-ink md:text-lg">{t(lang, "hero_text")}</p>
+          <div className="mt-5 max-w-2xl"><Suspense fallback={<div className="h-14 rounded-full bg-white" />}><HeaderSearch large placeholder={t(lang, "search_hint")} /></Suspense></div>
         </div>
       </section>
 
+      <CartReminder />
       {domains.length > 0 && <section aria-labelledby="cat-title" className="container-page mt-8">
-        <h2 id="cat-title" className="mb-4 text-xl font-bold md:text-2xl">Catégories</h2>
+        <h2 id="cat-title" className="mb-4 text-xl font-bold md:text-2xl">{t(lang, "categories")}</h2>
         <ul className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-8">
           {domains.map((d) => (
             <li key={d.id}>

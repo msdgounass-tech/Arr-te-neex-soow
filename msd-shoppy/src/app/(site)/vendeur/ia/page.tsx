@@ -77,7 +77,7 @@ export default async function AiOverview() {
           <h2 id="quotas" className="font-semibold">Utilisation de l'IA ce mois-ci</h2>
           <ul className="mt-3 space-y-3">{quotas.map((q) => {
             const pct = q.quota ? Math.min(100, Math.round((q.used / q.quota) * 100)) : 0;
-            return (<li key={q.f}><div className="flex justify-between text-sm"><span>{FEATURE_LABEL[q.f]}</span><span className={pct >= 80 ? "font-semibold text-warning" : "text-slate"}>{q.used} / {q.quota}</span></div>
+            return (<li key={q.f}><div className="flex justify-between text-sm"><span>{FEATURE_LABEL[q.f]}</span><span className={pct >= 80 ? "font-semibold text-warning" : "text-slate"}>{Math.max(0, (q.quota ?? 0) - q.used)} restante(s) sur {q.quota}</span></div>
               <div className="mt-1 h-2 rounded-full bg-mist"><div className={`h-2 rounded-full ${pct >= 80 ? "bg-warning" : "bg-orange"}`} style={{ width: `${pct}%` }} /></div>
               {pct >= 80 && <p className="mt-1 text-xs text-warning">{pct >= 100 ? "Quota atteint : il se renouvelle le 1er du mois." : "Bientôt épuisé : il se renouvelle le 1er du mois."}</p>}</li>);
           })}</ul>

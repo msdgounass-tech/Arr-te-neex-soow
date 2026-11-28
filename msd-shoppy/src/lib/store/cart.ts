@@ -14,6 +14,7 @@ const same = (a: CartLine, productId: string, variantId: string | null) => a.pro
 
 export const cart = {
   add(line: CartLine) {
+    try { localStorage.setItem("msd-cart-at", String(Date.now())); } catch { /* stockage indisponible */ }
     store.set((lines) => {
       const existing = lines.find((l) => same(l, line.productId, line.variantId));
       if (!existing) return [...lines, { ...line, quantity: clamp(line.quantity, line.maxQuantity) }];

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/toast";
+import { aiFeedbackAction } from "@/app/actions/ai";
 
 export function CopyBlock({ label, text, onTranslate }: { label: string; text: string; onTranslate?: (target: "en" | "wo" | "fr") => void }) {
   const [value, setValue] = useState(text);
@@ -22,11 +23,21 @@ export function AiError({ message }: { message: string | null }) {
   return <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{message}</p>;
 }
 
-export function UsageLine({ usage, cached }: { usage: { used: number; quota: number } | null; cached: boolean }) {
-  if (cached) return <p className="text-xs text-slate">Résultat déjà généré récemment : resservi sans consommer votre quota.</p>;
-  if (!usage) return null;
-  const left = usage.quota - usage.used;
-  return <p className={`text-xs ${left <= Math.ceil(usage.quota * 0.2) ? "font-semibold text-warning" : "text-slate"}`}>{usage.used} / {usage.quota} générations utilisées ce mois-ci{left <= Math.ceil(usage.quota * 0.2) ? ` · plus que ${left}` : ""}.</p>;
+/** Quota lisible (« Il vous reste 18 fiches ce mois-ci ») et retour 👍/👎 pour améliorer Shoppy AI. */
+export function UsageLine({ usage, cached, id }: { usage: { used: number; quota: number; unit?: string } | null; cached: boolean; id?: number | null }) {
+  const [vote, setVote] = useState<1 | -1 | null>(null);
+  const left = usage ? Math.max(0, usage.quota - usage.used) : null;
+  const low = usage && left != null && left <= Math.ceil(usage.quota * 0.2);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      {cached ? <span className="text-slate">Résultat déjà généré récemment : resservi sans consommer votre quota.</span>
+        : usage ? <span className={low ? "font-semibold text-warning" : "text-slate"}>Il vous reste {left} {usage.unit ?? "générations"} ce mois-ci.</span> : <span />}
+      {id && (vote ? <span className="text-slate">Merci pour votre avis.</span> : (
+        <span className="flex items-center gap-1"><span className="text-slate">Utile ?</span>
+          {([1, -1] as const).map((v) => <button key={v} type="button" aria-label={v === 1 ? "Utile" : "Pas utile"} className="press rounded-full px-2 py-1 hover:bg-mist"
+            onClick={() => { setVote(v); void aiFeedbackAction(id, v); }}>{v === 1 ? "👍" : "👎"}</button>)}</span>))}
+    </div>
+  );
 }
 
 export function Thinking({ label = "Shoppy AI prépare votre proposition…" }: { label?: string }) {

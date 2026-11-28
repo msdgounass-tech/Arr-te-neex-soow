@@ -312,3 +312,68 @@ select pg_temp.ok(pg_temp.fails($$select public.admin_review_listing((select pro
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
 select public.admin_review_listing((select product_id from public.listing_reviews), true);
 select pg_temp.ok((select status = 'published' from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'annonce approuvée et publiée par l''administration');
+
+-- ── Outils de croissance (migration 14)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+-- B5 retour sur une génération réussie
+reset role; update public.ai_usage set status = 'ok' where id = (select max(id) from public.ai_usage where shop_id = (select id from public.shops where name = 'Awa Couture'));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.ai_feedback((select max(id) from public.ai_usage where status = 'ok'), 1);
+select pg_temp.ok((select feedback = 1 from public.ai_usage where id = (select max(id) from public.ai_usage where status = 'ok')), 'retour 👍 enregistré');
+-- C9 provenance
+select pg_temp.as_anon();
+select public.track_event((select id from public.shops where name = 'Awa Couture'), 'shop_view', null, 'whatsapp');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok((public.traffic_sources(30) ->> 'whatsapp')::int >= 1, 'visite venant de WhatsApp comptée');
+-- D2 prix observés
+select pg_temp.ok((public.category_price_stats((select id from public.categories where slug = 'vetements-femme')) ->> 'count')::int >= 1, 'prix observés par catégorie');
+-- C12 coupons (Awa est en Pro)
+insert into public.coupons (shop_id, code, kind, value, min_subtotal) values (public.my_shop_id(), 'TABASKI10', 'percent', 10, 5000);
+select pg_temp.ok(pg_temp.fails($$update public.coupons set uses = 0$$, 'permission'), 'le vendeur ne peut pas modifier le compteur d''utilisation');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok((public.coupon_discount((select id from public.shops where name = 'Awa Couture'), 'tabaski10', 15000) ->> 'discount')::int = 1500, 'remise de 10 % calculée par la base');
+select pg_temp.ok((public.coupon_discount((select id from public.shops where name = 'Awa Couture'), 'TABASKI10', 1000) ->> 'reason') = 'COUPON_MINIMUM', 'montant minimum du coupon respecté');
+select pg_temp.ok((public.coupon_discount((select id from public.shops where name = 'Awa Couture'), 'FAUX', 15000) ->> 'ok')::boolean = false, 'coupon inconnu refusé');
+select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'quantity', 1)),
+  jsonb_build_object('recipient_name', 'Coumba', 'phone', '770000000', 'region', 'Dakar', 'city', 'Dakar',
+    'coupons', jsonb_build_object((select id from public.shops where name = 'Awa Couture')::text, 'TABASKI10')));
+select pg_temp.ok((select discount = 1500 and total = subtotal - 1500 + coalesce(delivery_fee, 0) and coupon_code = 'TABASKI10' from public.orders where buyer_id = auth.uid() order by created_at desc limit 1),
+  'commande avec coupon : remise appliquée au total');
+-- C8 parrainage
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(char_length(public.my_referral_code()) = 6, 'code de parrainage généré');
+reset role;
+select set_config('test.ref', (select referral_code from public.profiles where id = '00000000-0000-0000-0000-00000000000a'), false);
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok(pg_temp.fails($$select public.set_shop_referrer('ZZZZZZ')$$, 'CODE_PARRAIN_INVALIDE'), 'code de parrainage inconnu refusé');
+select public.set_shop_referrer(current_setting('test.ref'));
+select pg_temp.ok(pg_temp.fails($$update public.shops set referred_by = null where id = public.my_shop_id()$$, 'permission'), 'le parrain ne peut pas être modifié par le vendeur');
+reset role;
+update public.subscriptions set status = 'expired', trial_ends_at = now() - interval '1 day', current_period_end = null where shop_id = (select id from public.shops where name = 'Bamba Tech');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.declare_subscription_payment('wave', 'TX-PARRAIN-1', 'starter', 'monthly');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select set_config('test.end', (select current_period_end::text from public.subscriptions where shop_id = (select id from public.shops where name = 'Awa Couture')), false);
+select public.admin_review_subscription_payment((select id from public.subscription_payments where reference = 'TX-PARRAIN-1'), true);
+select pg_temp.ok((select current_period_end >= current_setting('test.end')::timestamptz + interval '29 days' from public.subscriptions where shop_id = (select id from public.shops where name = 'Awa Couture')),
+  'parrainage : 1 mois offert au parrain au premier paiement du filleul');
+-- C5 suivi de livraison
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.set_order_tracking((select id from public.orders where shop_id = public.my_shop_id() order by created_at desc limit 1), 'Livreur Moussa, 77 000 00 00, passage demain matin');
+select pg_temp.ok((select tracking_note is not null from public.orders where shop_id = public.my_shop_id() order by created_at desc limit 1), 'suivi de livraison saisi par le vendeur');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok(pg_temp.fails($$select public.set_order_tracking((select id from public.orders limit 1), 'x')$$, null), 'un autre vendeur ne peut pas modifier le suivi');
+-- C10 vérification d'identité
+select pg_temp.ok(pg_temp.fails($$select public.submit_verification('Bamba Fall', 'cni', '1234', 'kyc/autre-boutique/doc.jpg')$$, 'ACTION_INVALIDE'), 'document hors de son dossier refusé');
+select public.submit_verification('Bamba Fall', 'cni', '1234', 'kyc/' || public.my_shop_id() || '/cni.jpg');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select public.admin_decide_verification((select id from public.shops where name = 'Bamba Tech'), true);
+select pg_temp.ok((select verified_at is not null from public.shops where name = 'Bamba Tech'), 'identité vérifiée : badge attribué');
+
+-- ── Assistant acheteur (migration 15)
+select pg_temp.as_anon();
+select pg_temp.ok(public.buyer_ai_reserve((select id from public.products where slug = 'robe-wax-elegante-coupe-droite')) > 0, 'un visiteur peut poser une question sur une fiche publiée');
+select pg_temp.ok(pg_temp.fails($$select public.buyer_ai_reserve(gen_random_uuid())$$, 'PRODUIT_INTROUVABLE'), 'question refusée sur un produit inexistant');
+reset role;
+select pg_temp.ok((select count(*) = 0 from public.ai_usage where feature = 'buyer_ask' and created_at >= date_trunc('month', now()) and feature = 'ai_content'), 'les questions acheteurs ne consomment pas le quota du vendeur');

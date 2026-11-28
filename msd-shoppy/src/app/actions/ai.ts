@@ -50,3 +50,8 @@ export async function createDraftFromAiAction(input: { title: string; descriptio
   revalidatePath("/vendeur/produits");
   return { ok: true, message: "Brouillon créé. Ajoutez vos photos puis publiez.", id: data.id };
 }
+
+export async function aiFeedbackAction(id: number, value: 1 | -1): Promise<void> {
+  const sb = await supabaseServer();
+  await sb.rpc("ai_feedback", { p_id: id, p_value: value });
+}

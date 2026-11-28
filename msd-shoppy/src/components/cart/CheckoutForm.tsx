@@ -28,6 +28,17 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
     address_details: def?.details ?? "", note: "", payment_method: "cash_on_delivery", save_address: addresses.length === 0,
   });
   const [zones, setZones] = useState<Record<string, DeliveryZone[]>>({});
+  const [coupons, setCoupons] = useState<Record<string, { code: string; discount: number; label: string }>>({});
+  const [codeInput, setCodeInput] = useState<Record<string, string>>({});
+  const [couponMsg, setCouponMsg] = useState<Record<string, string>>({});
+  async function applyCoupon(shopId: string, subtotal: number) {
+    const code = (codeInput[shopId] ?? "").trim(); if (!code) return;
+    const { data } = await supabaseBrowser().rpc("coupon_discount", { p_shop: shopId, p_code: code, p_subtotal: subtotal });
+    const r = data as { ok: boolean; discount?: number; label?: string; code?: string; reason?: string; min?: number } | null;
+    if (r?.ok) { setCoupons((c) => ({ ...c, [shopId]: { code: r.code!, discount: r.discount!, label: r.label! } })); setCouponMsg((m) => ({ ...m, [shopId]: "" })); }
+    else { setCoupons((c) => { const n = { ...c }; delete n[shopId]; return n; });
+      setCouponMsg((m) => ({ ...m, [shopId]: r?.reason === "COUPON_MINIMUM" ? `Code valable à partir de ${formatPrice(r.min ?? 0)} d'achat.` : "Ce code n'est pas valide pour cette boutique." })); }
+  }
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +67,8 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
 
   const totals = useMemo(() => groups.map((g) => {
     const z = zonesFor(g.shopId).find((x) => x.id === chosen[g.shopId]);
-    return { ...g, zone: z, fee: z?.fee ?? null, total: g.subtotal + (z?.fee ?? 0) };
+    const disc = coupons[g.shopId]?.discount ?? 0;
+    return { ...g, zone: z, fee: z?.fee ?? null, discount: disc, total: g.subtotal - disc + (z?.fee ?? 0) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [groups, chosen, zones, form.region]);
 
@@ -70,7 +82,7 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
     setError(null); setErrors({});
     start(async () => {
       const res = await placeOrdersAction(lines.map((l) => ({ product_id: l.productId, variant_id: l.variantId, quantity: l.quantity })),
-        { ...form, zones: Object.fromEntries(Object.entries(chosen).filter(([, v]) => v)) });
+        { ...form, zones: Object.fromEntries(Object.entries(chosen).filter(([, v]) => v)), coupons: Object.fromEntries(Object.entries(coupons).map(([k, v]) => [k, v.code])) });
       if (!res.ok) { setError(res.error); setErrors(res.fields ?? {}); return; }
       cart.clear();
       router.replace(`/commande/confirmation?n=${encodeURIComponent((res.data ?? []).map((o) => o.number).join(","))}`);
@@ -134,6 +146,11 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone }:
             <p className="font-medium">{g.shopName}</p>
             <p className="flex justify-between text-slate"><span>Articles</span><span>{formatPrice(g.subtotal)}</span></p>
             <p className="flex justify-between text-slate"><span>Livraison</span><span>{g.fee == null ? "à convenir" : g.fee === 0 ? "gratuite" : formatPrice(g.fee)}</span></p>
+            {g.discount > 0 && <p className="flex justify-between text-success"><span>Code {coupons[g.shopId]?.code} ({coupons[g.shopId]?.label})</span><span>−{formatPrice(g.discount)}</span></p>}
+            <div className="mt-1.5 flex gap-1.5"><input className="field !py-1.5 text-xs uppercase" maxLength={20} placeholder="Code promo" aria-label={`Code promo ${g.shopName}`}
+              value={codeInput[g.shopId] ?? ""} onChange={(e) => setCodeInput((c) => ({ ...c, [g.shopId]: e.target.value.toUpperCase() }))} />
+              <button type="button" className="btn btn-sm btn-secondary press shrink-0" onClick={() => void applyCoupon(g.shopId, g.subtotal)}>Appliquer</button></div>
+            {couponMsg[g.shopId] && <p className="text-xs text-danger">{couponMsg[g.shopId]}</p>}
           </div>
         ))}
         <p className="flex justify-between pt-1 text-base"><span className="font-semibold">Total</span><b>{formatPrice(totals.reduce((s, g) => s + g.total, 0))}</b></p>

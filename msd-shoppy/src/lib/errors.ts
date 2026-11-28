@@ -48,6 +48,11 @@ const MESSAGES: Record<string, string> = {
   NIVEAU_INVALIDE: "Niveau non reconnu.",
   QUOTA_INVALIDE: "Quota invalide.",
   MODULE_INTROUVABLE: "Module introuvable.",
+  COUPON_INVALIDE: "Code promo invalide ou expiré pour",
+  COUPON_MINIMUM: "Montant minimum non atteint pour le code promo de",
+  PARRAIN_DEJA_INDIQUE: "Un parrain est déjà enregistré pour votre boutique.",
+  PARRAINAGE_EXPIRE: "Le code parrain doit être saisi dans les 7 jours après la création de la boutique.",
+  CODE_PARRAIN_INVALIDE: "Code parrain introuvable.",
   ANNONCE_A_VERIFIER: "Votre annonce contient un terme à vérifier (produit réglementé ou paiement à risque). Elle est enregistrée en brouillon et envoyée à l'équipe Shoppy, qui vous répond rapidement par notification.",
   PRODUIT_INACCESSIBLE: "Ce produit n'appartient pas à votre boutique.",
 };

@@ -46,7 +46,7 @@ export function PosterMaker(p: P) {
       }
       c.fillStyle = "#1C2230"; c.beginPath(); c.roundRect(60, H - 300, W - 120, 200, 40); c.fill();
       c.fillStyle = "#fff"; c.font = "800 54px system-ui, sans-serif"; c.fillText("Commandez sur Shoppy by MSD", 110, H - 230);
-      c.font = "500 40px system-ui, sans-serif"; c.fillStyle = "#FFD2B8"; c.fillText(`${p.shopName} · ${p.url.replace(/^https?:\/\//, "")}`.slice(0, 48), 110, H - 160);
+      c.font = "500 40px system-ui, sans-serif"; c.fillStyle = "#FFD2B8"; c.fillText(`${p.shopName} · ${p.url.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}`.slice(0, 48), 110, H - 160);
       setReady(true);
     };
     if (!p.imageUrl) { render(null); return; }

@@ -28,7 +28,7 @@ export function Advisor({ initial }: { initial?: string }) {
         <textarea id="q" className="field min-h-20" maxLength={600} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez votre question sur votre boutique…" />
         <div className="flex flex-wrap gap-2">{SUGGESTIONS.map((s) => <button key={s} type="button" className="chip press" onClick={() => setQ(s)}>{s}</button>)}</div>
         <button type="button" className="btn btn-primary press" disabled={ai.loading || q.trim().length < 3} onClick={() => void ai.run({ question: q })}>{ai.loading ? "Analyse en cours…" : "Demander à Shoppy AI"}</button>
-        {ai.loading && <Thinking label="Shoppy AI analyse vos données…" />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} />
+        {ai.loading && <Thinking label="Shoppy AI analyse vos données…" />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
       </section>
       {ai.result && <section className="card p-5" aria-live="polite"><AdvisorAnswer r={ai.result} /></section>}
     </div>

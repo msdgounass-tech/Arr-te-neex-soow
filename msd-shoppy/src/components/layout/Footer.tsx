@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { LogoMark } from "./Logo";
 import { SoundToggle } from "./SoundToggle";
+import { LangToggle } from "./LangToggle";
+import { cookies } from "next/headers";
+import { readLang } from "@/lib/i18n";
 
 const COLS = [
   { title: "Acheter", links: [["/explorer", "Explorer le catalogue"], ["/explorer?vue=boutiques", "Toutes les boutiques"], ["/favoris", "Mes favoris"], ["/compte/commandes", "Suivre une commande"]] },
@@ -8,7 +11,8 @@ const COLS = [
   { title: "Aide", links: [["/aide", "Centre d'aide"], ["/aide/faq", "Questions fréquentes"], ["/aide/signaler", "Signaler un problème"], ["/aide/confiance", "Comment fonctionne la confiance"]] },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const lang = readLang((await cookies()).get("lang")?.value);
   return (
     <footer className="mt-16 border-t border-line bg-mist pb-24 md:pb-0">
       <div className="container-page grid gap-8 py-10 md:grid-cols-4">
@@ -16,6 +20,7 @@ export function Footer() {
           <div className="flex items-center gap-2"><LogoMark size={28} /><span className="font-display text-lg font-bold">Shoppy by MSD</span></div>
           <p className="mt-3 max-w-xs text-sm text-slate">Les boutiques du Sénégal au même endroit. Chaque vendeur gère sa boutique ; vous commandez directement chez lui.</p>
           <SoundToggle className="-ml-3 mt-4" />
+          <div className="mt-3"><LangToggle lang={lang} /></div>
         </div>
         {COLS.map((c) => (
           <div key={c.title}>

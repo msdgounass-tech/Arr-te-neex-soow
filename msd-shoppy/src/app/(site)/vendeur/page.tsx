@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { AiShortcut } from "@/components/ai/AiShortcut";
 import { ShopNumbers } from "@/components/ai/ShopNumbers";
 import { TodayActions } from "@/components/ai/TodayActions";
+import { ReferralCapture } from "@/components/seller/ReferralCapture";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Tableau de bord" };
@@ -24,6 +25,7 @@ export default async function SellerDashboard() {
         <div><h1 className="text-2xl font-bold md:text-3xl">Tableau de bord</h1><p className="text-slate">{shop.name}</p></div>
         {canManage && <Link href="/vendeur/produits/nouveau" className="btn btn-primary press"><Icon name="plus" size={18} /> Ajouter un produit</Link>}
       </div>
+      <ReferralCapture apply />
       <Suspense fallback={<div className="skeleton h-40 rounded-2xl" aria-label="Chargement des actions" />}><TodayActions shop={shop} pending={o.orders.pending} /></Suspense>
       <Suspense fallback={<div className="skeleton h-48 rounded-2xl" aria-label="Analyse en cours" />}><ShopNumbers /></Suspense>
       <AiShortcut title="Shoppy AI" text="Vos alertes, opportunités et actions de la semaine, calculées sur vos vraies données."
