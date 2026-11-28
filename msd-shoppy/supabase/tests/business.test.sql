@@ -273,3 +273,26 @@ select pg_temp.ok(pg_temp.fails($$select public.ai_sales_insights(30)$$, null), 
 select public.log_search('chaussures enfant', 0);
 reset role;
 select pg_temp.ok((select count(*) = 1 from public.search_log), 'recherche sans résultat enregistrée (demande non couverte)');
+
+-- ── Demand Intelligence, réglages IA, journal, Shoppy Learning (migrations 11-12)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'cart_add', null);
+select pg_temp.ok((public.demand_insights(30) -> 'totals') is not null, 'Demand Intelligence accessible à un vendeur Pro');
+select pg_temp.ok(public.demand_insights(30) -> 'top_products' = 'null'::jsonb, 'le détail par produit est réservé à l''administration');
+select pg_temp.ok(jsonb_typeof(public.ai_bundle_insights()) = 'array', 'offres groupées calculées sur la boutique');
+select pg_temp.ok(pg_temp.fails($$select public.admin_set_ai_setting('advisor', 'claude-opus-5-5', '')$$, 'INTERDIT'), 'seul l''administrateur règle le modèle IA');
+select pg_temp.ok((select count(*) = 0 from public.admin_audit), 'le journal d''administration est invisible des vendeurs');
+select pg_temp.ok(pg_temp.fails($$select correct from public.learning_quiz limit 1$$, 'permission'), 'les réponses des exercices ne sont pas lisibles avant correction');
+select pg_temp.ok((select count(*) >= 2 from public.learning_courses), 'parcours de formation disponibles');
+select pg_temp.ok((public.submit_quiz((select id from public.learning_lessons where slug = 'prix-et-marge'), array[0, 1]) ->> 'score')::int = 2, 'exercice corrigé et noté');
+select pg_temp.ok((select count(*) = 1 from public.learning_progress where user_id = auth.uid()), 'progression enregistrée pour l''utilisateur');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select public.admin_set_ai_setting('advisor', 'claude-sonnet-5-5', 'Réponds en 150 mots maximum.');
+select pg_temp.ok((public.ai_task_setting('advisor') ->> 'model') = 'claude-sonnet-5-5', 'modèle IA par tâche réglé par l''administration');
+select pg_temp.ok(pg_temp.fails($$select public.admin_set_ai_setting('advisor', 'gpt-inconnu', '')$$, null), 'modèle non autorisé refusé');
+select pg_temp.ok((select count(*) >= 1 from public.admin_audit where table_name = 'ai_settings'), 'modification enregistrée dans l''historique');
+select pg_temp.ok(jsonb_typeof(public.demand_insights(30) -> 'top_products') = 'array', 'l''administrateur voit le détail par produit');
+select pg_temp.ok((select count(*) >= 1 from public.admin_quiz_list((select id from public.learning_lessons where slug = 'prix-et-marge'))), 'l''administrateur lit les exercices avec leurs réponses');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.demand_insights(30)$$, null), 'un client sans boutique n''accède pas à Demand Intelligence');

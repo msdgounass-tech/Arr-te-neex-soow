@@ -4,8 +4,11 @@ import { compressImage } from "@/lib/compress";
 import { useAi } from "@/components/ai/useAi";
 import { AiError, CopyBlock, Thinking, UsageLine } from "@/components/ai/AiBits";
 import { Icon } from "@/components/ui/Icon";
+import { toast } from "@/components/ui/toast";
+import { useRouter } from "next/navigation";
+import { createDraftFromAiAction } from "@/app/actions/ai";
 
-type Out = { title: string; description: string; category: string | null; keywords: string[]; selling_points: string[]; to_verify: string[]; detected_product: string | null };
+type Out = { title: string; description: string; category: string | null; keywords: string[]; selling_points: string[]; to_verify: string[]; detected_product: string | null; visible_features: string[]; presentation_tips: string[] };
 type Prod = { id: string; title: string; description: string; price: number };
 
 async function toBase64(file: File) {
@@ -14,10 +17,12 @@ async function toBase64(file: File) {
   return btoa(bin);
 }
 
-export function ProductCreator({ products, categories, canTranslate }: { products: Prod[]; categories: Record<string, string>; canTranslate: boolean }) {
+export function ProductCreator({ products, categories, canTranslate, initialId }: { products: Prod[]; categories: Record<string, string>; canTranslate: boolean; initialId?: string }) {
   const ai = useAi<Out>("product_content");
   const tr = useAi<{ text: string; note: string | null }>("translate");
-  const [notes, setNotes] = useState(""); const [existing, setExisting] = useState("");
+  const [notes, setNotes] = useState(""); const [existing, setExisting] = useState(initialId && products.some((p) => p.id === initialId) ? initialId : "");
+  const [draft, setDraft] = useState({ price: "", stock: "", saving: false, error: "" });
+  const router = useRouter();
   const [photos, setPhotos] = useState<{ mediaType: "image/webp" | "image/jpeg" | "image/png"; data: string; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const MAX = 4;
@@ -81,10 +86,31 @@ export function ProductCreator({ products, categories, canTranslate }: { product
           {tr.loading && <Thinking label="Traduction en cours…" />}<AiError message={tr.error} />
           {tr.result && <CopyBlock key={tr.result.text} label="Traduction" text={tr.result.text} />}
           {tr.result?.note && <p className="text-xs text-slate">{tr.result.note}</p>}
+          {r.visible_features?.length > 0 && <div className="card p-4 text-sm"><b>Caractéristiques visibles sur les photos</b><ul className="ml-4 mt-1 list-disc">{r.visible_features.map((f) => <li key={f}>{f}</li>)}</ul></div>}
+          {r.presentation_tips?.length > 0 && <div className="card p-4 text-sm"><b>Conseils de présentation</b><ul className="ml-4 mt-1 list-disc">{r.presentation_tips.map((f) => <li key={f}>{f}</li>)}</ul></div>}
           <div className="card p-4 text-sm"><p><b>Catégorie proposée :</b> {r.category ? categories[r.category] ?? r.category : "aucune ne correspond"}</p>
             <p className="mt-2"><b>Mots-clés :</b> {r.keywords.join(", ")}</p>
             <p className="mt-2"><b>Arguments de vente :</b></p><ul className="ml-4 list-disc">{r.selling_points.map((s) => <li key={s}>{s}</li>)}</ul></div>
-          <p className="text-sm text-slate">Copiez les textes dans votre <a href={existing ? `/vendeur/produits/${existing}` : "/vendeur/produits/nouveau"} className="link">fiche produit</a>, puis relisez-les : rien n'est publié sans vous.</p>
+          {existing ? (
+            <p className="text-sm text-slate">Copiez les textes dans votre <a href={`/vendeur/produits/${existing}`} className="link">fiche produit</a>, puis relisez-les : rien n'est publié sans vous.</p>
+          ) : (
+            <section className="card space-y-3 p-4">
+              <b className="block">Créer un brouillon avec ces textes</b>
+              <p className="text-sm text-slate">Le produit est enregistré en brouillon, invisible des clients. Vous ajoutez ensuite vos photos, vérifiez et publiez.</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block"><span className="label">Prix de vente (F)</span><input type="number" min={1} inputMode="numeric" className="field" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} /></label>
+                <label className="block"><span className="label">Quantité en stock</span><input type="number" min={0} inputMode="numeric" className="field" placeholder="Facultatif" value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} /></label>
+              </div>
+              {draft.error && <p role="alert" className="text-sm text-danger">{draft.error}</p>}
+              <button type="button" className="btn btn-primary press" disabled={draft.saving} onClick={async () => {
+                setDraft({ ...draft, saving: true, error: "" });
+                const res = await createDraftFromAiAction({ title: r.title, description: r.description, category: r.category, price: Math.round(Number(draft.price)), stock: draft.stock === "" ? null : Math.round(Number(draft.stock)) });
+                if (!res.ok) { setDraft((d) => ({ ...d, saving: false, error: res.error })); return; }
+                toast(res.message ?? "Brouillon créé"); router.push(`/vendeur/produits/${res.id}`);
+              }}>{draft.saving ? "Création…" : "Créer le brouillon"}</button>
+              <p className="text-xs text-slate">Le titre et la description utilisés sont ceux affichés plus haut, tels que proposés. Vous pourrez les modifier sur la fiche.</p>
+            </section>
+          )}
         </section>
       )}
     </div>

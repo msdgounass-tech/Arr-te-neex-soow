@@ -14,6 +14,7 @@ export interface AiRequest<T extends z.ZodType> {
   schema: T;
   effort?: "low" | "medium" | "high";
   maxTokens?: number;
+  model?: string | null;
 }
 export interface AiResult<T> { data: T; model: string; inputTokens: number; outputTokens: number; costUsd: number }
 export interface AiProvider { name: string; model: string; generate<T extends z.ZodType>(req: AiRequest<T>): Promise<AiResult<z.infer<T>>> }
@@ -49,7 +50,7 @@ class AnthropicProvider implements AiProvider {
     let res;
     try {
       res = await this.client.beta.messages.parse({
-        model: this.model,
+        model: req.model || this.model,
         max_tokens: req.maxTokens ?? 4000,
         // Repli automatique sur un autre modèle si une demande est refusée par les filtres de sécurité.
         betas: ["server-side-fallback-2026-07-01"],
@@ -66,7 +67,7 @@ class AnthropicProvider implements AiProvider {
     }
     const inputTokens = (res.usage.input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0) + (res.usage.cache_read_input_tokens ?? 0);
     const outputTokens = res.usage.output_tokens ?? 0;
-    const model = res.model || this.model;
+    const model = res.model || req.model || this.model;
     if (res.stop_reason === "refusal") throw new AiError("IA_REFUS");
     if (res.parsed_output == null) throw new AiError("IA_REPONSE_INVALIDE");
     return { data: res.parsed_output as z.infer<T>, model, inputTokens, outputTokens, costUsd: estimateCost(model, inputTokens, outputTokens) };

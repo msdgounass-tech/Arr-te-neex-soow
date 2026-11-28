@@ -9,7 +9,7 @@ import { friendlyError } from "@/lib/errors";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 // À incrémenter à chaque changement des consignes : invalide le cache des anciennes générations.
-const PROMPT_VERSION = "v3:";
+const PROMPT_VERSION = "v4:";
 
 const AI_ERRORS: Record<string, [number, string]> = {
   IA_NON_CONFIGUREE: [503, "Shoppy AI n'est pas encore activé sur la plateforme (clé du fournisseur d'IA non configurée). Les analyses calculées restent disponibles."],
@@ -41,7 +41,10 @@ export async function POST(req: Request) {
   try { prompt = await buildPrompt(sb, task, input.data as Record<string, unknown>); }
   catch (e) { return NextResponse.json({ error: friendlyError(e as { message: string }) }, { status: 400 }); }
   const images = (input.data as { images?: { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string }[] }).images ?? [];
-  const hash = createHash("sha256").update(PROMPT_VERSION + task + "\n" + prompt + "\n" + images.map((i) => i.data).join("|")).digest("hex");
+  const { data: setting } = await sb.rpc("ai_task_setting", { p_task: task });
+  const cfg = (setting ?? {}) as { model?: string | null; extra?: string };
+  const system = cfg.extra?.trim() ? `${def.system}\nConsignes complémentaires de l'administration Shoppy :\n${cfg.extra.trim()}` : def.system;
+  const hash = createHash("sha256").update(PROMPT_VERSION + (cfg.model ?? "") + system.length + task + "\n" + prompt + "\n" + images.map((i) => i.data).join("|")).digest("hex");
 
   // Cache : une demande identique des 7 derniers jours est resservie sans consommer de quota.
   const { data: cached } = await sb.from("ai_usage").select("output").eq("input_hash", hash).eq("status", "ok")
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   const r = reservation as { id: number; used: number; quota: number };
 
   try {
-    const out = await getProvider().generate({ system: def.system, prompt, images, schema: def.schema, effort: def.effort, maxTokens: def.maxTokens });
+    const out = await getProvider().generate({ system, model: cfg.model, prompt, images, schema: def.schema, effort: def.effort, maxTokens: def.maxTokens });
     await sb.rpc("ai_finalize", { p_id: r.id, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens,
       p_cost_usd: out.costUsd, p_output: out.data, p_error: null });
     return NextResponse.json({ result: out.data, usage: { used: r.used, quota: r.quota } });

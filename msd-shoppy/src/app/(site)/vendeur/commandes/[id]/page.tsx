@@ -7,6 +7,7 @@ import { OrderTimeline, StatusPill, STATUS } from "@/components/order/status";
 import { SellerOrderActions } from "@/components/seller/SellerOrderActions";
 import { Icon } from "@/components/ui/Icon";
 import { formatDate, formatPhone, formatPrice, telLink, whatsappLink } from "@/lib/format";
+import { AiShortcut } from "@/components/ai/AiShortcut";
 import type { Order, OrderEvent, OrderItem } from "@/lib/types";
 
 const PAY: Record<string, string> = { cash_on_delivery: "À la livraison ou au retrait", wave_direct: "Wave, directement à vous", orange_money_direct: "Orange Money, directement à vous" };
@@ -23,6 +24,8 @@ export default async function SellerOrderPage({ params }: { params: Promise<{ id
   return (
     <div>
       <PageTitle title={`Commande ${o.number}`} subtitle={`Reçue le ${formatDate(o.created_at, true)}`} back="/vendeur/commandes" />
+      <div className="mb-5"><AiShortcut title="Répondre au client" text="Shoppy AI rédige une réponse professionnelle à une question ou une réclamation."
+        links={[{ href: "/vendeur/ia/fidelisation", label: "Rédiger une réponse" }]} /></div>
       <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
         <div className="space-y-5">
           <section className="card p-5"><h2 className="mb-3 font-semibold">Articles</h2>

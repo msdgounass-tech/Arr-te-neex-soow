@@ -5,6 +5,7 @@ import { progressOf } from "@/lib/assistant";
 import { StatCard } from "@/components/seller/StatCard";
 import { Checklist } from "@/components/seller/Checklist";
 import { Icon } from "@/components/ui/Icon";
+import { AiShortcut } from "@/components/ai/AiShortcut";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Tableau de bord" };
@@ -20,6 +21,8 @@ export default async function SellerDashboard() {
         <div><h1 className="text-2xl font-bold md:text-3xl">Tableau de bord</h1><p className="text-slate">{shop.name}</p></div>
         {canManage && <Link href="/vendeur/produits/nouveau" className="btn btn-primary press"><Icon name="plus" size={18} /> Ajouter un produit</Link>}
       </div>
+      <AiShortcut title="Shoppy AI" text="Vos alertes, opportunités et actions de la semaine, calculées sur vos vraies données."
+        links={[{ href: "/vendeur/ia", label: "Ouvrir Shoppy AI" }, { href: "/vendeur/ia/plan", label: "Mon plan d'action" }]} />
 
       {o.orders.pending > 0 && (
         <Link href="/vendeur/commandes?statut=pending" className="press flex items-center gap-3 rounded-2xl bg-ink p-4 text-white">

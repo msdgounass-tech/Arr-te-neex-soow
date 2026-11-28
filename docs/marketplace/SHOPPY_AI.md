@@ -128,3 +128,52 @@ Rien n'est dépensé tant que la clé n'est pas configurée. Le coût réel de c
   - la bascule annuelle ;
   - la réponse claire de `/api/ai` quand l'IA n'est pas configurée.
 - **Non testé** : la génération réelle par l'IA, faute de clé.
+
+## 8. Deuxième lot (2026-11-28) : cahier des charges « Mission définitive »
+
+### Développé et testé
+
+- **IA dans les pages** :
+  - fiche produit : améliorer, publicité, marge ;
+  - tableau de bord ;
+  - statistiques ;
+  - détail d'une commande : réponse au client.
+- **Création par photo** :
+  - jusqu'à 4 photos, depuis la galerie ou l'appareil photo ;
+  - caractéristiques visibles et conseils de présentation ;
+  - textes orientés client ;
+  - **création d'un brouillon** : le prix et le stock sont confirmés par le vendeur, et rien n'est publié sans lui.
+- **Publicité** : TikTok ajouté, en plus de WhatsApp, Facebook et Instagram.
+- **Stock** : quantité estimée à commander pour 30 jours.
+- **Prix** :
+  - alerte sur les promotions peu ou pas rentables ;
+  - **offres groupées**, à partir des produits commandés ensemble.
+- **Shoppy Demand Intelligence**, sur `/vendeur/ia/marche` et `/admin/demande`.
+  - Données agrégées de toute la marketplace : recherches, recherches sans résultat, consultations, favoris, **ajouts au panier** (nouvel événement `cart_add`), commandes confirmées.
+  - Graphiques quotidiens, catégories demandées, opportunités où la demande est forte et l'offre faible, besoins mal satisfaits.
+  - Le détail par produit est réservé à l'administration.
+  - Une recherche n'est affichée qu'à partir de 2 occurrences.
+- **Sources externes** :
+  - liens préremplis pour le Sénégal vers Google Trends, la bibliothèque publicitaire Meta et TikTok Creative Center, plus le lien Merchant Center ;
+  - **aucune donnée importée ni inventée** : ces services n'ont pas d'API ouverte, ou demandent un compte vérifié.
+- **Shoppy Learning**, sur `/vendeur/formation` et `/admin/formation` :
+  - 2 parcours (débutant, avancé), 6 leçons, démonstrations pas à pas et vidéos YouTube ou Vimeo ;
+  - 12 exercices **corrigés par la base** : la bonne réponse n'est jamais envoyée avant la réponse du vendeur ;
+  - progression enregistrée ; contenus gérés depuis l'administration.
+- **Administration de l'IA** :
+  - modèle par tâche (Haiku, Sonnet, Opus) et consignes complémentaires ;
+  - journal des 40 derniers appels (jetons, coût, erreurs) ;
+  - **historique des modifications** : formules, quotas, modules, réglages et formation, enregistré par des déclencheurs en base.
+
+### Tests
+
+- Base de données : 111 tests au total, 15 de plus que le premier lot, tous réussis.
+- Tests unitaires : 24 tests réussis.
+- Navigateur, mobile 390 px : 11 nouvelles pages vérifiées, côté vendeur et côté admin, sans erreur ni débordement. L'exercice a été corrigé de bout en bout (2/2).
+
+### Limites
+
+- Les tendances externes ne sont pas importées automatiquement : il faudrait une API officielle, et parfois un compte vérifié.
+- La publication automatique sur Meta ou TikTok n'est pas développée.
+- Shoppy Discovery (recommandations personnalisées) n'est pas commencé, comme demandé. Seule une fondation est en place : l'événement d'ajout au panier.
+- Coupons, employés et rôles, campagnes sponsorisées : toujours « Bientôt ».

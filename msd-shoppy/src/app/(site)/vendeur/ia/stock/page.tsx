@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAiAccess } from "@/lib/ai/access";
-import { stockAlerts, stockCover, type SalesInsights } from "@/lib/insights";
+import { reorderQty, stockAlerts, stockCover, type SalesInsights } from "@/lib/insights";
 import { DataNote, Locked } from "@/components/ai/Locked";
 
 export const metadata = { title: "Mon stock" };
@@ -29,11 +29,12 @@ export default async function StockPage() {
         {lv !== "advanced" && <p className="mt-3 text-xs text-slate">Détection des produits dormants et suggestions pour les écouler : formule Business.</p>}
       </section>
       <section className="card overflow-x-auto p-5"><h3 className="font-semibold">Rythme de vente et couverture</h3>
-        {tracked.length ? <table className="mt-3 w-full min-w-[480px] text-left text-sm">
-          <thead className="text-xs text-slate"><tr><th className="py-2">Produit</th><th>Stock</th><th>Vendus (60 j)</th><th>Par jour</th><th>Jours restants (estim.)</th></tr></thead>
+        {tracked.length ? <table className="mt-3 w-full min-w-[600px] text-left text-sm">
+          <thead className="text-xs text-slate"><tr><th className="py-2">Produit</th><th>Stock</th><th>Vendus (60 j)</th><th>Par jour</th><th>Jours restants (estim.)</th><th>À commander pour 30 j (estim.)</th></tr></thead>
           <tbody className="divide-y divide-line">{tracked.map((p) => { const c = stockCover(p.units, s.days, p.stock); return (
             <tr key={p.id}><td className="max-w-[220px] truncate py-2">{p.title}</td><td>{p.stock}</td><td>{p.units}</td><td>{c.perDay}</td>
-              <td className={c.coverDays != null && c.coverDays <= 7 ? "font-semibold text-warning" : ""}>{c.coverDays ?? "—"}</td></tr>); })}</tbody></table>
+              <td className={c.coverDays != null && c.coverDays <= 7 ? "font-semibold text-warning" : ""}>{c.coverDays ?? "—"}</td>
+              <td>{(() => { const q = reorderQty(p.units, s.days, p.stock); return q == null ? "—" : q === 0 ? "Stock suffisant" : <b>{q}</b>; })()}</td></tr>); })}</tbody></table>
           : <p className="mt-2 text-sm text-slate">Aucun produit avec un stock suivi. Indiquez une quantité sur vos fiches produits pour activer les prévisions.</p>}
       </section>
     </div>

@@ -3,7 +3,7 @@ export type ProductStatus = "draft" | "published" | "hidden";
 export type Availability = "in_stock" | "out_of_stock" | "on_order";
 export type OrderStatus = "pending" | "confirmed" | "refused" | "preparing" | "shipped" | "delivered" | "completed" | "cancelled";
 export type DeliveryMethod = "delivery" | "pickup" | "shipping";
-export type EventType = "shop_view" | "product_view" | "call_click" | "whatsapp_click" | "share_click" | "favorite_add";
+export type EventType = "shop_view" | "product_view" | "call_click" | "whatsapp_click" | "share_click" | "favorite_add" | "cart_add";
 
 export interface Domain { id: number; slug: string; name: string; icon: string; position: number }
 export interface Category { id: number; domain_id: number; parent_id: number | null; slug: string; name: string; position: number }

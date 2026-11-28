@@ -4,7 +4,8 @@ import { ProductCreator } from "@/components/ai/ProductCreator";
 
 export const metadata = { title: "Créer mes produits" };
 
-export default async function CreatePage() {
+export default async function CreatePage({ searchParams }: { searchParams: Promise<{ produit?: string }> }) {
+  const { produit } = await searchParams;
   const { sb, level, matrix, plan, aiReady, mine } = await getAiAccess();
   if (level("ai_content") === "none") return <Locked feature="ai_content" matrix={matrix} expired={!plan} />;
   const [{ data: products }, { data: cats }] = await Promise.all([
@@ -16,7 +17,7 @@ export default async function CreatePage() {
       <DataNote>Shoppy AI rédige à partir de votre photo et de vos notes. Il n'invente aucune caractéristique : ce qu'il ne peut pas vérifier apparaît dans « À vérifier ». Vous relisez et publiez vous-même.</DataNote>
       {!aiReady ? <DataNote>La génération par IA n'est pas encore activée sur la plateforme.</DataNote> : (
         <ProductCreator products={(products ?? []) as { id: string; title: string; description: string; price: number }[]}
-          categories={Object.fromEntries((cats ?? []).map((c) => [c.slug, c.name]))} canTranslate={level("ai_translate") !== "none"} />)}
+          categories={Object.fromEntries((cats ?? []).map((c) => [c.slug, c.name]))} canTranslate={level("ai_translate") !== "none"} initialId={produit} />)}
     </div>
   );
 }

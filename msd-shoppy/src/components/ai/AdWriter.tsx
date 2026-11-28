@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAi } from "@/components/ai/useAi";
 import { AiError, CopyBlock, Thinking, UsageLine } from "@/components/ai/AiBits";
 
-type Out = { whatsapp: string; facebook: string; instagram: string; variants: string[]; video: { hook: string; scenes: string[]; voiceover: string }; audience: string[]; visual_tips: string[] };
+type Out = { whatsapp: string; facebook: string; instagram: string; tiktok: string; variants: string[]; video: { hook: string; scenes: string[]; voiceover: string }; audience: string[]; visual_tips: string[] };
 
 export function AdWriter({ products, initial, canTranslate }: { products: { id: string; title: string }[]; initial?: string; canTranslate: boolean }) {
   const ai = useAi<Out>("ad_copy");
@@ -28,6 +28,7 @@ export function AdWriter({ products, initial, canTranslate }: { products: { id: 
           <CopyBlock label="WhatsApp" text={r.whatsapp} onTranslate={translate(r.whatsapp)} />
           <CopyBlock label="Facebook" text={r.facebook} onTranslate={translate(r.facebook)} />
           <CopyBlock label="Instagram" text={r.instagram} onTranslate={translate(r.instagram)} />
+          {r.tiktok && <CopyBlock label="TikTok" text={r.tiktok} onTranslate={translate(r.tiktok)} />}
           {tr.loading && <Thinking label="Traduction en cours…" />}<AiError message={tr.error} />
           {tr.result && <CopyBlock key={tr.result.text} label="Traduction" text={tr.result.text} />}
           <div className="card space-y-2 p-4 text-sm"><b>Accroches alternatives</b><ul className="ml-4 list-disc">{r.variants.map((v) => <li key={v}>{v}</li>)}</ul></div>

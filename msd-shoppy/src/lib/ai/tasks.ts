@@ -21,12 +21,15 @@ export const productContentSchema = z.object({
   selling_points: z.array(z.string()).describe("3 à 5 arguments de vente courts"),
   to_verify: z.array(z.string()).describe("Remarques pour le vendeur uniquement (jamais publiées) : repères entre crochets à compléter, incohérences (ex. titre actuel sans rapport avec la photo), conseils photo. 2 à 5 points courts."),
   detected_product: z.string().nullable().describe("Type de produit identifié sur la photo, ou null"),
+  visible_features: z.array(z.string()).describe("Caractéristiques réellement visibles sur les photos (couleur, forme, matière apparente, accessoires), 2 à 6"),
+  presentation_tips: z.array(z.string()).describe("2 à 4 conseils concrets pour mieux présenter ce produit (photos, mise en scène, informations à ajouter)"),
 });
 
 export const adCopySchema = z.object({
   whatsapp: z.string().describe("Message WhatsApp (statut ou diffusion) accrocheur, 3 à 6 lignes, emojis bien choisis, prix si connu, et appel à commander (« Écrivez-moi », « Commandez sur Shoppy »)"),
   facebook: z.string().describe("Publication Facebook, 4 à 8 lignes, avec appel à l'action"),
   instagram: z.string().describe("Légende Instagram avec 5 à 10 hashtags pertinents"),
+  tiktok: z.string().describe("Idée de vidéo TikTok courte (tendance, son, texte à l'écran) et légende avec hashtags"),
   variants: z.array(z.string()).describe("3 accroches courtes alternatives"),
   video: z.object({
     hook: z.string().describe("Accroche des 3 premières secondes"),
@@ -58,7 +61,7 @@ export const TASKS = {
   product_content: { feature: "ai_content", effort: "low", maxTokens: 3000, schema: productContentSchema,
     system: `${COMMON}\nTâche : rédiger une fiche produit qui donne envie d'acheter (titre, description, catégorie, mots-clés, arguments) à partir des notes du vendeur et, si fournie, de la photo. Identifie le produit sur la photo pour choisir le bon vocabulaire et la bonne catégorie. Si le titre ou les notes actuels ne correspondent pas à la photo, base-toi sur la photo et signale l'écart dans to_verify.` },
   ad_copy: { feature: "ai_ads", effort: "low", maxTokens: 3500, schema: adCopySchema,
-    system: `${COMMON}\nTâche : préparer des textes publicitaires pour WhatsApp, Facebook et Instagram et un script vidéo court. Les publications sont publiées par le vendeur lui-même : tu ne crées ni ne gères aucune campagne.` },
+    system: `${COMMON}\nTâche : préparer des textes publicitaires pour WhatsApp, Facebook, Instagram et TikTok, et un script vidéo court. Les publications sont publiées par le vendeur lui-même : tu ne crées ni ne gères aucune campagne.` },
   translate: { feature: "ai_translate", effort: "low", maxTokens: 3000, schema: translateSchema,
     system: `${COMMON}\nTâche : traduire fidèlement un texte commercial, sans rien ajouter. Pour le wolof, utilise l'orthographe officielle (CLAD) et signale dans note qu'une relecture par un locuteur est conseillée.` },
   advisor: { feature: "ai_chat", effort: "medium", maxTokens: 4000, schema: chatSchema,

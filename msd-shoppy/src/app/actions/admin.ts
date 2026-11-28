@@ -32,3 +32,9 @@ export async function setPlanFeatureAction(_: ActionResult | null, form: FormDat
   return run("admin_set_plan_feature", { p_plan: String(form.get("plan")), p_feature: String(form.get("feature")), p_level: String(form.get("level")),
     p_quota: quotaRaw === "" ? null : Number(quotaRaw) }, ["/admin/ia"], "Droits de la formule mis à jour.");
 }
+
+export async function setAiSettingAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const extra = String(form.get("extra") ?? "");
+  if (extra.length > 2000) return { ok: false, error: "Consignes trop longues (2 000 caractères maximum)." };
+  return run("admin_set_ai_setting", { p_task: String(form.get("task")), p_model: String(form.get("model") ?? ""), p_extra: extra }, ["/admin/ia"], "Réglage de la tâche enregistré.");
+}

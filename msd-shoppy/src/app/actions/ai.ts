@@ -33,3 +33,20 @@ export async function setActionStatusAction(id: string, status: "accepted" | "re
   revalidatePath("/vendeur/ia", "layout");
   return { ok: true, message: { accepted: "Recommandation acceptée.", refused: "Recommandation écartée.", postponed: "Reportée d'une semaine.", done: "Bravo, c'est fait !", proposed: "Remise à faire." }[status] };
 }
+
+/** Crée un brouillon à partir d'une proposition de Shoppy AI. Jamais publié automatiquement : le vendeur ajoute ses photos et publie. */
+export async function createDraftFromAiAction(input: { title: string; description: string; category: string | null; price: number; stock: number | null }): Promise<ActionResult & { id?: string }> {
+  const p = z.object({ title: z.string().trim().min(3, "Titre trop court.").max(120), description: z.string().max(5000), category: z.string().nullable(),
+    price: z.number().int().positive("Indiquez le prix de vente."), stock: z.number().int().min(0).nullable() }).safeParse(input);
+  if (!p.success) return { ok: false, error: p.error.issues[0].message };
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  const { data: shop } = user ? await sb.from("shops").select("id").eq("owner_id", user.id).maybeSingle() : { data: null };
+  if (!shop) return { ok: false, error: friendlyError({ message: "AUCUNE_BOUTIQUE" }) };
+  const { data: cat } = p.data.category ? await sb.from("categories").select("id").eq("slug", p.data.category).maybeSingle() : { data: null };
+  const { data, error } = await sb.from("products").insert({ shop_id: shop.id, title: p.data.title, description: p.data.description,
+    price: p.data.price, stock: p.data.stock, category_id: cat?.id ?? null, status: "draft" }).select("id").single();
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/vendeur/produits");
+  return { ok: true, message: "Brouillon créé. Ajoutez vos photos puis publiez.", id: data.id };
+}

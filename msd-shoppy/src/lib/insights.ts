@@ -54,6 +54,12 @@ export function stockCover(units: number, days: number, stock: number | null) {
   return { perDay: Math.round(perDay * 100) / 100, coverDays };
 }
 
+/** Quantité suggérée pour couvrir `targetDays` jours au rythme observé (estimation, arrondie au supérieur). */
+export function reorderQty(units: number, days: number, stock: number | null, targetDays = 30) {
+  if (stock == null || units === 0 || days <= 0) return null;
+  return Math.max(0, Math.ceil((units / days) * targetDays) - stock);
+}
+
 export interface Finding { kind: string; productId?: string; title: string; text: string; confidence: Confidence; tone: "danger" | "warning" | "success" | "neutral" }
 
 /** Constats commerciaux par produit, classés par importance. */

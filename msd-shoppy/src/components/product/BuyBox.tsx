@@ -28,6 +28,7 @@ export function BuyBox({ product, variants, shop, image }: { product: Product; v
     setError(null);
     cart.add({ productId: product.id, variantId: variant?.id ?? null, quantity: qty, title: product.title, slug: product.slug, price,
       image, variantLabel: variant ? variantLabel(variant) : null, shopId: shop.id, shopName: shop.name, shopSlug: shop.slug, maxQuantity: stock });
+    track(shop.id, "cart_add", product.id);
     if (goToCheckout) router.push("/commande");
     else toast("Ajouté au panier");
   }
