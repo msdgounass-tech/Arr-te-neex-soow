@@ -73,7 +73,8 @@ class AnthropicProvider implements AiProvider {
     const outputTokens = res.usage.output_tokens ?? 0;
     const model = res.model || req.model || this.model;
     if (res.stop_reason === "refusal") throw new AiError("IA_REFUS");
-    if (res.parsed_output == null) throw new AiError("IA_REPONSE_INVALIDE");
+    if (res.stop_reason === "max_tokens") throw new AiError("IA_REPONSE_INVALIDE", `réponse coupée à ${req.maxTokens ?? 4000} jetons`);
+    if (res.parsed_output == null) throw new AiError("IA_REPONSE_INVALIDE", `réponse non conforme (${res.stop_reason})`);
     return { data: res.parsed_output as z.infer<T>, model, inputTokens, outputTokens, costUsd: estimateCost(model, inputTokens, outputTokens) };
   }
 }

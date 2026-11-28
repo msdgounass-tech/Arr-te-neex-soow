@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     `Livraison : ${(zones ?? []).map((z) => `${z.name} (${z.method === "pickup" ? "retrait" : "livraison"}${z.regions?.length ? ` : ${z.regions.join(", ")}` : " : toutes régions"}, ${z.fee == null ? "frais à convenir" : z.fee === 0 ? "gratuite" : formatPrice(z.fee)}, ${z.min_days}-${z.max_days} j)`).join(" ; ") || "non précisée"}`,
     `Description : ${String(prod.description).slice(0, 2500) || "(vide)"}`].join("\n");
   try {
-    const out = await getProvider().generate({ system: SYSTEM, prompt: `${facts}\n\nQuestion du client : ${p.data.question}`, schema, effort: "low", maxTokens: 600, model: "claude-haiku-5-5" });
+    const out = await getProvider().generate({ system: SYSTEM, prompt: `${facts}\n\nQuestion du client : ${p.data.question}`, schema, effort: "low", maxTokens: 1500, model: "claude-haiku-5-5" });
     await sb.rpc("buyer_ai_finalize", { p_id: rid, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens, p_cost_usd: out.costUsd });
     return NextResponse.json(out.data);
   } catch (e) {

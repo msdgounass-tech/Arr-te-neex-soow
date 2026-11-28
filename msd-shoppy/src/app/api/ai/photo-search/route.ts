@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
-import { aiConfigured, getProvider } from "@/lib/ai/provider";
+import { AiError, aiConfigured, getProvider } from "@/lib/ai/provider";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -35,15 +35,29 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: error.message.includes("BUDGET_IA_ATTEINT") || error.message.includes("MODULE_DESACTIVE")
     ? "La recherche par photo n'est pas disponible pour le moment. Tapez votre recherche."
     : "La recherche par photo a atteint sa limite du jour. Tapez votre recherche." }, { status: 429 });
+  // Haiku réfléchit avant de répondre : la marge de jetons doit couvrir cette réflexion (400 jetons ne suffisaient pas
+  // pour certaines photos). Un second essai couvre les réponses incomplètes et les indisponibilités passagères.
+  const run = () => getProvider().generate({ system: SYSTEM, prompt: "Quel produit est sur cette photo ? Donne la requête de recherche.", images: [p.data],
+    schema, effort: "low", maxTokens: 2048, model: "claude-haiku-5-5" });
   try {
-    const out = await getProvider().generate({ system: SYSTEM, prompt: "Quel produit est sur cette photo ? Donne la requête de recherche.", images: [p.data],
-      schema, effort: "low", maxTokens: 400, model: "claude-haiku-5-5" });
-    await sb.rpc("photo_search_finalize", { p_id: rid, p_ok: true, p_query: out.data.query, p_model: out.model, p_in: out.inputTokens, p_out: out.outputTokens, p_cost: out.costUsd,
-      p_hash: out.data.is_product ? hash : null, p_label: out.data.label });
-    if (!out.data.is_product) return NextResponse.json({ error: "Nous ne reconnaissons pas de produit sur cette photo. Essayez avec une photo du produit seul." }, { status: 422 });
+    let out;
+    try { out = await run(); }
+    catch (e) {
+      if (!(e instanceof AiError) || !["IA_REPONSE_INVALIDE", "IA_INDISPONIBLE"].includes(e.code)) throw e;
+      console.error(`[photo-search] premier essai : ${e.code} ${e.message.slice(0, 200)}`);
+      out = await run();
+    }
+    await sb.rpc("photo_search_complete", { p_id: rid, p_ok: true, p_query: out.data.query, p_model: out.model, p_in: out.inputTokens, p_out: out.outputTokens, p_cost: out.costUsd,
+      p_hash: out.data.is_product ? hash : null, p_label: out.data.label, p_error: null });
+    if (!out.data.is_product) return NextResponse.json({ error: "Nous ne reconnaissons pas de produit sur cette photo. Essayez avec une photo du produit seul, bien éclairé." }, { status: 422 });
     return NextResponse.json({ query: out.data.query, label: out.data.label });
-  } catch {
-    await sb.rpc("photo_search_finalize", { p_id: rid, p_ok: false, p_query: null, p_model: null, p_in: 0, p_out: 0, p_cost: 0 });
-    return NextResponse.json({ error: "La recherche par photo est momentanément indisponible." }, { status: 503 });
+  } catch (e) {
+    const code = e instanceof AiError ? e.code : "ERREUR";
+    const detail = `${code} ${String((e as Error)?.message ?? "").slice(0, 300)}`;
+    console.error(`[photo-search] échec : ${detail}`);
+    await sb.rpc("photo_search_complete", { p_id: rid, p_ok: false, p_query: null, p_model: null, p_in: 0, p_out: 0, p_cost: 0, p_hash: null, p_label: null, p_error: detail });
+    const message = code === "IA_REFUS" ? "Cette photo ne peut pas être analysée. Essayez avec une photo du produit seul."
+      : "La recherche par photo est momentanément indisponible. Réessayez dans un instant ou tapez votre recherche.";
+    return NextResponse.json({ error: message }, { status: code === "IA_REFUS" ? 422 : 503 });
   }
 }

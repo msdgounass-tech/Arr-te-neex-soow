@@ -3,6 +3,7 @@
 --    qui appellent le fournisseur d'IA (vendeurs, assistant acheteur, recherche par photo).
 -- 2. Vue d'ensemble administrateur incluant la recherche par photo (journal séparé jusqu'ici).
 -- 3. Cache de la recherche par photo : une même photo n'est jamais analysée deux fois en 7 jours.
+-- Migration purement additive : aucune suppression ni remplacement d'objet existant (seule admin_ai_overview est mise à jour).
 
 create table if not exists public.ai_budget (
   id boolean primary key default true check (id),
@@ -13,7 +14,11 @@ create table if not exists public.ai_budget (
 );
 insert into public.ai_budget (id) values (true) on conflict do nothing;
 alter table public.ai_budget enable row level security;
-create policy admin_read on public.ai_budget for select using (public.is_platform_admin());
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'ai_budget' and policyname = 'admin_read') then
+    create policy admin_read on public.ai_budget for select using (public.is_platform_admin());
+  end if;
+end $$;
 revoke all on public.ai_budget from anon, authenticated;
 grant select on public.ai_budget to authenticated;
 
@@ -35,10 +40,14 @@ begin
   if b.hard_stop and public.ai_month_spend() >= b.monthly_usd then raise exception 'BUDGET_IA_ATTEINT'; end if;
   return new;
 end $$;
-drop trigger if exists ai_usage_budget on public.ai_usage;
-create trigger ai_usage_budget before insert on public.ai_usage for each row execute function public.ai_budget_guard();
-drop trigger if exists photo_search_budget on public.photo_search_log;
-create trigger photo_search_budget before insert on public.photo_search_log for each row execute function public.ai_budget_guard();
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'ai_usage_budget') then
+    create trigger ai_usage_budget before insert on public.ai_usage for each row execute function public.ai_budget_guard();
+  end if;
+  if not exists (select 1 from pg_trigger where tgname = 'photo_search_budget') then
+    create trigger photo_search_budget before insert on public.photo_search_log for each row execute function public.ai_budget_guard();
+  end if;
+end $$;
 
 create or replace function public.admin_set_ai_budget(p_monthly_usd numeric, p_alert_pct int, p_hard_stop boolean) returns void
 language plpgsql security definer set search_path = public as $$
@@ -51,12 +60,16 @@ revoke execute on function public.admin_set_ai_budget(numeric, int, boolean) fro
 grant execute on function public.admin_set_ai_budget(numeric, int, boolean) to authenticated;
 
 -- Journal des modifications : le budget est une règle sensible.
-drop trigger if exists audit_ai_budget on public.ai_budget;
-create trigger audit_ai_budget after insert or update or delete on public.ai_budget for each row execute function public.log_admin_change();
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'audit_ai_budget') then
+    create trigger audit_ai_budget after insert or update or delete on public.ai_budget for each row execute function public.log_admin_change();
+  end if;
+end $$;
 
 -- ───────────────────────── Cache de la recherche par photo ─────────────────────────
 alter table public.photo_search_log add column if not exists img_hash text;
 alter table public.photo_search_log add column if not exists label text;
+alter table public.photo_search_log add column if not exists error text;
 create index if not exists photo_search_hash_idx on public.photo_search_log (img_hash, created_at desc) where img_hash is not null;
 
 create or replace function public.photo_search_cached(p_hash text) returns jsonb
@@ -69,18 +82,18 @@ $$;
 revoke execute on function public.photo_search_cached(text) from public;
 grant execute on function public.photo_search_cached(text) to anon, authenticated;
 
-drop function if exists public.photo_search_finalize(bigint, boolean, text, text, int, int, numeric);
-create or replace function public.photo_search_finalize(p_id bigint, p_ok boolean, p_query text, p_model text, p_in int, p_out int, p_cost numeric,
-  p_hash text default null, p_label text default null) returns void
+-- Clôture d'une recherche par photo avec empreinte, libellé et cause d'erreur (photo_search_finalize reste en place, inchangée).
+create or replace function public.photo_search_complete(p_id bigint, p_ok boolean, p_query text, p_model text, p_in int, p_out int, p_cost numeric,
+  p_hash text, p_label text, p_error text) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   update public.photo_search_log set status = case when p_ok then 'ok' else 'error' end, query = left(p_query, 120), model = left(p_model, 60),
     input_tokens = greatest(coalesce(p_in, 0), 0), output_tokens = greatest(coalesce(p_out, 0), 0), cost_usd = greatest(coalesce(p_cost, 0), 0),
-    img_hash = case when char_length(coalesce(p_hash, '')) = 64 then p_hash end, label = left(p_label, 160)
+    img_hash = case when char_length(coalesce(p_hash, '')) = 64 then p_hash end, label = left(p_label, 160), error = left(p_error, 400)
   where id = p_id and status = 'reserved' and created_at > now() - interval '5 minutes';
 end $$;
-revoke execute on function public.photo_search_finalize(bigint, boolean, text, text, int, int, numeric, text, text) from public;
-grant execute on function public.photo_search_finalize(bigint, boolean, text, text, int, int, numeric, text, text) to anon, authenticated;
+revoke execute on function public.photo_search_complete(bigint, boolean, text, text, int, int, numeric, text, text, text) from public;
+grant execute on function public.photo_search_complete(bigint, boolean, text, text, int, int, numeric, text, text, text) to anon, authenticated;
 
 -- ───────────────────────── Vue d'ensemble administrateur ─────────────────────────
 create or replace function public.admin_ai_overview() returns jsonb
@@ -113,7 +126,7 @@ begin
         select shop_id, count(*) as n, sum(cost_usd) as c from public.ai_usage where created_at >= m and feature <> 'buyer_ask'
         group by shop_id order by sum(cost_usd) desc limit 10) u
         join public.shops s on s.id = u.shop_id),
-    'photo_recent', (select coalesce(jsonb_agg(jsonb_build_object('created_at', created_at, 'status', status, 'query', query, 'cost_usd', cost_usd) order by created_at desc), '[]'::jsonb)
+    'photo_recent', (select coalesce(jsonb_agg(jsonb_build_object('created_at', created_at, 'status', status, 'query', query, 'cost_usd', cost_usd, 'error', error) order by created_at desc), '[]'::jsonb)
         from (select * from public.photo_search_log order by created_at desc limit 15) p)
   );
 end $$;

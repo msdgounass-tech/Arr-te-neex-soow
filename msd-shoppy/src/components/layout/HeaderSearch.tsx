@@ -23,7 +23,14 @@ export function HeaderSearch({ large = false, placeholder = "Rechercher un produ
     if (!f) return;
     setBusy(true);
     try {
-      const { file: c } = await compressImage(f, 768, 0.8);
+      // Réduction de la photo dans le téléphone (moins de données). Si le format n'est pas lisible par le navigateur,
+      // la photo d'origine est envoyée telle quelle quand c'est possible (JPEG, PNG, WebP de moins de 1 Mo).
+      let c: File;
+      try { c = (await compressImage(f, 768, 0.8)).file; }
+      catch {
+        if (["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size < 1_000_000) c = f;
+        else { toast("Ce format de photo n'est pas pris en charge. Prenez une capture d'écran du produit ou choisissez une photo JPEG.", "error", 6000); return; }
+      }
       const mediaType = (["image/webp", "image/jpeg", "image/png"].includes(c.type) ? c.type : "image/jpeg") as "image/jpeg";
       const r = await fetch("/api/ai/photo-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaType, data: await toBase64(c) }) });
       const json = await r.json().catch(() => ({}));

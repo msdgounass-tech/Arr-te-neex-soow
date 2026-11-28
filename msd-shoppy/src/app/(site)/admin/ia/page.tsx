@@ -13,7 +13,7 @@ type Overview = { month_calls: number; month_errors: number; month_cost_usd: num
   by_feature: { feature: string; calls: number; errors: number; cost_usd: number; avg_cost_usd: number }[];
   by_task: { task: string; calls: number; avg_cost_usd: number; model: string | null }[];
   top_shops: { shop: string; calls: number; cost_usd: number }[];
-  photo_recent: { created_at: string; status: string; query: string | null; cost_usd: number }[] };
+  photo_recent: { created_at: string; status: string; query: string | null; cost_usd: number; error?: string | null }[] };
 const usd = (n: number) => `${Number(n).toFixed(2)} $`;
 // Conversion indicative pour la lecture (le fournisseur facture en dollars).
 const FCFA_PER_USD = 600;
@@ -105,7 +105,7 @@ export default async function AdminAiPage() {
         <section className="card overflow-x-auto p-5"><h2 className="font-semibold">Recherches par photo récentes</h2>
           <p className="mt-1 text-xs text-slate">Les photos ne sont jamais conservées : seule la requête produite est enregistrée.</p>
           <ul className="mt-3 divide-y divide-line text-sm">{o.photo_recent.map((r, i) => (
-            <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span>{r.query ?? (r.status === "error" ? "erreur" : "—")}</span>
+            <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span className={r.status === "error" ? "text-danger" : ""}>{r.query ?? (r.status === "error" ? `Échec${r.error ? ` : ${r.error.slice(0, 90)}` : ""}` : "—")}</span>
               <span className="text-xs text-slate">{formatDate(r.created_at, true)} · {usd(r.cost_usd)}</span></li>))}</ul></section>
       )}
       <section className="card p-5"><h2 className="font-semibold">Satisfaction des vendeurs (👍/👎)</h2>

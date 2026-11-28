@@ -474,7 +474,7 @@ select pg_temp.as_anon();
 select pg_temp.ok(public.photo_search_reserve() > 0, 'budget relevé : la recherche par photo reprend');
 reset role;
 -- Cache : une photo déjà analysée est resservie sans nouvel appel.
-select public.photo_search_finalize((select max(id) from public.photo_search_log), true, 'sac cuir marron', 'claude-haiku-5-5', 900, 40, 0.0001, repeat('a', 64), 'Un sac en cuir marron');
+select public.photo_search_complete((select max(id) from public.photo_search_log), true, 'sac cuir marron', 'claude-haiku-5-5', 900, 40, 0.0001, repeat('a', 64), 'Un sac en cuir marron', null);
 select pg_temp.as_anon();
 select pg_temp.ok(public.photo_search_cached(repeat('a', 64)) ->> 'query' = 'sac cuir marron', 'même photo : résultat resservi depuis le cache');
 select pg_temp.ok(public.photo_search_cached('court') is null, 'empreinte invalide refusée par le cache');
