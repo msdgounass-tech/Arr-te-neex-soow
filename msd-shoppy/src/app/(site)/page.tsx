@@ -1,3 +1,6 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HeaderSearch } from "@/components/layout/HeaderSearch";
@@ -21,6 +24,13 @@ function Section({ title, href, children, reveal = true }: { title: string; href
       {children}
     </Wrap>
   );
+}
+
+// Images de catégories présentes dans public/images/categories (sinon, l'icône est affichée).
+const CATEGORY_IMAGES = new Set<string>(readCategoryImages());
+function readCategoryImages(): string[] {
+  try { return readdirSync(join(process.cwd(), "public/images/categories")).filter((f) => f.endsWith(".webp")).map((f) => f.replace(/\.webp$/, "")); }
+  catch { return []; }
 }
 
 export default async function HomePage() {
@@ -53,9 +63,15 @@ export default async function HomePage() {
         <ul className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-8">
           {domains.map((d) => (
             <li key={d.id}>
-              <Link href={`/explorer?domaine=${d.id}`} className="press flex h-full flex-col items-center gap-2 rounded-2xl p-2 text-center hover:bg-mist">
-                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name={d.icon} size={26} /></span>
-                <span className="text-xs font-medium leading-tight">{d.name}</span>
+              <Link href={`/explorer?domaine=${d.id}`} aria-label={d.name} className="press flex h-full flex-col items-center gap-2 rounded-2xl p-1.5 text-center hover:bg-mist">
+                {CATEGORY_IMAGES.has(d.slug) ? (
+                  <span className="relative aspect-square w-full max-w-20 overflow-hidden rounded-2xl bg-orange-soft">
+                    <Image src={`/images/categories/${d.slug}.webp`} alt="" fill sizes="(min-width: 768px) 96px, 22vw" className="object-cover" />
+                  </span>
+                ) : (
+                  <span className="grid aspect-square w-full max-w-20 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name={d.icon} size={26} /></span>
+                )}
+                <span className="w-full truncate text-xs font-medium leading-tight" title={d.name}>{d.name.split(" et ")[0]}</span>
               </Link>
             </li>
           ))}
