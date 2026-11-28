@@ -20,7 +20,7 @@ export function BottomNav() {
   const isActive = (href: string) => href === "/" ? path === "/" : path === href || path.startsWith(href + "/") ||
     (href === "/vendre" && path.startsWith("/vendeur"));
   return (
-    <nav aria-label="Navigation" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white md:hidden">
+    <nav aria-label="Navigation" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 shadow-[0_-6px_20px_-14px_rgb(23_32_51/0.25)] backdrop-blur-sm md:hidden">
       <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
         {ITEMS.map((it) => {
           const active = isActive(it.href);
@@ -40,7 +40,8 @@ export function BottomNav() {
           return (
             <li key={it.href}>
               <Link href={it.href} aria-current={active ? "page" : undefined}
-                className={`press flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "text-orange-text" : "text-slate"}`}>
+                className={`press relative flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium ${active ? "font-semibold text-orange-text" : "text-slate"}`}>
+                {active && <span aria-hidden="true" className="absolute top-0 h-1 w-8 rounded-b-full bg-orange-strong" />}
                 <Icon name={it.icon} size={22} filled={active && it.icon === "heart"} strokeWidth={active ? 2.2 : 1.8} />
                 {lang === "wo" ? t("wo", it.key as Key) : it.label}
               </Link>

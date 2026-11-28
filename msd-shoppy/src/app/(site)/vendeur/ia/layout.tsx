@@ -6,10 +6,10 @@ export const metadata = { title: { default: "Shoppy AI", template: "%s · Shoppy
 export default function AiLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-3">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-white"><Icon name="sparkles" size={22} /></span>
-        <div><h1 className="text-2xl font-bold md:text-3xl">Shoppy AI</h1>
-          <p className="text-sm text-slate">Votre assistant commercial, branché sur les données réelles de votre boutique.</p></div>
+      <header className="ai-surface flex items-center gap-4 p-4 md:p-5">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,var(--color-orange-strong),#f59e0b)] text-white shadow-[0_8px_20px_-8px_rgb(201_72_11/0.7)]"><Icon name="sparkles" size={24} /></span>
+        <div className="min-w-0"><h1 className="section-title text-2xl md:text-3xl">Shoppy AI</h1>
+          <p className="text-sm text-slate">Votre assistant commercial, branché sur les données réelles de votre boutique. Vous validez toujours avant publication.</p></div>
       </header>
       <AiNav />
       {children}

@@ -52,9 +52,9 @@ export function AiFill({ enabled, reason, context, onResult }: {
   }
 
   return (
-    <section className="rounded-2xl border-2 border-orange/40 bg-orange-soft/40 p-5">
+    <section className="ai-surface p-5">
       <button type="button" className="flex w-full items-center gap-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink text-white"><Icon name="sparkles" size={20} /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,var(--color-orange-strong),#f59e0b)] text-white"><Icon name="sparkles" size={20} /></span>
         <span className="flex-1"><b className="block">Remplir avec Shoppy AI</b><span className="text-sm text-slate">Ajoutez vos photos : Shoppy AI rédige le titre, la description et choisit la catégorie.</span></span>
         <Icon name={open ? "chevron-down" : "chevron-right"} size={18} />
       </button>

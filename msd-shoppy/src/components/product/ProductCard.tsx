@@ -17,14 +17,14 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
           ) : (
             <div className="grid h-full place-items-center text-slate"><Icon name="image" size={32} /></div>
           )}
-          {discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-orange-strong px-2 py-1 text-xs font-bold text-white">−{discount} %</span>}
-          {p.availability === "out_of_stock" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold">Rupture de stock</span>}
-          {p.availability === "on_order" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold">Sur commande</span>}
+          {discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-orange-strong px-2.5 py-1 text-xs font-bold text-white shadow-sm">−{discount} %</span>}
+          {p.availability === "out_of_stock" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-ink/85 py-1 text-center text-xs font-semibold text-white">Rupture de stock</span>}
+          {p.availability === "on_order" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold text-ink shadow-sm">Sur commande</span>}
         </div>
         <div className="px-1 pb-1 pt-2.5">
-          <h3 className="line-clamp-2 text-sm font-medium leading-snug">{p.title}</h3>
+          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug">{p.title}</h3>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-base font-bold">{formatPrice(p.price)}</span>
+            <span className="font-display text-[1.05rem] font-bold tracking-tight text-ink">{formatPrice(p.price)}</span>
             {discount > 0 && <s className="text-xs text-slate">{formatPrice(p.compare_at_price)}</s>}
           </p>
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate">

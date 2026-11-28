@@ -20,8 +20,8 @@ function Section({ title, href, children, reveal = true }: { title: string; href
   return (
     <Wrap {...(reveal ? { as: "section" as const } : {})} className="container-page mt-10">
       <div className="mb-4 flex items-end justify-between gap-4">
-        <h2 className="text-xl font-bold md:text-2xl">{title}</h2>
-        {href && <Link href={href} className="link shrink-0 text-sm">Tout voir</Link>}
+        <h2 className="section-title flex items-center gap-2 text-xl md:text-2xl"><span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-orange" />{title}</h2>
+        {href && <Link href={href} className="link inline-flex min-h-10 shrink-0 items-center gap-1 text-sm">Tout voir <Icon name="chevron-right" size={16} /></Link>}
       </div>
       {children}
     </Wrap>
@@ -51,30 +51,52 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="bg-orange">
-        <div className="container-page pb-8 pt-7 md:pb-14 md:pt-12">
-          <h1 className="max-w-2xl text-[2rem] font-extrabold leading-[1.05] text-white md:text-5xl">
+      <section className="relative overflow-hidden bg-[linear-gradient(135deg,#f47a2a_0%,var(--color-orange)_45%,#e4560e_100%)]">
+        {/* Reflets décoratifs, statiques (aucune animation) */}
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/15 blur-2xl md:h-96 md:w-96" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-[#f59e0b]/25 blur-3xl" />
+        <div className="container-page relative grid items-center gap-8 pb-6 pt-6 md:grid-cols-[1.25fr_0.75fr] md:pb-12 md:pt-12">
+          <div className="min-w-0">
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-ink/90 px-3 py-1 text-xs font-semibold text-white">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" aria-hidden="true" /> Marketplace des boutiques du Sénégal</p>
+          <h1 className="max-w-2xl text-[2.1rem] font-extrabold leading-[1.04] tracking-tight text-white drop-shadow-[0_1px_0_rgb(23_32_51/0.15)] md:text-[3.4rem]">
             {t(lang, "hero_title")}
           </h1>
           <p className="mt-3 max-w-xl text-base font-medium text-ink md:text-lg">{t(lang, "hero_text")}</p>
           <div className="mt-5 max-w-2xl"><Suspense fallback={<div className="h-14 rounded-full bg-white" />}><HeaderSearch large placeholder={t(lang, "search_hint")} /></Suspense></div>
+          <ul className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 text-[13px] font-semibold text-ink md:mx-0 md:flex-wrap md:px-0">
+            {[["wallet", "Paiement à la livraison"], ["badge", "Avis vérifiés"], ["package", "Commande sans compte"], ["image", "Recherche par photo"]].map(([icon, label]) => (
+              <li key={label} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 shadow-sm"><Icon name={icon} size={15} className="text-orange-text" />{label}</li>))}
+          </ul>
+          <div className="mt-4 flex gap-2">
+            <Link href="/explorer" className="btn btn-night press flex-1 px-4 md:flex-none">Explorer</Link>
+            <Link href="/vendre" className="btn press flex-1 border border-white/70 bg-white/10 px-4 text-white hover:bg-white/20 md:flex-none"><Icon name="store" size={18} /> Vendre sur Shoppy</Link>
+          </div>
+          </div>
+          {/* Grand écran : vitrine illustrée des rayons (images statiques, sans animation). */}
+          <div aria-hidden="true" className="hidden grid-cols-2 gap-3 md:grid">
+            {["mode", "electronique", "beaute", "maison"].map((slug, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={slug} src={`/images/categories/${slug}.svg`} alt="" width={160} height={160}
+                className={`aspect-square w-full rounded-3xl bg-white p-3 shadow-[0_18px_40px_-18px_rgb(23_32_51/0.45)] ${i % 2 ? "translate-y-6" : ""}`} />))}
+          </div>
         </div>
       </section>
 
       <CartReminder />
       {domains.length > 0 && <section aria-labelledby="cat-title" className="container-page mt-8">
-        <h2 id="cat-title" className="mb-4 text-xl font-bold md:text-2xl">{t(lang, "categories")}</h2>
+        <h2 id="cat-title" className="section-title mb-4 text-xl md:text-2xl">{t(lang, "categories")}</h2>
         <ul className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-8">
           {domains.map((d) => (
             <li key={d.id}>
-              <Link href={`/explorer?domaine=${d.id}`} aria-label={d.name} className="press flex h-full flex-col items-center gap-2 rounded-2xl p-1.5 text-center hover:bg-mist">
+              <Link href={`/explorer?domaine=${d.id}`} aria-label={d.name} className="press flex h-full flex-col items-center gap-2 rounded-2xl border border-transparent p-1.5 text-center hover:border-line hover:bg-white hover:shadow-sm">
                 {CATEGORY_IMAGES.has(d.slug) ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={`/images/categories/${d.slug}.svg`} alt="" width={160} height={160} loading="lazy" className="aspect-square w-full max-w-20 rounded-2xl" />
                 ) : (
                   <span className="grid aspect-square w-full max-w-20 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name={d.icon} size={26} /></span>
                 )}
-                <span className="w-full truncate text-xs font-medium leading-tight" title={d.name}>{d.name.split(" et ")[0]}</span>
+                <span className="line-clamp-2 w-full break-words text-[11.5px] font-medium leading-tight" title={d.name}>{d.name.split(" et ")[0]}</span>
               </Link>
             </li>
           ))}

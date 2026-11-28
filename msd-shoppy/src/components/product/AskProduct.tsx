@@ -1,4 +1,5 @@
 "use client";
+import { AiBadge } from "@/components/ai/AiBadge";
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { whatsappLink } from "@/lib/format";
@@ -14,8 +15,8 @@ export function AskProduct({ productId, title, whatsapp }: { productId: string; 
     setRes(r ? await r.json().catch(() => ({ error: "Réponse illisible." })) : { error: "Connexion impossible." }); setBusy(false);
   }
   return (
-    <section className="mt-6 rounded-2xl border border-line p-4" aria-labelledby="ask">
-      <h2 id="ask" className="flex items-center gap-2 font-semibold"><Icon name="sparkles" size={18} className="text-orange-text" /> Une question sur ce produit ?</h2>
+    <section className="ai-surface mt-6 p-4" aria-labelledby="ask">
+      <h2 id="ask" className="flex flex-wrap items-center gap-2 font-semibold">Une question sur ce produit ? <AiBadge label="Réponse Shoppy AI" /></h2>
       <div className="mt-2 flex gap-2">
         <input className="field" maxLength={300} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex. Est-ce disponible à Thiès ?" aria-label="Votre question"
           onKeyDown={(e) => { if (e.key === "Enter" && q.trim().length >= 3) void ask(); }} />

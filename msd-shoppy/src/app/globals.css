@@ -7,10 +7,10 @@
   --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Onest Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-ink: #1c2230;        /* texte principal */
+  --color-ink: #172033;        /* bleu nuit : texte principal et surfaces sombres */
   --color-slate: #5b6474;      /* texte secondaire */
-  --color-line: #e7e9ee;       /* contours */
-  --color-mist: #f4f5f7;       /* fonds secondaires */
+  --color-line: #e3e7e5;       /* contours */
+  --color-mist: #f2f5f3;       /* gris clair : fonds secondaires */
   --color-paper: #ffffff;
   --color-orange: #f26b1d;     /* accent vif : formes, icônes, bandeaux */
   --color-orange-strong: #c9480b; /* boutons avec texte blanc (contraste AA) */
@@ -40,10 +40,12 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem;
     padding: 0 1.25rem; border-radius: 9999px; font-weight: 600; font-size: 0.95rem; white-space: nowrap; }
   .btn:disabled { opacity: 0.55; pointer-events: none; }
-  .btn-primary { background: var(--color-orange-strong); color: #fff; }
+  .btn-primary { background: var(--color-orange-strong); color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 8px 18px -10px rgb(201 72 11 / 0.65); }
   .btn-primary:hover { background: #b33f09; }
   .btn-secondary { background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-line); }
-  .btn-secondary:hover { border-color: #cfd3db; }
+  .btn-secondary:hover { border-color: #c9d0cc; background: #fbfcfb; }
+  .btn-night { background: var(--color-ink); color: #fff; }
+  .btn-night:hover { background: #243049; }
   .btn-ghost { color: var(--color-ink); }
   .btn-ghost:hover { background: var(--color-mist); }
   .btn-whatsapp { background: #128c4a; color: #fff; }
@@ -59,7 +61,15 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   .hint { font-size: 0.8rem; color: var(--color-slate); margin-top: 0.3rem; }
   .error-text { font-size: 0.8rem; color: var(--color-danger); margin-top: 0.3rem; }
 
-  .card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .card { background: #fff; border: 1px solid var(--color-line); border-radius: var(--radius-card);
+    box-shadow: 0 1px 2px rgb(23 32 51 / 0.04), 0 6px 20px -12px rgb(23 32 51 / 0.12); }
+  /* Titres de section : hiérarchie nette, accent orange discret. */
+  .section-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+  /* Identité Shoppy AI : dégradé orange → ambre, réservé aux fonctions d'intelligence artificielle. */
+  .ai-badge { display: inline-flex; align-items: center; gap: 0.35rem; border-radius: 9999px; padding: 0.2rem 0.7rem 0.2rem 0.55rem;
+    font-size: 0.78rem; font-weight: 700; color: #fff; background: linear-gradient(120deg, var(--color-orange-strong), #f59e0b); }
+  .ai-surface { border: 1px solid rgb(242 107 29 / 0.28); border-radius: var(--radius-card);
+    background: radial-gradient(120% 90% at 100% 0%, rgb(245 158 11 / 0.10), transparent 60%), linear-gradient(180deg, #fff8f2, #fff); }
   .chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 9999px;
     border: 1px solid var(--color-line); font-size: 0.875rem; font-weight: 500; background: #fff; white-space: nowrap; }
   .chip[aria-pressed="true"], .chip[aria-current="page"] { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
