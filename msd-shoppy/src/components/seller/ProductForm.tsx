@@ -9,12 +9,14 @@ import { QualityPanel } from "./QualityPanel";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/toast";
 import { SuccessMark } from "@/components/motion/SuccessMark";
+import { AiFill, type AiFillResult } from "@/components/ai/AiFill";
 
 type V = { key: string; id?: string; size: string; color: string; model: string; sku: string; price: string; stock: string };
 const toV = (v: ProductVariant): V => ({ key: v.id, id: v.id, size: v.size ?? "", color: v.color ?? "", model: v.model ?? "", sku: v.sku ?? "", price: v.price ? String(v.price) : "", stock: v.stock != null ? String(v.stock) : "" });
 
-export function ProductForm({ product, images: initialImages, variants: initialVariants, domains, categories, canManage, firstProduct }:
-  { product: Product | null; images: ProductImage[]; variants: ProductVariant[]; domains: Domain[]; categories: Category[]; canManage: boolean; firstProduct: boolean }) {
+export function ProductForm({ product, images: initialImages, variants: initialVariants, domains, categories, canManage, firstProduct, ai }:
+  { product: Product | null; images: ProductImage[]; variants: ProductVariant[]; domains: Domain[]; categories: Category[]; canManage: boolean; firstProduct: boolean;
+    ai?: { enabled: boolean; reason?: string } }) {
   const router = useRouter();
   const [productId, setProductId] = useState(product?.id ?? null);
   const [f, setF] = useState({
@@ -29,6 +31,13 @@ export function ProductForm({ product, images: initialImages, variants: initialV
   const [uploading, setUploading] = useState(0);
   const [pending, start] = useTransition();
   const [celebrate, setCelebrate] = useState(false);
+  const [aiDone, setAiDone] = useState<{ r: AiFillResult; files: File[] } | null>(null);
+  function applyAi(r: AiFillResult, files: File[]) {
+    const cat = r.category ? categories.find((c) => c.slug === r.category) : undefined;
+    setF((cur) => ({ ...cur, title: r.title.slice(0, 120), description: r.description.slice(0, 5000), category_id: cat ? String(cat.id) : cur.category_id }));
+    setAiDone({ r, files: images.length ? [] : files });
+    toast("Fiche remplie par Shoppy AI : relisez avant d'enregistrer");
+  }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const inv = (k: string) => ({ "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `${k}-e` : undefined });
   const err = (k: string) => errors[k] ? <p id={`${k}-e`} className="error-text">{errors[k]}</p> : null;
@@ -53,7 +62,7 @@ export function ProductForm({ product, images: initialImages, variants: initialV
     }));
   }
 
-  async function onFiles(files: FileList | null) {
+  async function onFiles(files: FileList | File[] | null) {
     if (!files?.length) return;
     let id = productId;
     if (!id) {
@@ -91,6 +100,22 @@ export function ProductForm({ product, images: initialImages, variants: initialV
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(true); }} noValidate className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <fieldset disabled={!canManage} className="space-y-5">
+        {ai && <AiFill enabled={ai.enabled} reason={ai.reason} context={{ title: f.title, description: f.description, price: f.price }} onResult={applyAi} />}
+        {aiDone && (
+          <section className="rounded-2xl border border-line bg-white p-4 text-sm" aria-live="polite">
+            <b className="block">Proposition de Shoppy AI appliquée</b>
+            <p className="mt-1 text-slate">Titre, description{aiDone.r.category ? " et catégorie" : ""} sont remplis ci-dessous : relisez et modifiez si besoin. Complétez les repères entre crochets [ ].</p>
+            {aiDone.r.to_verify.length > 0 && <><b className="mt-3 block text-warning">À vérifier</b><ul className="ml-4 list-disc text-warning">{aiDone.r.to_verify.map((t) => <li key={t}>{t}</li>)}</ul></>}
+            {aiDone.r.presentation_tips?.length > 0 && <><b className="mt-3 block">Conseils de présentation</b><ul className="ml-4 list-disc text-slate">{aiDone.r.presentation_tips.map((t) => <li key={t}>{t}</li>)}</ul></>}
+            {aiDone.files.length > 0 && (
+              <div className="mt-3 rounded-xl bg-mist p-3">
+                <p>Indiquez le <b>prix</b> plus bas, puis ajoutez les {aiDone.files.length} photo(s) analysée(s) à la fiche.</p>
+                <button type="button" className="btn btn-sm btn-primary press mt-2" disabled={!Number(f.price) || uploading > 0}
+                  onClick={async () => { const fl = aiDone.files; setAiDone((d) => d && { ...d, files: [] }); await onFiles(fl); }}>Ajouter ces photos à la fiche</button>
+                {!Number(f.price) && <p className="mt-1 text-xs text-slate">Le bouton s'active dès que le prix est indiqué.</p>}
+              </div>)}
+          </section>
+        )}
         <section className="card space-y-4 p-5">
           <h2 className="font-semibold">Photos <span className="font-normal text-slate">({images.length}/8)</span></h2>
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">

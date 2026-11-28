@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { ProductForm } from "@/components/seller/ProductForm";
 import { PageTitle } from "@/components/ui/bits";
 import { AiShortcut } from "@/components/ai/AiShortcut";
+import { aiFillAccess } from "@/lib/ai/fill";
 import type { Product, ProductImage, ProductVariant } from "@/lib/types";
 
 export const metadata = { title: "Modifier le produit" };
@@ -21,8 +22,8 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const { images, variants, ...product } = data as Product & { images: ProductImage[]; variants: ProductVariant[] };
   return (<><PageTitle title={product.title} back="/vendeur/produits"
       action={product.status === "published" ? <Link href={`/p/${product.slug}`} className="link shrink-0 text-sm">Voir la fiche</Link> : undefined} />
-    <div className="mb-5"><AiShortcut title="Shoppy AI" text="Améliorez cette fiche à partir de vos photos, ou préparez une publicité pour ce produit."
-      links={[{ href: `/vendeur/ia/creer?produit=${product.id}`, label: "Améliorer la fiche" }, { href: `/vendeur/ia/publicite?produit=${product.id}`, label: "Publicité" }, { href: "/vendeur/ia/prix", label: "Marge" }]} /></div>
+    <div className="mb-5"><AiShortcut title="Shoppy AI" text="Préparez une publicité pour ce produit ou vérifiez sa marge."
+      links={[{ href: `/vendeur/ia/publicite?produit=${product.id}`, label: "Publicité" }, { href: "/vendeur/ia/prix", label: "Marge" }]} /></div>
     <ProductForm product={product as Product} images={images.sort((a, b) => a.position - b.position)} variants={variants.sort((a, b) => a.position - b.position)}
-      domains={domains} categories={categories} canManage={canManage} firstProduct={false} /></>);
+      domains={domains} categories={categories} canManage={canManage} firstProduct={false} ai={await aiFillAccess()} /></>);
 }
