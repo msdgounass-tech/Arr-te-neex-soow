@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductGrid, ProductRail } from "@/components/product/ProductCard";
 import { SearchLauncher } from "@/components/search/SearchLauncher";
+import { AnnouncementCarousel, type Announcement } from "@/components/home/AnnouncementCarousel";
 import { CartReminder } from "@/components/cart/CartReminder";
 import { Icon } from "@/components/ui/Icon";
 import { getCategories, getDomains, getTrustMap, searchProducts } from "@/lib/queries";
@@ -13,7 +14,6 @@ import { readLang, t } from "@/lib/i18n";
 
 export const revalidate = 60;
 
-type Announcement = { id: string; title: string; subtitle: string; href: string; emoji: string };
 
 function Section({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
   return (
@@ -29,15 +29,20 @@ function Section({ title, href, children }: { title: string; href?: string; chil
 
 export default async function HomePage() {
   const lang = readLang((await cookies()).get("lang")?.value);
-  const [domains, categories, trending, newest, { data: ads }] = await Promise.all([
+  const [domains, categories, trending, newest, { data: ads }, { data: activity }] = await Promise.all([
     getDomains(), getCategories(),
     searchProducts({ sort: "popular", perPage: 10, available: true }),
     searchProducts({ sort: "newest", perPage: 12 }),
     isSupabaseConfigured ? supabasePublic().from("home_announcements").select("id, title, subtitle, href, emoji").eq("active", true).order("position").limit(6)
       : Promise.resolve({ data: [] }),
+    isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
   ]);
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items].map((p) => p.shop.id));
-  const niches = NICHES.map((n) => ({ ...n, href: nicheHref(n, domains, categories) })).filter((n) => n.href);
+  // Tri par ce qui marche le plus (consultations, paniers, commandes sur 30 jours) ; « Tendance » reste en tête.
+  const score = new Map(((activity ?? []) as { kind: string; slug: string; score: number }[]).map((a) => [`${a.kind}:${a.slug}`, Number(a.score)]));
+  const scoreOf = (n: (typeof NICHES)[number]) => n.trending ? Infinity : score.get(n.domain ? `domain:${n.domain}` : `category:${n.category}`) ?? 0;
+  const niches = NICHES.map((n, i) => ({ ...n, i, href: nicheHref(n, domains, categories) })).filter((n) => n.href)
+    .sort((a, b) => scoreOf(b) - scoreOf(a) || a.i - b.i);
   const announcements = (ads ?? []) as Announcement[];
 
   return (
@@ -47,17 +52,7 @@ export default async function HomePage() {
         <div className="container-page">
           <h1 className="sr-only">Shoppy by MSD — acheter auprès des boutiques du Sénégal</h1>
           <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
-          {announcements.length > 0 && (
-            <ul aria-label="Annonces" className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 md:mx-auto md:max-w-2xl md:px-0">
-              {announcements.map((a) => (
-                <li key={a.id} className="w-[82%] shrink-0 snap-start sm:w-[48%]">
-                  <Link href={a.href} className="press flex h-full items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_8px_24px_-14px_rgb(23_32_51/0.35)]">
-                    {a.emoji && <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-orange-soft text-2xl" aria-hidden="true">{a.emoji}</span>}
-                    <span className="min-w-0"><b className="block text-[15px] leading-snug">{a.title}</b>{a.subtitle && <span className="mt-0.5 block text-xs leading-snug text-slate">{a.subtitle}</span>}</span>
-                  </Link>
-                </li>))}
-            </ul>
-          )}
+          {announcements.length > 0 && <AnnouncementCarousel items={announcements} />}
         </div>
       </section>
 

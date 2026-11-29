@@ -7,7 +7,7 @@ import { BuyBox } from "@/components/product/BuyBox";
 import { ContactButtons } from "@/components/product/ContactButtons";
 import { ShareButton } from "@/components/product/ShareButtons";
 import { FavoriteButton } from "@/components/product/FavoriteButton";
-import { ProductRail } from "@/components/product/ProductCard";
+import { ProductGrid } from "@/components/product/ProductCard";
 import { TrustMini } from "@/components/shop/Trust";
 import { ShopAvatar } from "@/components/shop/ShopCard";
 import { Icon } from "@/components/ui/Icon";
@@ -43,7 +43,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     getShopBySlug(shop.slug),
     searchProducts({ category: product.category_id ?? undefined, perPage: 11, sort: "popular", available: true }),
   ]);
-  const others = similar.items.filter((p) => p.id !== product.id).slice(0, 10);
+  // Produits similaires : même catégorie d'abord, complétés par le même rayon puis les produits tendance (jamais vide).
+  let others = similar.items.filter((p) => p.id !== product.id);
+  if (others.length < 6) {
+    const more = await searchProducts({ domain: category?.domain_id ?? undefined, perPage: 12, sort: "popular", available: true });
+    const fill = more.items.length > 1 ? more.items : (await searchProducts({ perPage: 12, sort: "popular", available: true })).items;
+    others = [...others, ...fill.filter((p) => p.id !== product.id && !others.some((o) => o.id === p.id))];
+  }
+  others = others.slice(0, 10);
   const similarTrust = await getTrustMap(others.map((p) => p.shop.id));
   const url = `${SITE.url}/p/${product.slug}`;
   const waMessage = `Bonjour ${shop.name}, je suis intéressé(e) par « ${product.title} »${product.sku ? ` (réf. ${product.sku})` : ""} à ${formatPrice(product.price)}. ${url}`;
@@ -111,7 +118,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
       </div>
       {others.length > 0 && (
-        <section className="mt-12"><h2 className="mb-4 text-xl font-bold">Produits similaires</h2><ProductRail items={others} trust={similarTrust} /></section>
+        <section className="mt-10 border-t border-line pt-6"><h2 className="section-title mb-3 text-lg md:text-xl">Vous aimerez aussi</h2><ProductGrid items={others} trust={similarTrust} /></section>
       )}
     </div>
   );

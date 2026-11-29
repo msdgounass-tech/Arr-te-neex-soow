@@ -10,6 +10,7 @@ export const DICT = {
   nav_sell: { fr: "Vendre", wo: "Jaay", en: "Sell", ff: "Yeeyde" },
   nav_favorites: { fr: "Favoris", wo: "Li ma bëgg", en: "Saved", ff: "Ko njiɗ-mi" },
   nav_account: { fr: "Compte", wo: "Sama kont", en: "Account", ff: "Konte am" },
+  nav_orders: { fr: "Commandes", wo: "Komande yi", en: "Orders", ff: "Yamiroore" },
   nav_messages: { fr: "Messages", wo: "Bataaxal yi", en: "Messages", ff: "Batakeeji" },
   hero_title: { fr: "Les boutiques du Sénégal, réunies en un seul endroit.", wo: "Bitig yu Senegaal yépp, ci benn bërab.", en: "Senegal's shops, all in one place.", ff: "Bitikuuji Senegaal fof, e nokku gooto." },
   hero_text: { fr: "Trouvez un produit, comparez les vendeurs et commandez directement chez eux.", wo: "Seetal li nga soxla, méngaleel jaaykat yi te komande ci jaaykat bi ci saa si.", en: "Find a product, compare sellers and order directly from them.", ff: "Yiylo ko njiɗ-ɗaa, yeeytooɓe ɓee, yamir e maɓɓe." },

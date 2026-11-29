@@ -31,7 +31,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             {m.sender_role === "shoppy_ai" && <span className="mb-0.5 block text-xs font-semibold text-orange-text">Shoppy AI, pour {conv.shop.name}</span>}
             <p className="whitespace-pre-line break-words">{m.body}</p>
             <span className={`mt-1 block text-[11px] ${own ? "text-white/60" : "text-slate"}`}>{formatDate(m.created_at, true)}</span></li>); })}</ol>
-      <div className="mt-4"><MessageForm conversation={id} /></div>
+      <div className="mt-4"><MessageForm conversation={id} seller={me === "vendeur"}
+        lastClientMessage={[...(msgs ?? [])].reverse().find((m) => m.sender_role === "acheteur")?.body ?? ""} /></div>
     </div>
   );
 }

@@ -25,6 +25,9 @@ export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: 
               {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-orange ring-2 ring-white" />}
             </Link>
           )}
+          <Link href="/messages" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Messages">
+            <Icon name="message" size={22} />
+          </Link>
           <CartLink />
           <Link href="/compte" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold hover:bg-mist md:flex">Compte</Link>
           <Link href="/vendre" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">Vendre</Link>

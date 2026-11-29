@@ -625,3 +625,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select public.set_order_status(current_setting('test.awayo')::uuid, 'shipped');
 select pg_temp.ok((select status = 'shipped' from public.orders where id = current_setting('test.awayo')::uuid), 'le vendeur choisit directement l''étape (confirmée → expédiée)');
 reset role;
+
+-- ── Activité des niches (migration 23)
+select pg_temp.as_anon();
+select pg_temp.ok((select count(*) >= 1 from public.niche_activity() where kind = 'domain'), 'activité des niches calculée (tri de l''accueil)');
+reset role;

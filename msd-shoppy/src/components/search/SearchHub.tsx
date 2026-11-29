@@ -8,12 +8,8 @@ import { PhotoSearchButton } from "@/components/layout/HeaderSearch";
 import { clearSearches, clearViews, readSearches, readViews, saveSearch, type RecentView } from "@/lib/search-history";
 import { formatPrice } from "@/lib/format";
 
-const BUDGETS: [string, number | null, number | null][] = [
-  ["Moins de 5 000 F", null, 5000], ["5 000 – 20 000 F", 5000, 20000], ["20 000 – 50 000 F", 20000, 50000], ["50 000 – 150 000 F", 50000, 150000], ["Plus de 150 000 F", 150000, null],
-];
-
 /** Page de recherche : saisie, budget, historique local (recherches et produits vus) et tendances réelles de la plateforme. */
-export function SearchHub({ trending }: { trending: string[] }) {
+export function SearchHub({ trending, niches }: { trending: string[]; niches: { label: string; image: string; href: string }[] }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -40,12 +36,14 @@ export function SearchHub({ trending }: { trending: string[] }) {
       </form>
 
       <section aria-labelledby="budget">
-        <h2 id="budget" className="mb-2 text-sm font-semibold text-slate">Votre budget</h2>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-          {BUDGETS.map(([label, a, b]) => { const on = min === (a?.toString() ?? "") && max === (b?.toString() ?? ""); return (
-            <button key={label} type="button" aria-pressed={on} onClick={() => { setMin(on ? "" : a?.toString() ?? ""); setMax(on ? "" : b?.toString() ?? ""); }}
-              className={`${chip} shrink-0 ${on ? "border-ink bg-ink text-white hover:border-ink" : ""}`}>{label}</button>); })}
-        </div>
+        <h2 id="niches" className="mb-2 text-sm font-semibold text-slate">Parcourir par niche</h2>
+        <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+          {niches.map((n) => (
+            <li key={n.label} className="shrink-0"><Link href={n.href} className={`${chip} gap-2 pl-1.5`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={n.image} alt="" width={28} height={28} className="h-7 w-7 rounded-lg" />{n.label}</Link></li>))}
+        </ul>
+        <h2 id="budget" className="mb-1 mt-5 text-sm font-semibold text-slate">Votre budget</h2>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <label className="text-xs text-slate">Minimum (F)<input inputMode="numeric" className="field mt-1" value={min} onChange={(e) => setMin(e.target.value.replace(/\D/g, ""))} placeholder="0" /></label>
           <label className="text-xs text-slate">Maximum (F)<input inputMode="numeric" className="field mt-1" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ""))} placeholder="Sans limite" /></label>
