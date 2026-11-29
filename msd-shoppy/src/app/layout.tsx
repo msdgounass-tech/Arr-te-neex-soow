@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   appleWebApp: { capable: true, title: "Shoppy", statusBarStyle: "default" },
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/icon-192.png", type: "image/png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
   openGraph: { type: "website", siteName: SITE.name, locale: "fr_SN", title: SITE.name, description: SITE.description },
   twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
