@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { CartOrdersTabs } from "@/components/cart/CartOrdersTabs";
 import { supabaseServer } from "@/lib/supabase/server";
 import { EmptyState, PageTitle } from "@/components/ui/bits";
 import { StatusPill } from "@/components/order/status";
@@ -25,7 +26,7 @@ export default async function MyOrdersPage() {
   );
   return (
     <div className="container-page max-w-2xl py-6 md:py-10">
-      <PageTitle title="Mes commandes" back="/compte" />
+      <CartOrdersTabs active="orders" signedIn /><h1 className="sr-only">Mes commandes</h1>
       {!orders.length ? <EmptyState icon="package" title="Aucune commande pour le moment" text="Vos commandes et leur suivi apparaîtront ici." action={{ href: "/explorer", label: "Explorer le catalogue" }} /> : (
         <div className="space-y-8">
           {active.length > 0 && <section><h2 className="mb-3 font-semibold">En cours</h2><List list={active} /></section>}
