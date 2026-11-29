@@ -1,11 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
-
-const LANGS = [["fr", "Français", "FR"], ["wo", "Wolof (bêta)", "WO"]] as const;
+import { LANGS, type Lang } from "@/lib/i18n";
 
 /** Choix de la langue dans l'en-tête (mémorisé dans un cookie). */
-export function LangSwitcher({ lang }: { lang: "fr" | "wo" }) {
+export function LangSwitcher({ lang }: { lang: Lang }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -22,7 +21,7 @@ export function LangSwitcher({ lang }: { lang: "fr" | "wo" }) {
       </button>
       {open && (
         <ul role="menu" className="absolute right-0 top-12 z-50 w-44 overflow-hidden rounded-2xl border border-line bg-white py-1 shadow-lg">
-          {LANGS.map(([code, label]) => (
+          {LANGS.map(({ code, label }) => (
             <li key={code}><button type="button" role="menuitemradio" aria-checked={lang === code} onClick={() => set(code)}
               className={`flex min-h-11 w-full items-center justify-between px-4 text-left text-sm hover:bg-mist ${lang === code ? "font-semibold text-orange-text" : ""}`}>
               {label}{lang === code && <Icon name="check" size={16} />}</button></li>))}

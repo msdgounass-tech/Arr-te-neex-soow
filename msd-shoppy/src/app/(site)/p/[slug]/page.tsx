@@ -76,6 +76,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="mt-2"><TrustMini trust={trust} shopSlug={shop.slug} /></div>
           <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
           <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
+          <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-2 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
           <div className="mt-3 flex flex-wrap gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><CompareButton productId={product.id} /></div>
 
           <Link href={`/b/${shop.slug}`} className="card press mt-6 flex items-center gap-3 p-3">

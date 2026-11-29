@@ -596,3 +596,32 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
 insert into public.home_announcements (title, subtitle, href, emoji) values ('Soldes de fin d''année', 'Test', '/explorer', '🎉');
 select pg_temp.ok((select count(*) = 1 from public.home_announcements where title = 'Soldes de fin d''année'), 'l''administration publie une annonce');
 reset role;
+
+-- ── Statut au choix, mode absence, messagerie (migration 22)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select set_config('test.msgc', public.send_message(null, (select id from public.shops where name = 'Awa Couture'), 'Bonjour, la robe existe en taille L ?', (select id from public.products where slug = 'pagne-tisse-main'))::text, false);
+select pg_temp.ok((select count(*) = 1 from public.messages where conversation_id = current_setting('test.msgc')::uuid), 'le client écrit à la boutique');
+select pg_temp.ok(public.send_message(null, (select id from public.shops where name = 'Awa Couture'), 'Et en bleu ?') = current_setting('test.msgc')::uuid, 'une seule conversation par client et par boutique');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select count(*) = 0 from public.messages), 'un autre vendeur ne lit pas les messages');
+select pg_temp.ok(pg_temp.fails($$select public.send_message(current_setting('test.msgc')::uuid, null, 'Intrus')$$, 'INTERDIT'), 'un tiers ne peut pas écrire dans la conversation');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.send_message(current_setting('test.msgc')::uuid, null, 'Oui, disponible en L et en bleu.');
+select pg_temp.ok((select seller_unread = 0 and buyer_unread = 1 from public.conversations where id = current_setting('test.msgc')::uuid), 'compteurs de messages non lus');
+select pg_temp.ok(pg_temp.fails($$select public.post_ai_reply(current_setting('test.msgc')::uuid, 'Faux message IA', 'x', 0, 0, 0)$$, 'INTERDIT'), 'personne ne peut écrire au nom de Shoppy AI sans la clé serveur');
+-- Mode absence : Shoppy AI confirme la commande et prépare le contexte de réponse.
+insert into public.seller_away (shop_id, enabled, auto_confirm, auto_reply, instructions) select id, true, true, true, 'Je reviens lundi.' from public.shops where name = 'Awa Couture';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok((public.away_ai_context(current_setting('test.msgc')::uuid) ->> 'instructions') = 'Je reviens lundi.', 'consignes du vendeur transmises à Shoppy AI');
+select set_config('test.awayo', (public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'pagne-tisse-main'), 'variant_id', null, 'quantity', 1)),
+  '{"recipient_name":"Coumba","phone":"77 222 33 44","region":"Dakar","city":"Plateau","payment_method":"cash_on_delivery"}'::jsonb) -> 0 ->> 'id'), false);
+reset role;
+select pg_temp.ok((select status = 'confirmed' from public.orders where id = current_setting('test.awayo')::uuid), 'vendeur absent : commande confirmée automatiquement');
+select pg_temp.ok((select count(*) = 1 from public.order_events where order_id = current_setting('test.awayo')::uuid and actor = 'system' and status = 'confirmed'), 'confirmation automatique tracée dans l''historique');
+update public.seller_away set enabled = false;
+-- Le vendeur saute directement à « expédiée ».
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.set_order_status(current_setting('test.awayo')::uuid, 'shipped');
+select pg_temp.ok((select status = 'shipped' from public.orders where id = current_setting('test.awayo')::uuid), 'le vendeur choisit directement l''étape (confirmée → expédiée)');
+reset role;

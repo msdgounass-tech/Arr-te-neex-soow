@@ -8,6 +8,8 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
 import { NICHES, nicheHref } from "@/lib/niches";
 import type { Trust } from "@/lib/types";
+import { cookies } from "next/headers";
+import { readLang, t } from "@/lib/i18n";
 
 export const revalidate = 60;
 
@@ -26,6 +28,7 @@ function Section({ title, href, children }: { title: string; href?: string; chil
 }
 
 export default async function HomePage() {
+  const lang = readLang((await cookies()).get("lang")?.value);
   const [domains, categories, trending, newest, { data: ads }] = await Promise.all([
     getDomains(), getCategories(),
     searchProducts({ sort: "popular", perPage: 10, available: true }),
@@ -43,7 +46,7 @@ export default async function HomePage() {
       <section className="bg-[radial-gradient(130%_100%_at_50%_0%,#f26b1d_0%,#f58a45_38%,#fcd3b6_62%,#ffffff_80%)] pb-2 pt-5 md:pt-8">
         <div className="container-page">
           <h1 className="sr-only">Shoppy by MSD — acheter auprès des boutiques du Sénégal</h1>
-          <div className="mx-auto max-w-2xl"><SearchLauncher /></div>
+          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
           {announcements.length > 0 && (
             <ul aria-label="Annonces" className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 md:mx-auto md:max-w-2xl md:px-0">
               {announcements.map((a) => (
@@ -72,9 +75,9 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {trending.items.length > 0 && <Section title="Produits tendance" href="/explorer?tri=popular"><ProductRail items={trending.items} trust={trust} priority /></Section>}
+      {trending.items.length > 0 && <Section title={t(lang, "trending")} href="/explorer?tri=popular"><ProductRail items={trending.items} trust={trust} priority /></Section>}
       {newest.items.length > 0
-        ? <Section title="Nouveautés" href="/explorer?tri=newest"><ProductGrid items={newest.items} trust={trust} /></Section>
+        ? <Section title={t(lang, "newest")} href="/explorer?tri=newest"><ProductGrid items={newest.items} trust={trust} /></Section>
         : <section className="container-page mt-10 text-center"><p className="text-slate">Les premières boutiques s&apos;installent.</p>
             <Link href="/vendre" className="btn btn-primary press mt-4">Ouvrir ma boutique</Link></section>}
     </>

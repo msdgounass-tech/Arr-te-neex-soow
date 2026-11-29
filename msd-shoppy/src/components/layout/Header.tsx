@@ -5,9 +5,10 @@ import { CartLink } from "./CartLink";
 import { HeaderSearch } from "./HeaderSearch";
 import { LangSwitcher } from "./LangSwitcher";
 import { Icon } from "@/components/ui/Icon";
+import type { Lang } from "@/lib/i18n";
 
 /** En-tête épuré : logo, recherche (ordinateur), langue, notifications, panier. */
-export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: number; lang: "fr" | "wo" }) {
+export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: number; lang: Lang }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/95 backdrop-blur-sm">
       <div className="container-page flex h-16 items-center gap-3">
@@ -24,7 +25,7 @@ export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: 
               {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-orange ring-2 ring-white" />}
             </Link>
           )}
-          <span className="hidden md:block"><CartLink /></span>
+          <CartLink />
           <Link href="/compte" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold hover:bg-mist md:flex">Compte</Link>
           <Link href="/vendre" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">Vendre</Link>
         </div>

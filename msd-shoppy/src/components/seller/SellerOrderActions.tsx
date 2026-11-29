@@ -1,23 +1,26 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { setOrderStatusAction } from "@/app/actions/orders";
 import { toast } from "@/components/ui/toast";
 import { Sheet } from "@/components/ui/Sheet";
 import type { OrderStatus } from "@/lib/types";
 
-const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string; done: string }>> = {
-  pending: { to: "confirmed", label: "Confirmer la commande", done: "Commande confirmée" },
-  confirmed: { to: "preparing", label: "Commencer la préparation", done: "Commande en préparation" },
-  preparing: { to: "shipped", label: "Marquer comme expédiée", done: "Commande expédiée" },
-  shipped: { to: "delivered", label: "Marquer comme livrée", done: "Commande livrée" },
-  delivered: { to: "completed", label: "Terminer la commande", done: "Commande terminée" },
+// Étapes que le vendeur peut cocher directement (mêmes règles qu'en base : set_order_status).
+const CHOICES: Partial<Record<OrderStatus, { to: OrderStatus; label: string; done: string }[]>> = {
+  pending: [{ to: "confirmed", label: "Confirmée", done: "Commande confirmée" }],
+  confirmed: [{ to: "preparing", label: "En préparation", done: "Commande en préparation" }, { to: "shipped", label: "Expédiée", done: "Commande expédiée" }, { to: "delivered", label: "Livrée", done: "Commande livrée" }],
+  preparing: [{ to: "shipped", label: "Expédiée", done: "Commande expédiée" }, { to: "delivered", label: "Livrée", done: "Commande livrée" }],
+  shipped: [{ to: "delivered", label: "Livrée", done: "Commande livrée" }],
+  delivered: [{ to: "completed", label: "Terminée", done: "Commande terminée" }],
 };
 
 export function SellerOrderActions({ orderId, status }: { orderId: string; status: OrderStatus }) {
   const [pending, start] = useTransition();
   const [refuse, setRefuse] = useState<null | "refused" | "cancelled">(null);
   const [reason, setReason] = useState("");
-  const next = NEXT[status];
+  const choices = CHOICES[status] ?? [];
+  const [pick, setPick] = useState<OrderStatus | null>(choices[0]?.to ?? null);
+  useEffect(() => { setPick(CHOICES[status]?.[0]?.to ?? null); }, [status]);
   const run = (to: OrderStatus, msg: string, note?: string) => start(async () => {
     const r = await setOrderStatusAction(orderId, to, note);
     toast(r.ok ? msg : r.error, r.ok ? "success" : "error");
@@ -25,7 +28,17 @@ export function SellerOrderActions({ orderId, status }: { orderId: string; statu
   });
   return (
     <div className="space-y-2">
-      {next && <button type="button" disabled={pending} className="btn btn-primary press w-full" onClick={() => run(next.to, next.done)}>{next.label}</button>}
+      {choices.length > 0 && (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-sm font-semibold">Où en est la commande ?</legend>
+          {choices.map((c) => (
+            <label key={c.to} className={`press flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 ${pick === c.to ? "border-orange-strong bg-orange-soft/50" : "border-line"}`}>
+              <input type="radio" name="next-status" className="h-5 w-5 accent-[var(--color-orange-strong)]" checked={pick === c.to} onChange={() => setPick(c.to)} />
+              <span className="font-medium">{c.label}</span></label>))}
+          <button type="button" disabled={pending || !pick} className="btn btn-primary press w-full"
+            onClick={() => { const c = choices.find((x) => x.to === pick); if (c) run(c.to, c.done); }}>{pending ? "Patientez…" : "Valider"}</button>
+        </fieldset>
+      )}
       {status === "delivered" && <p className="text-xs text-slate">Le client peut aussi confirmer la réception lui-même. Une commande terminée compte dans vos ventes et ouvre la possibilité d'un avis.</p>}
       {status === "pending" && <button type="button" disabled={pending} className="btn btn-secondary press w-full" onClick={() => setRefuse("refused")}>Refuser</button>}
       {(status === "confirmed" || status === "preparing") && <button type="button" disabled={pending} className="btn btn-ghost press w-full text-danger" onClick={() => setRefuse("cancelled")}>Annuler la commande</button>}
