@@ -113,3 +113,10 @@ Revue des animations : `/review-animations` en 3 passes — Bloquer, Bloquer, pu
 | 4. Design | Orange conservé + bleu nuit `#172033` + gris clair `#F2F5F3`, accueil, cartes, navigation, statistiques, identité Shoppy AI (`.ai-badge`, `.ai-surface`) | `globals.css`, `app/(site)/page.tsx` |
 
 Réglages externes faits : Supabase « connexions anonymes » activées (pour la commande invité) ; Vercel `RATE_LIMIT_SECRET` et `GUEST_ORDER_KEY` (sensibles) ; empreinte de la clé invité dans `app_secrets` (hors dépôt).
+
+## Sécurité et conformité (2026-11-29) — migrations 24 à 28
+Audit complet, corrections appliquées en production et vérifiées en ligne. Détail, données personnelles et liste des actions
+du propriétaire : **`docs/marketplace/SECURITE.md`**. En bref : clé serveur exigée pour l'IA et l'assistance, comptes de démonstration
+verrouillés (vitrine en lecture seule, identifiants figés), boutiques fictives fermées aux vrais clients, effacement complet des
+identifiants, purge quotidienne des données expirées (pg_cron), CSP, pages juridiques complètes, mot de passe de 8 caractères côté serveur,
+secret de contournement Vercel révoqué. Tous les émojis de l'interface sont remplacés par des icônes (`components/ui/Icon.tsx`).

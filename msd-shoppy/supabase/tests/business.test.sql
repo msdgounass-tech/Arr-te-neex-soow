@@ -741,3 +741,14 @@ reset session authorization;
 select pg_temp.ok((select encrypted_password = 'hash-demo' and email = 'vendeuse.test@demo.msdshoppy.sn' from auth.users where id = '00000000-0000-0000-0000-0000000000f1'),
   'compte de démonstration : mot de passe et e-mail non modifiables');
 
+-- ── Migration 27 : popularité calculée sur les favoris de vrais comptes uniquement.
+reset role;
+select set_config('request.jwt.claims', '', false);
+select set_config('test.pop', public.product_popularity((select id from public.products where title = 'Boubou démo brodé'))::text, false);
+insert into auth.users (id, email, is_anonymous) values ('00000000-0000-0000-0000-0000000000e2', null, true);
+insert into public.favorite_products (user_id, product_id) values ('00000000-0000-0000-0000-0000000000e2', (select id from public.products where title = 'Boubou démo brodé'));
+select pg_temp.ok(public.product_popularity((select id from public.products where title = 'Boubou démo brodé')) = current_setting('test.pop')::numeric,
+  'popularité : un favori de session invitée ne compte pas');
+insert into public.favorite_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000c', (select id from public.products where title = 'Boubou démo brodé')) on conflict do nothing;
+select pg_temp.ok(public.product_popularity((select id from public.products where title = 'Boubou démo brodé')) = current_setting('test.pop')::numeric + 2,
+  'popularité : un favori de vrai compte compte double');
