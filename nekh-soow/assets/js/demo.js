@@ -72,7 +72,7 @@ function seed() {
       });
     }
   }
-  settings.promos_enabled = true; settings.loyalty_enabled = true; settings.loyalty_rate = 100; settings.auto_hours = false;
+  settings.promos_enabled = true; settings.loyalty_enabled = true; settings.loyalty_rate = 100; settings.auto_hours = false; settings.queue_enabled = true; settings.queue_minutes = 3;
   settings.hours = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, ['10:00', '22:00']]));
   const rewards = [{ id: uid(), name: 'Petit pot de Soow Piir offert', cost: 50, active: true }, { id: uid(), name: 'Grand pot au choix offert', cost: 150, active: true }];
   const visits = []; for (let d = -29; d <= 0; d++) { const n = 8 + Math.floor(rnd() * 25); for (let k = 0; k < n; k++) visits.push({ day: addDays(today, d), visitor: uid(), user_id: rnd() < 0.2 ? uid() : null, hits: 1 + Math.floor(rnd() * 4) }); }
@@ -81,7 +81,7 @@ function seed() {
     { id: uid(), code: 'TABASKI', kind: 'amount', value: 500, min_order: 0, max_uses: 50, used_count: 12, starts_on: null, ends_on: null, active: false, description: 'Fête : -500 FCFA', created_at: new Date().toISOString() },
   ];
   products[0].formats[1].compare_price = 2500;
-  return { settings, products, zones, promos, rewards, visits, redemptions: [], closedDates: [], closedSlots: [], orders, seq };
+  return { settings, products, zones, promos, rewards, visits, redemptions: [], queue: [], closedDates: [], closedSlots: [], orders, seq };
 }
 
 function promoCalc(db, code, sub) {
@@ -112,6 +112,8 @@ export function createDemoApi() {
   bc?.addEventListener('message', (e) => { reload(); listeners.forEach((cb) => cb(e.data.type, e.data.order)); });
   const delay = (v) => new Promise((res) => setTimeout(() => res(clone(v)), 120));
   const needAdmin = () => { if (!store.get(AUTH)) fail('AUTH', 'Session expirée, reconnectez-vous'); };
+  const qToday = () => (db.queue || []).filter((q) => q.day === dakarNow().day);
+  const qServing = (t) => t.filter((q) => q.called_at).sort((a, b) => (a.called_at < b.called_at ? 1 : -1))[0]?.number ?? null;
   const load = () => db.orders.filter((o) => o.status !== 'annulee').reduce((acc, o) => {
     const k = `${o.pickup_day} ${o.pickup_slot}`; acc[k] = (acc[k] || 0) + 1; return acc;
   }, {});
@@ -184,6 +186,24 @@ export function createDemoApi() {
       return delay({ ok: true, phone: p, earned, spent, points: earned - spent, orders: done.length, rate, rewards: db.rewards.filter((r) => r.active).sort((a, b) => a.cost - b.cost), history: hist.map((r) => ({ reward: r.reward_name, cost: r.cost, at: r.created_at })) });
     },
     async trackVisit(v) { reload(); const day = dakarNow().day; const x = db.visits.find((y) => y.day === day && y.visitor === v); if (x) x.hits++; else db.visits.push({ day, visitor: v, user_id: store.get(CUST)?.id || null, hits: 1 }); save(); },
+    async queueBoard() { reload(); const t = qToday(); return delay({ enabled: db.settings.queue_enabled !== false, minutes: db.settings.queue_minutes || 3, waiting: t.filter((q) => q.status === 'attente').length, serving: qServing(t) }); },
+    async queueTicket(token) { reload(); const q = (db.queue || []).find((x) => x.token === token); if (!q) return null; const t = (db.queue || []).filter((x) => x.day === q.day);
+      return delay({ token: q.token, number: q.number, name: q.name, status: q.status, day: q.day, ahead: q.status === 'attente' ? t.filter((x) => x.status === 'attente' && x.number < q.number).length : 0, waiting: t.filter((x) => x.status === 'attente').length, serving: qServing(t), minutes: db.settings.queue_minutes || 3, created_at: q.created_at, called_at: q.called_at }); },
+    async queueTake(name, phone) {
+      reload(); db.queue ||= []; const admin = !!store.get(AUTH);
+      if (db.settings.queue_enabled === false && !admin) fail('GUICHET', 'Le guichet en ligne est fermé pour le moment');
+      if (!admin && !openState(db.settings).open) fail('FERME', 'La boutique est fermée en ce moment, revenez pendant nos horaires d’ouverture');
+      const n = String(name || '').trim().slice(0, 40); if (n.length < 2) fail('NOM', 'Indiquez votre prénom');
+      let ph = null; if (String(phone || '').trim()) { ph = normalizePhone(phone); if (!ph) fail('TEL', 'Numéro de téléphone invalide'); }
+      const t = qToday(); const ex = ph && t.find((q) => q.phone === ph && ['attente', 'appele'].includes(q.status)); if (ex) return this.queueTicket(ex.token);
+      const q = { id: uid(), token: uid(), day: dakarNow().day, number: t.reduce((m, x) => Math.max(m, x.number), 0) + 1, name: n, phone: ph, status: 'attente', created_at: new Date().toISOString(), called_at: null, done_at: null };
+      db.queue.push(q); save(); return this.queueTicket(q.token);
+    },
+    async queueCancel(token) { reload(); const q = (db.queue || []).find((x) => x.token === token && x.status === 'attente'); if (q) { q.status = 'annule'; q.done_at = new Date().toISOString(); save(); } return this.queueTicket(token); },
+    async queueList(day) { needAdmin(); reload(); return delay((db.queue || []).filter((q) => q.day === day).sort((a, b) => a.number - b.number).map(({ token, ...q }) => q)); },
+    async queueNext() { needAdmin(); reload(); const now = new Date().toISOString(); const t = qToday(); t.filter((q) => q.status === 'appele').forEach((q) => { q.status = 'servi'; q.done_at = now; });
+      const nx = t.filter((q) => q.status === 'attente').sort((a, b) => a.number - b.number)[0]; if (nx) { nx.status = 'appele'; nx.called_at = now; } save(); return delay(nx || null); },
+    async queueSet(id, patch) { needAdmin(); reload(); Object.assign((db.queue || []).find((q) => q.id === id), patch); save(); },
     async listVisits(from) { needAdmin(); reload(); return delay(db.visits.filter((v) => v.day >= from)); },
     async listRewards() { needAdmin(); reload(); return delay(db.rewards); },
     async saveReward(r) { needAdmin(); reload(); if (r.id) Object.assign(db.rewards.find((x) => x.id === r.id), r); else db.rewards.push({ ...r, id: uid() }); save(); },
@@ -308,6 +328,7 @@ export function createOfflineApi() {
       return { offline: true, number, total, name, phone, lines, zone, address: String(o.address || '').trim(), note: String(o.note || '').trim(), day: o.day, slot: o.slot, payment: o.payment, fulfillment: o.fulfillment };
     },
     async trackOrder() { return null; },
+    async queueBoard() { return { enabled: false }; }, async queueTake() { off(); }, async queueTicket() { return null; }, async queueCancel() { return null; },
     async checkPromo() { return { ok: false, message: 'Les codes promo seront bientôt disponibles' }; },
     async cancelOrder() { off(); },
     async customer() { return null; },

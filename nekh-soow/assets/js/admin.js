@@ -706,6 +706,52 @@ async function lookupLoyal(phone) {
 }
 
 // ---------------------------------------------------------------------------
+// Guichet : file d'attente en boutique
+// ---------------------------------------------------------------------------
+const QUEUE_SQL_URL = 'https://supabase.com/dashboard/project/ejutptsipygbnobkrowt/explorer/notebook/53d38627-dd7f-49d9-96ca-6788bc31a54c';
+const queueReady = () => S().queue_enabled !== undefined;
+async function loadQueue() {
+  try { A.queue = await A.api.queueList(today()); } catch (e) { A.queue = A.queue || []; if (!A.qErr) { A.qErr = true; toast(errMsg(e), 'error'); } }
+  if (routeName() === 'guichet' && $('#modal').hidden) { const ae = document.activeElement; if (!(ae && ae.matches?.('#page input'))) render(false); }
+}
+const mins = (a, b) => Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000));
+function pageQueue() {
+  if (!queueReady()) return `<div class="panel install-box"><div class="empty"><div class="big">${icon('users')}</div></div><h2 style="font-size:19px;margin-bottom:6px">Activez le guichet</h2>
+    <p class="muted" style="max-width:520px;margin:0 auto 14px">Une mise à jour de la base est nécessaire, une seule fois : ouvrez le script dans Supabase, cliquez sur Run puis « Exécuter toutes les cellules ».</p>
+    <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="${esc(QUEUE_SQL_URL)}" target="_blank" rel="noopener">${icon('ext')} Ouvrir le script</a><button class="btn btn-ghost" type="button" data-action="reload-app">J’ai terminé, recharger</button></p></div>`;
+  if (!A.queue) { A.queue = null; loadQueue(); return '<div class="spinner"></div>'; }
+  const s = S(); const q = A.queue;
+  const waiting = q.filter((x) => x.status === 'attente'); const called = q.filter((x) => x.status === 'appele').sort((a, b) => (a.called_at < b.called_at ? 1 : -1));
+  const served = q.filter((x) => x.status === 'servi'); const absent = q.filter((x) => x.status === 'absent');
+  const waited = q.filter((x) => x.called_at); const avg = waited.length ? Math.round(waited.reduce((a, x) => a + mins(x.created_at, x.called_at), 0) / waited.length) : 0;
+  const done = q.filter((x) => ['servi', 'absent', 'annule'].includes(x.status)).sort((a, b) => (a.done_at < b.done_at ? 1 : -1));
+  const lbl = { servi: ['Servi', 'st-recuperee'], absent: ['Absent', 'st-annulee'], annule: ['A quitté', 'st-annulee'] };
+  return `<div class="grid g4 mb stagger">
+      <div class="panel kpi"><div class="ic">${icon('users')}</div><div class="lbl">En attente</div><div class="val">${waiting.length}</div></div>
+      <div class="panel kpi"><div class="ic g">${icon('check')}</div><div class="lbl">Servis aujourd’hui</div><div class="val">${served.length}</div></div>
+      <div class="panel kpi"><div class="ic o">${icon('hour')}</div><div class="lbl">Attente moyenne</div><div class="val">${avg} min</div></div>
+      <div class="panel kpi"><div class="ic r">${icon('xc')}</div><div class="lbl">Absents</div><div class="val">${absent.length}</div></div></div>
+    <div class="grid g2 mb">
+      <div class="panel q-desk"><div class="panel-head"><h2>Au guichet</h2><span class="muted">${q.length} ticket(s) aujourd’hui</span></div>
+        ${called.length ? called.map((c) => `<div class="q-now"><div class="q-big">N° ${c.number}</div><div class="grow"><b>${esc(c.name)}</b><small class="muted">${c.phone ? esc(fmtPhone(c.phone)) + ' · ' : ''}appelé ${timeAgo(c.called_at)}</small></div>
+          <div class="q-btns"><button class="btn btn-xs btn-light" type="button" data-action="q-recall" data-id="${c.id}">Rappeler</button><button class="btn btn-xs btn-light" type="button" data-action="q-set" data-s="absent" data-id="${c.id}">Absent</button><button class="btn btn-xs btn-green" type="button" data-action="q-set" data-s="servi" data-id="${c.id}">Servi</button></div></div>`).join('')
+          : '<p class="muted" style="margin:6px 0 14px">Personne au guichet pour le moment.</p>'}
+        <button class="btn btn-block q-next" type="button" data-action="q-next" ${waiting.length ? '' : 'disabled'}>${icon('arrow')} ${called.length ? 'Servi, appeler le suivant' : 'Appeler le suivant'}${waiting.length ? ` (N° ${waiting[0].number})` : ''}</button></div>
+      <div class="panel"><div class="panel-head"><h2>Ajouter un client</h2></div>
+        <form id="q-add" class="toolbar" style="margin:0"><input class="input grow" name="name" placeholder="Prénom du client sans téléphone" maxlength="40" aria-label="Prénom"><button class="btn btn-sm" type="submit">${icon('plus')} Ticket</button></form>
+        <div class="q-set"><label class="switch"><input type="checkbox" data-action="q-on" ${s.queue_enabled ? 'checked' : ''}> Guichet en ligne ouvert aux clients</label>
+          <label class="field" style="margin:0"><span>Temps moyen par client (min)</span><input class="input" type="number" min="1" max="60" value="${s.queue_minutes || 3}" data-action="q-min" style="max-width:110px"></label></div>
+        <p class="muted" style="font-size:13px;margin-top:10px">Les clients prennent leur ticket sur la boutique, page « Guichet ». La file repart de zéro chaque jour.</p></div></div>
+    <div class="grid g2">
+      <div class="panel"><div class="panel-head"><h2>File d’attente (${waiting.length})</h2></div>
+        ${waiting.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>N°</th><th>Client</th><th class="n">Attend depuis</th><th></th></tr></thead><tbody>${waiting.map((w, i) => `<tr${i === 0 ? ' class="q-first"' : ''}><td><b>${w.number}</b></td><td>${esc(w.name)}${w.phone ? `<br><small class="muted">${esc(fmtPhone(w.phone))}</small>` : ''}</td><td class="n">${mins(w.created_at)} min</td>
+          <td class="n"><button class="btn btn-xs btn-light" type="button" data-action="q-call" data-id="${w.id}">Appeler</button> <button class="icon-btn" type="button" data-action="q-set" data-s="annule" data-id="${w.id}" aria-label="Retirer">${icon('x')}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Personne n’attend.</p>'}</div>
+      <div class="panel"><div class="panel-head"><h2>Terminés</h2></div>
+        ${done.length ? `<div class="table-wrap"><table class="t"><tbody>${done.slice(0, 30).map((x) => `<tr><td><b>${x.number}</b></td><td>${esc(x.name)}</td><td><span class="badge ${lbl[x.status][1]}">${lbl[x.status][0]}</span></td><td class="n muted">${x.done_at ? fmtTime(x.done_at) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucun pour le moment.</p>'}</div></div>`;
+}
+async function queueAct(fn, msg) { try { await fn(); if (msg) toast(msg, 'success'); } catch (e) { toast(errMsg(e), 'error'); } await loadQueue(); }
+
+// ---------------------------------------------------------------------------
 // Clients et menu « Plus »
 // ---------------------------------------------------------------------------
 function pageClients() {
@@ -735,7 +781,7 @@ function pageClients() {
     </tbody></table></div></div>`;
 }
 function moreMenu() {
-  const items = [['production', 'Production', 'chef'], ['promos', 'Promotions', 'percent'], ['fidelite', 'Fidélité', 'gift'], ['clients', 'Clients', 'users'], ['creneaux', 'Créneaux', 'clock'], ['reglages', 'Réglages et horaires', 'gear']];
+  const items = [['guichet', 'Guichet', 'users'], ['production', 'Production', 'chef'], ['promos', 'Promotions', 'percent'], ['fidelite', 'Fidélité', 'gift'], ['clients', 'Clients', 'users'], ['creneaux', 'Créneaux', 'clock'], ['reglages', 'Réglages et horaires', 'gear']];
   openModal({ title: 'Menu', body: `<div class="more-grid">${items.map(([k, l, i]) => `<a class="more-item" href="#/${k}">${icon(i)}<span>${l}</span></a>`).join('')}
       <a class="more-item shop" href="./">${icon('store')}<span>Retour à la boutique</span></a>
       <button class="more-item" type="button" data-action="logout">${icon('out')}<span>Déconnexion</span></button></div>` });
@@ -851,14 +897,14 @@ function updateAcceptLbl() { $('#accepting-lbl').textContent = $('#accepting').c
 // ---------------------------------------------------------------------------
 const PAGES = {
   tableau: ['Tableau de bord', pageDashboard], commandes: ['Commandes', pageOrders], historique: ['Historique des ventes', pageHistory], production: ['Production', pageProduction],
-  produits: ['Produits', pageProducts], promos: ['Promotions', pagePromos], fidelite: ['Fidélité', pageLoyalty], clients: ['Clients', pageClients], creneaux: ['Créneaux', pageSlots], reglages: ['Réglages', pageSettings],
+  produits: ['Produits', pageProducts], promos: ['Promotions', pagePromos], fidelite: ['Fidélité', pageLoyalty], guichet: ['Guichet', pageQueue], clients: ['Clients', pageClients], creneaux: ['Créneaux', pageSlots], reglages: ['Réglages', pageSettings],
 };
 const routeName = () => { const r = location.hash.replace(/^#\/?/, '').split('/')[0]; return PAGES[r] ? r : 'tableau'; };
 function render(scroll = true) {
   if (!A.cat) return;
   const r = routeName(); const [title, fn] = PAGES[r];
   $('#page-title').textContent = title;
-  const inMore = ['production', 'promos', 'fidelite', 'clients', 'creneaux', 'reglages'].includes(r);
+  const inMore = ['guichet', 'production', 'promos', 'fidelite', 'clients', 'creneaux', 'reglages'].includes(r);
   $$('[data-nav]').forEach((a) => { const on = a.dataset.nav === r || (inMore && a.dataset.nav === 'plus'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const ae = document.activeElement; const keep = ae?.dataset?.action === 'search' ? ae.selectionStart : null;
   $('#page').innerHTML = fn();
@@ -918,6 +964,10 @@ document.addEventListener('click', async (e) => {
     case 'edit-promo': promoForm(A.promos.find((x) => x.id === d.id)); break;
     case 'save-promo': savePromo(); break;
     case 'reload-app': location.reload(); break;
+    case 'q-next': t.classList.add('is-loading'); await queueAct(async () => { const n = await A.api.queueNext(); if (n) toast(`Appel du N° ${n.number} · ${n.name}`, 'success'); }); break;
+    case 'q-call': await queueAct(() => A.api.queueSet(d.id, { status: 'appele', called_at: new Date().toISOString() })); break;
+    case 'q-recall': await queueAct(() => A.api.queueSet(d.id, { called_at: new Date().toISOString() }), 'Client rappelé'); break;
+    case 'q-set': if (d.s === 'annule' && !(await ask('Retirer ce client de la file ?', { ok: 'Retirer' }))) break; await queueAct(() => A.api.queueSet(d.id, { status: d.s, done_at: new Date().toISOString() })); break;
     case 'copy-promo': {
       const txt = `Profitez du code ${d.code} sur ${S().shop_name} : ${shopUrl()}`;
       try { await navigator.clipboard.writeText(txt); toast('Message copié, collez-le sur WhatsApp', 'success'); } catch { window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener'); }
@@ -1004,6 +1054,8 @@ document.addEventListener('change', async (e) => {
       try { await A.api.savePromo({ ...p, active: t.checked }); p.active = t.checked; toast(`Code ${p.code} ${t.checked ? 'activé' : 'désactivé'}`, 'success', 1800); render(false); } catch (err) { toast(errMsg(err), 'error'); t.checked = !t.checked; }
       break;
     }
+    case 'q-on': await saveSettingsPatch({ queue_enabled: t.checked }, t.checked ? 'Guichet en ligne ouvert' : 'Guichet en ligne fermé'); break;
+    case 'q-min': await saveSettingsPatch({ queue_minutes: Math.max(1, Math.min(60, Math.round(Number(t.value) || 3))) }, 'Temps par client enregistré'); break;
     case 'loyal-on': await saveSettingsPatch({ loyalty_enabled: t.checked }, t.checked ? 'Fidélité activée' : 'Fidélité désactivée'); break;
     case 'loyal-rate': await saveSettingsPatch({ loyalty_rate: Math.max(10, Math.round(Number(t.value) || 100)) }, 'Taux de points enregistré'); break;
     case 'auto-hours': await saveSettingsPatch({ auto_hours: t.checked }, t.checked ? 'Horaires automatiques activés' : 'Horaires automatiques désactivés'); break;
@@ -1062,6 +1114,7 @@ document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
   if (f.id === 'login-form') return login(f);
   if (f.id === 'settings') return saveSettings(f);
+  if (f.id === 'q-add') { const n = String(new FormData(f).get('name') || '').trim(); if (n.length < 2) return toast('Indiquez le prénom', 'error'); f.reset(); f.querySelector('input').blur(); return queueAct(async () => { const r = await A.api.queueTake(n, null); toast(`Ticket N° ${r.number} pour ${n}`, 'success', 5000); }); }
   if (f.id === 'loyal-search') { const ph = normalizePhone(new FormData(f).get('phone')); if (!ph) return toast('Numéro invalide', 'error'); return lookupLoyal(ph); }
   if (f.id === 'hours-form') {
     const fd = new FormData(f); const hours = {};
@@ -1104,6 +1157,7 @@ async function start() {
   await loadAll(); updateBadges(); soundBtn(); subscribe(); render(true);
   // Filet de sécurité : resynchronisation complète toutes les 2 minutes et au retour sur l'onglet
   setInterval(resync, 120000);
+  setInterval(() => { if (routeName() === 'guichet' && queueReady() && document.visibilityState === 'visible') loadQueue(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resync(); });
   setInterval(() => { if (routeName() === 'commandes' && $('#modal').hidden) render(false); }, 60000); // rafraîchit les « il y a x min »
 }

@@ -138,6 +138,7 @@ function viewHome() {
       ${heroChip()}
       <a class="btn btn-gold" href="#/menu">COMMANDER MAINTENANT</a>
     </div>
+    ${s.queue_enabled && !S.api.offline ? `<a class="card q-promo reveal" href="#/guichet">${icon('users')}<div><b>Vous êtes à la boutique ?</b><small>Prenez votre ticket et suivez votre tour sans faire la queue</small></div>${icon('arrow')}</a>` : ''}
   </div></section>
 
   <section class="section"><div class="wrap">
@@ -675,10 +676,10 @@ function reveal() {
   $$('.reveal:not(.in)').forEach((el) => (observer ? observer.observe(el) : el.classList.add('in')));
 }
 function setNav(name) {
-  const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte' }[name];
+  const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte', guichet: 'guichet' }[name];
   $$('[data-nav]').forEach((a) => { const on = a.dataset.nav === key; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
-const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Suivre ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité' };
+const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Suivre ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet' };
 
 function render(scroll = false) {
   if (!S.cat) return; // catalogue pas encore chargé : boot() affichera la page
@@ -689,6 +690,7 @@ function render(scroll = false) {
   if (r.name === 'suivi' && r.arg) viewTrack(r.arg, r.query.get('new') === '1');
   else if (r.name === 'compte') viewAccount();
   else if (r.name === 'fidelite') viewLoyalty();
+  else if (r.name === 'guichet') viewQueue();
   else {
     const fn = { home: viewHome, menu: viewMenu, commande: viewCheckout, 'mes-commandes': viewMyOrders, contact: viewContact, confidentialite: viewPrivacy }[r.name] || viewHome;
     view.innerHTML = fn();
@@ -750,6 +752,12 @@ document.addEventListener('click', async (e) => {
     case 'reload': location.reload(); break;
     case 'apply-promo': applyPromo(); break;
     case 'skip-intro': endIntro(); break;
+    case 'queue-leave': {
+      const t = store.get(TICKET_KEY); if (!t || !confirm('Quitter la file d’attente ? Votre ticket sera annulé.')) break;
+      try { await S.api.queueCancel(t.token); toast('Vous avez quitté la file', 'info'); } catch (err) { toast(errMsg(err), 'error'); }
+      S.qKey = ''; render(); break;
+    }
+    case 'queue-new': store.del(TICKET_KEY); render(); break;
     case 'loyal-change': S.loyalPhone = null; store.del('ns-loyal-phone'); viewLoyalty(); break;
     case 'remove-promo': S.co.promo = null; $('#promo-box').innerHTML = promoBox(); renderTotals(); break;
     case 'auth-tab': S.authTab = d.t; viewAccount(); break;
@@ -761,6 +769,7 @@ document.addEventListener('submit', async (e) => {
   const f = e.target;
   if (f.id === 'co-form') { e.preventDefault(); submitOrder(f); }
   if (f.id === 'login-form' || f.id === 'signup-form') { e.preventDefault(); authSubmit(f); }
+  if (f.id === 'queue-form') { e.preventDefault(); takeTicket(f); }
   if (f.id === 'loyal-form') { e.preventDefault(); const ph = String(new FormData(f).get('phone') || ''); if (!normalizePhone(ph)) return toast('Numéro invalide : 9 chiffres', 'error'); S.loyalPhone = normalizePhone(ph); store.set('ns-loyal-phone', S.loyalPhone); viewLoyalty(); }
   if (f.id === 'profile-form') {
     e.preventDefault(); const fd = new FormData(f); const raw = String(fd.get('phone') || '').trim(); const phone = raw ? normalizePhone(raw) : '';
@@ -833,6 +842,97 @@ async function viewLoyalty() {
       ${S.user ? '' : `<p style="margin-top:10px"><button class="line-del" type="button" data-action="loyal-change">Changer de numéro</button></p>`}</div>
   </div></div>`;
   const el = $('.loyal-pts'); const to = l.points; const t0 = performance.now(); const tick = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+}
+
+// ---------------------------------------------------------------------------
+// Guichet : file d'attente virtuelle en boutique
+// ---------------------------------------------------------------------------
+const TICKET_KEY = 'ns-ticket';
+const qHead = `<div class="page-head"><h1 class="page-title">Guichet</h1><p>Vous êtes à la boutique ? Prenez votre ticket depuis votre téléphone, suivez votre tour et sachez combien de personnes sont devant vous.</p></div>`;
+const qWait = (n, min) => (n ? `environ ${n * min} min` : 'aucune attente');
+function qAlert() {
+  try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch { /* ignore */ }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.28, 0.56].forEach((t, i) => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = i === 2 ? 1046 : 784; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.25); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.26); });
+  } catch { /* ignore */ }
+}
+function qTicketHtml(q, saved) {
+  const st = q.status;
+  const total = Math.max(saved.ahead0 || 0, q.ahead, 1); const pct = st === 'attente' ? Math.round(((total - q.ahead) / total) * 100) : 100;
+  const msg = {
+    attente: q.ahead ? `<b>${q.ahead}</b> ${q.ahead > 1 ? 'personnes sont' : 'personne est'} devant vous` : '<b>Vous êtes le prochain</b>, préparez-vous',
+    appele: '<b>C’est votre tour !</b> Présentez-vous au guichet',
+    servi: 'Merci et bonne dégustation',
+    absent: 'Votre numéro est passé pendant votre absence',
+    annule: 'Vous avez quitté la file',
+  }[st];
+  return `<div class="q-ticket q-${st}">
+      <small>Votre ticket</small>
+      <div class="q-num"><span>N°</span>${q.number}</div>
+      <div class="q-name">${esc(q.name)}</div>
+      <div class="q-msg">${msg}</div>
+      ${st === 'attente' ? `<div class="q-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>` : ''}
+    </div>
+    <div class="q-board">
+      <div><small>Numéro appelé</small><b>${q.serving ? `N° ${q.serving}` : '–'}</b></div>
+      <div><small>En attente</small><b>${q.waiting}</b></div>
+      <div><small>Votre attente</small><b>${st === 'attente' ? qWait(q.ahead + 1, q.minutes) : '–'}</b></div>
+    </div>
+    ${['attente', 'appele'].includes(st) ? `<p class="hint q-hint">${icon('bell')} Cette page se met à jour toute seule. Gardez-la ouverte : votre téléphone sonnera et vibrera quand ce sera votre tour.</p>` : ''}
+    <p class="q-actions">${st === 'attente' ? '<button class="btn btn-light" type="button" data-action="queue-leave">Quitter la file</button>' : ''}
+      ${['servi', 'absent', 'annule'].includes(st) ? '<button class="btn" type="button" data-action="queue-new">Prendre un nouveau ticket</button>' : ''}</p>`;
+}
+async function viewQueue() {
+  const view = $('#view');
+  if (S.api.offline || typeof S.api.queueBoard !== 'function') { view.innerHTML = `<div class="view"><div class="wrap account">${qHead}<div class="empty"><div class="big">${icon('users')}</div><h3>Le guichet en ligne arrive bientôt</h3></div></div></div>`; return; }
+  const saved = store.get(TICKET_KEY);
+  if (saved?.token && saved.day === dakarNow().day) {
+    view.innerHTML = `<div class="view"><div class="wrap account">${qHead}<div id="q-live"><div class="spinner"></div></div></div></div>`;
+    const tick = async () => {
+      let q; try { q = await S.api.queueTicket(saved.token); } catch { return; }
+      if (route().name !== 'guichet') return;
+      if (!q) { store.del(TICKET_KEY); return viewQueue(); }
+      const was = S.qLast; S.qLast = q;
+      if (was && q.status === 'appele' && (was.status !== 'appele' || was.called_at !== q.called_at)) { qAlert(); toast(`N° ${q.number} : c’est votre tour !`, 'success', 6000); }
+      const key = JSON.stringify(q); if (key === S.qKey) return; S.qKey = key;
+      const box = $('#q-live'); if (box) box.innerHTML = qTicketHtml(q, saved);
+      document.title = q.status === 'appele' ? `C’est votre tour · N° ${q.number}` : `Guichet · N° ${q.number}`;
+    };
+    S.qKey = ''; S.qLast = null; await tick();
+    S.timers.push(setInterval(tick, 4000));
+    return;
+  }
+  if (saved) store.del(TICKET_KEY);
+  view.innerHTML = `<div class="view"><div class="wrap account">${qHead}<div class="spinner"></div></div></div>`;
+  let b; try { b = await S.api.queueBoard(); } catch { b = null; }
+  if (route().name !== 'guichet') return;
+  const st = openState(settings());
+  const closed = !b || b.enabled === false || !st.open;
+  const why = !b ? 'Le guichet en ligne arrive bientôt' : b.enabled === false ? 'Le guichet en ligne est fermé pour le moment' : `La boutique est fermée${st.next ? ` · réouverture ${esc(st.next)}` : ''}`;
+  const u = S.user || {}; const me = { ...store.get('ns-q-me', {}), ...store.get(ME_KEY, {}) };
+  view.innerHTML = `<div class="view"><div class="wrap account">${qHead}
+    ${b ? `<div class="q-board"><div><small>Numéro appelé</small><b>${b.serving ? `N° ${b.serving}` : '–'}</b></div><div><small>En attente</small><b>${b.waiting}</b></div><div><small>Attente estimée</small><b>${qWait(b.waiting, b.minutes)}</b></div></div>` : ''}
+    ${closed ? `<div class="empty"><div class="big">${icon('clock')}</div><h3>${why}</h3><p>Vous pouvez toujours <a href="#/menu">commander en ligne</a>.</p></div>`
+    : `<form id="queue-form" class="card" novalidate>
+      <h2 class="q-title">${icon('users')} Prendre mon ticket</h2>
+      <label class="field"><span>Votre prénom</span><input class="input" name="name" autocomplete="given-name" maxlength="40" required value="${esc(u.name || me.name || '')}"></label>
+      <label class="field"><span>Téléphone <small>(facultatif)</small></span><div class="input-group"><span>+221</span><input name="phone" type="tel" inputmode="tel" placeholder="77 123 45 67" value="${esc(fmtPhone(u.phone || me.phone || ''))}"></div><small class="hint">Pour retrouver votre ticket si vous changez de téléphone.</small></label>
+      <button class="btn btn-block" type="submit">Prendre mon ticket</button></form>`}
+  </div></div>`;
+}
+async function takeTicket(f) {
+  const fd = new FormData(f); const name = String(fd.get('name') || '').trim(); const phone = String(fd.get('phone') || '').trim();
+  if (name.length < 2) return toast('Indiquez votre prénom', 'error');
+  if (phone && !normalizePhone(phone)) return toast('Numéro invalide : 9 chiffres', 'error');
+  const btn = f.querySelector('[type=submit]'); btn.classList.add('is-loading'); btn.disabled = true;
+  try {
+    const q = await S.api.queueTake(name, phone);
+    store.set(TICKET_KEY, { token: q.token, day: q.day, ahead0: q.ahead }); store.set('ns-q-me', { name, phone });
+    try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch { /* débloque le son sur mobile */ }
+    toast(`Ticket N° ${q.number} pris`, 'success'); viewQueue();
+  } catch (e) { toast(errMsg(e), 'error'); btn.classList.remove('is-loading'); btn.disabled = false; }
 }
 
 async function boot() {

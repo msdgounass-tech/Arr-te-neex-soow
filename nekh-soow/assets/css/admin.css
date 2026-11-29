@@ -398,3 +398,13 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .more-item svg { width: 26px; height: 26px; color: var(--navy); }
 .more-item.shop { background: var(--gold-s); } .more-item.shop svg { color: #8a5a00; }
 @keyframes popIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+
+/* Guichet */
+.q-now { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 14px; background: #eaf7ef; margin-bottom: 10px; animation: fadeUp .4s ease both; }
+.q-now small { display: block; font-size: 12.5px; }
+.q-big { font-size: 30px; font-weight: 900; color: #13723c; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.q-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.q-next { margin-top: 6px; font-size: 16px; padding: 14px; }
+.q-set { display: grid; gap: 12px; margin-top: 14px; }
+.t tr.q-first td { background: #fff8e6; }
+@media (max-width: 560px) { .q-now { flex-wrap: wrap; } .q-btns { width: 100%; justify-content: stretch; } .q-btns .btn { flex: 1; } }
