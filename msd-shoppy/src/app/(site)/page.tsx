@@ -68,7 +68,9 @@ export default async function HomePage() {
           {niches.map((n) => (
             <li key={n.label}>
               <Link href={n.href!} className="press group flex flex-col items-center gap-1.5 text-center">
-                <span className="grid aspect-square w-full max-w-[4.5rem] place-items-center rounded-2xl bg-[#f4f6f8] text-[2rem] transition-colors group-hover:bg-orange-soft" aria-hidden="true">{n.emoji}</span>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={n.image} alt="" width={120} height={120} loading="lazy" decoding="async"
+                  className="aspect-square w-full max-w-[4.5rem] rounded-2xl bg-[#f4f6f8] object-cover transition-opacity group-hover:opacity-90" />
                 <span className="line-clamp-2 text-[11.5px] font-medium leading-tight text-ink">{n.label}</span>
               </Link>
             </li>))}
