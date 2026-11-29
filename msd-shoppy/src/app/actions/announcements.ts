@@ -32,3 +32,28 @@ export async function deleteAnnouncementAction(id: string): Promise<ActionResult
   if (error) return { ok: false, error: friendlyError(error) };
   done(); return { ok: true, message: "Annonce supprimée." };
 }
+
+export async function updateAnnouncementAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const id = String(form.get("id") ?? "");
+  const p = schema.safeParse(Object.fromEntries([...form].filter(([k]) => k !== "id")));
+  if (!z.uuid().safeParse(id).success || !p.success) return { ok: false, error: p.success ? "Annonce introuvable." : p.error.issues[0]?.message ?? "Annonce invalide." };
+  const sb = await supabaseServer();
+  const { error } = await sb.from("home_announcements").update(p.data).eq("id", id);
+  if (error) return { ok: false, error: friendlyError(error) };
+  done(); return { ok: true, message: "Annonce modifiée." };
+}
+
+/** Change l'ordre de défilement : échange la position avec l'annonce voisine. */
+export async function moveAnnouncementAction(id: string, dir: -1 | 1): Promise<ActionResult> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("home_announcements").select("id, position").order("position").order("created_at");
+  const list = (data ?? []).map((a, k) => ({ ...a, position: k + 1 }));
+  const k = list.findIndex((a) => a.id === id); const j = k + dir;
+  if (k < 0 || j < 0 || j >= list.length) return { ok: true };
+  [list[k], list[j]] = [list[j], list[k]];
+  for (const [n, a] of list.entries()) {
+    const { error } = await sb.from("home_announcements").update({ position: n + 1 }).eq("id", a.id);
+    if (error) return { ok: false, error: friendlyError(error) };
+  }
+  done(); return { ok: true, message: "Ordre modifié." };
+}
