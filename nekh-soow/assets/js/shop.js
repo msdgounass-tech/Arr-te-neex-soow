@@ -457,7 +457,11 @@ async function viewTrack(token, isNew) {
 function viewMyOrders() {
   const my = store.get(MY_KEY, []); const s = settings();
   return `<div class="view"><div class="wrap">
-    <div class="page-head"><h1 class="page-title">Suivre ma commande</h1><p>Les commandes passées depuis cet appareil.${S.user ? '' : ' <a href="#/compte">Connectez-vous</a> pour les retrouver sur tous vos appareils.'}</p></div>
+    <div class="page-head"><h1 class="page-title">Ma commande</h1></div>
+    <h2 class="sec-title">${icon('bag')} Mon panier</h2>
+    <div id="page-cart">${pageCartHtml()}</div>
+    <h2 class="sec-title">${icon('receipt')} Suivre mes commandes</h2>
+    <p class="hint" style="margin:-4px 0 12px">Les commandes passées depuis cet appareil.${S.user ? '' : ' <a href="#/compte">Connectez-vous</a> pour les retrouver sur tous vos appareils.'}</p>
     ${my.length ? `<div class="my-orders">${my.map((o) => orderRow(o)).join('')}</div>`
       : `<div class="empty"><div class="big">${icon('receipt')}</div><h3>Aucune commande sur cet appareil</h3><p>Vos commandes apparaîtront ici automatiquement.</p></div>`}
     <div class="card" style="margin-top:20px"><b>Vous avez commandé depuis un autre téléphone ?</b><p class="hint" style="margin:4px 0 12px">Ouvrez le lien de suivi reçu après la commande${S.user ? ', ou consultez <a href="#/compte">Mon compte</a>' : ''}, ou écrivez-nous avec votre numéro de commande.</p>
@@ -630,9 +634,9 @@ function renderCartBadge(bump) {
   const n = cartCount();
   $$('.cart-count').forEach((b) => { b.hidden = !n; b.textContent = n; if (bump && n) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } });
 }
-function renderCart() {
+function cartBodyHtml() {
   const lines = cartLines();
-  $('#cart-body').innerHTML = lines.length ? lines.map((l) => {
+  return lines.length ? lines.map((l) => {
     const max = l.f.stock == null ? 99 : l.f.stock;
     return `<div class="cart-line">
       ${l.p.image_url ? `<img class="thumb" src="${esc(l.p.image_url)}" alt="" loading="lazy">` : `<div class="thumb">${icon('bowl')}</div>`}
@@ -641,11 +645,18 @@ function renderCart() {
         <div class="stepper"><button type="button" data-action="cart-qty" data-fid="${l.fid}" data-d="-1" aria-label="Retirer un ${esc(l.p.name)}">${icon(l.qty <= 1 ? 'trash' : 'minus')}</button><output>${l.qty}</output><button type="button" data-action="cart-qty" data-fid="${l.fid}" data-d="1" aria-label="Ajouter un ${esc(l.p.name)}" ${l.qty >= max ? 'disabled' : ''}>${icon('plus')}</button></div></div>
     </div>`;
   }).join('') : `<div class="empty"><div class="big">${icon('bag')}</div><h3>Votre panier est vide</h3><p>Découvrez nos spécialités maison.</p></div>`;
-  $('#cart-foot').innerHTML = lines.length
+}
+function cartFootHtml() {
+  return cartLines().length
     ? `<div class="totals"><div class="row grand"><span>Total</span><span>${money(cartTotal())}</span></div><div class="row"><small>Paiement au retrait · aucun frais</small></div></div>
        <a class="btn btn-block btn-lg btn-gold" href="#/commande" data-action="close-cart">Choisir mon heure de retrait ${icon('arrow')}</a>`
     : '<a class="btn btn-block" href="#/menu" data-action="close-cart">Voir la carte</a>';
 }
+function renderCart() {
+  $('#cart-body').innerHTML = cartBodyHtml(); $('#cart-foot').innerHTML = cartFootHtml();
+  const box = $('#page-cart'); if (box) box.innerHTML = pageCartHtml();
+}
+const pageCartHtml = () => `<div class="card page-cart">${cartBodyHtml()}${cartLines().length ? `<div class="page-cart-foot">${cartFootHtml()}</div>` : ''}</div>`;
 let lastFocus = null;
 function openCart() {
   renderCart(); lastFocus = document.activeElement;
@@ -679,7 +690,7 @@ function setNav(name) {
   const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte', guichet: 'guichet' }[name];
   $$('[data-nav]').forEach((a) => { const on = a.dataset.nav === key; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
-const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Suivre ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet' };
+const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet' };
 
 function render(scroll = false) {
   if (!S.cat) return; // catalogue pas encore chargé : boot() affichera la page
