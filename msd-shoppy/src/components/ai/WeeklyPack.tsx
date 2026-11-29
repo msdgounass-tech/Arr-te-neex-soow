@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/ui/Icon";
 import { useState } from "react";
 import { useAi } from "@/components/ai/useAi";
 import { AiError, CopyBlock, Thinking, UsageLine } from "@/components/ai/AiBits";
@@ -18,7 +19,7 @@ export function WeeklyPack() {
       {ai.loading && <Thinking />}<AiError message={ai.error} /><UsageLine usage={ai.usage} cached={ai.cached} id={ai.id} />
       {ai.result && <ul className="space-y-3">{ai.result.posts.map((p, i) => (
         <li key={i} className="space-y-1"><CopyBlock label={`${p.day}${p.product ? ` · ${p.product}` : ""}`} text={p.text} />
-          <p className="text-xs text-slate">💡 {p.tip}</p></li>))}</ul>}
+          <p className="flex items-start gap-1.5 text-xs text-slate"><Icon name="bulb" size={14} className="mt-0.5 shrink-0 text-orange-text" />{p.tip}</p></li>))}</ul>}
     </section>
   );
 }

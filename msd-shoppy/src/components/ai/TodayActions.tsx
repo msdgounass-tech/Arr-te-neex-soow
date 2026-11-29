@@ -42,7 +42,7 @@ export async function TodayActions({ shop, pending }: { shop: Shop; pending: num
           <span className="flex items-center gap-2"><span className={`grid h-7 w-7 place-items-center rounded-full text-sm font-bold text-white ${a.tone === "danger" ? "bg-danger" : a.tone === "success" ? "bg-success" : "bg-orange-strong"}`}>{i + 1}</span>
             <b className="min-w-0 flex-1 text-sm">{a.title}</b></span>
           <span className="flex-1 text-sm text-slate">{a.text}</span>
-          <span className="text-sm font-semibold text-orange-text">{a.cta} →</span></Link></li>))}</ol>
+          <span className="inline-flex items-center gap-0.5 text-sm font-semibold text-orange-text">{a.cta} <Icon name="chevron-right" size={15} /></span></Link></li>))}</ol>
     </section>
   );
 }

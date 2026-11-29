@@ -15,7 +15,7 @@ export default async function ReferralPage() {
     sb.from("shops").select("id", { count: "exact", head: true }).eq("referred_by", shop.owner_id),
     sb.from("shops").select("id", { count: "exact", head: true }).eq("referred_by", shop.owner_id).not("referral_rewarded_at", "is", null)]);
   const link = `${SITE.url}/vendre?parrain=${code}`;
-  const msg = `Je vends sur Shoppy by MSD 🇸🇳 : boutique en ligne, Shoppy AI qui écrit tes fiches, 7 jours d'essai gratuit. Inscris-toi avec mon lien : ${link}`;
+  const msg = `Je vends sur Shoppy by MSD, au Sénégal : boutique en ligne, Shoppy AI qui écrit tes fiches, 7 jours d'essai gratuit. Inscris-toi avec mon lien : ${link}`;
   const canSet = !shop.referred_by && Date.now() - new Date(shop.created_at).getTime() < 7 * 86400000;
   return (
     <div className="space-y-6">

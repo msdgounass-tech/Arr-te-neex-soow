@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServerGuest } from "@/lib/supabase/server";
 import { AiError, aiConfigured, getProvider } from "@/lib/ai/provider";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const p = body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Photo invalide." }, { status: 400 });
   if (!aiConfigured()) return NextResponse.json({ error: "La recherche par photo n'est pas disponible pour le moment." }, { status: 503 });
-  const sb = await supabaseServer();
+  const sb = await supabaseServerGuest(); // réservation et clôture réservées au serveur (clé serveur)
   // Une photo identique déjà analysée (7 jours) est resservie sans nouvel appel payant.
   const hash = createHash("sha256").update(p.data.data).digest("hex");
   const { data: hit } = await sb.rpc("photo_search_cached", { p_hash: hash });

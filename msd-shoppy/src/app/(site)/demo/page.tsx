@@ -18,7 +18,7 @@ const ACCOUNTS: DemoAccount[] = [
   { email: "aminata.client@demo.msdshoppy.sn", name: "Aminata Ba", role: "Cliente · Dakar", icon: "user", next: "/compte/commandes",
     detail: "Plusieurs commandes à différentes étapes, des favoris et des avis déjà publiés." },
   { email: "cheikh.client@demo.msdshoppy.sn", name: "Cheikh Sarr", role: "Client · Thiès", icon: "user", next: "/compte/commandes",
-    detail: "Une commande expédiée à confirmer à la réception, puis un avis à laisser." },
+    detail: "Une commande expédiée à confirmer à la réception, puis une note à laisser." },
 ];
 
 export default function DemoPage() {
@@ -28,7 +28,11 @@ export default function DemoPage() {
       <PageTitle title="Mode démo" subtitle="Découvrez Shoppy by MSD côté client et côté vendeur avec des comptes de démonstration déjà prêts. Toutes les données de ces comptes sont fictives." />
       <DemoLogin accounts={ACCOUNTS} password="DemoMSD2026" />
       <p className="mt-6 rounded-2xl bg-mist p-4 text-sm text-slate">
-        Mot de passe commun des comptes de démo : <b className="text-ink">DemoMSD2026</b>. Les boutiques de démonstration sont marquées « Démo » et seront supprimées avant l'ouverture au public.
+        Mot de passe commun des comptes de démo : <b className="text-ink">DemoMSD2026</b>. Les boutiques de démonstration sont marquées « Démo » : leurs produits, commandes et avis sont fictifs.
+      </p>
+      <p className="mt-3 rounded-2xl border border-line p-4 text-sm text-slate">
+        <b className="text-ink">Comptes partagés entre tous les visiteurs.</b> N'y saisissez jamais vos vraies coordonnées : les commandes de démonstration reçoivent automatiquement des coordonnées fictives.
+        Pour protéger la vitrine publique, la modification des produits, des photos, de la boutique, du nom et du mot de passe est désactivée sur ces comptes, et les avis s'y limitent à une note.
       </p>
     </div>
   );

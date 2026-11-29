@@ -14,7 +14,7 @@ const QUESTION = "Analyse les chiffres de ma boutique sur les 30 derniers jours 
 function Trend({ cur, prev }: { cur: number; prev: number }) {
   const d = delta(cur, prev);
   if (d == null) return <span className="text-xs text-slate">nouvelle période</span>;
-  return <span className={`text-xs font-semibold ${d >= 0 ? "text-success" : "text-danger"}`}>{d >= 0 ? "▲ +" : "▼ "}{d} %</span>;
+  return <span className={`inline-flex items-center gap-1 text-xs font-semibold ${d >= 0 ? "text-success" : "text-danger"}`}><Icon name={d >= 0 ? "trend-up" : "trend-down"} size={14} />{d >= 0 ? "+" : ""}{d} %</span>;
 }
 
 /** Bloc « Shoppy AI analyse vos chiffres » : constats calculés sur les vraies données + analyse rédigée à la demande. */

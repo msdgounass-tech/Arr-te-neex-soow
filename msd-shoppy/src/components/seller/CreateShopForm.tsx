@@ -44,6 +44,12 @@ export function CreateShopForm({ domains, categories, regions }: { domains: Doma
         ))}
       </ol>
       <ShopFields domains={domains} categories={categories} regions={regions} errors={errors} step={STEPS[step][0]} />
+      {step === STEPS.length - 1 && (
+        <label className="mt-5 flex items-start gap-2 text-sm">
+          <input type="checkbox" name="seller_terms" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-orange-strong)]" />
+          <span>J&apos;accepte les <a href="/aide/conditions" target="_blank" className="link">conditions d&apos;utilisation et de vente</a> (dont les obligations des vendeurs et la liste des produits interdits) et je certifie avoir au moins 18 ans.</span>
+        </label>
+      )}
       {state && !state.ok && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{state.error}</p>}
       <div className="mt-6 flex gap-2">
         {step > 0 && <button type="button" className="btn btn-secondary press" onClick={() => setStep(step - 1)}>Retour</button>}

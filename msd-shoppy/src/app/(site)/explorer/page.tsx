@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { clientIp, fingerprint } from "@/lib/rate-limit";
@@ -99,7 +100,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       <h1 className="sr-only">Explorer</h1>
       <div className="md:hidden"><Suspense><HeaderSearch /></Suspense></div>
       {raw && <p className="mt-4 text-lg font-semibold md:mt-0">Résultats pour « {query.q ?? raw} »</p>}
-      {sp.photo && <p className="mt-1 text-sm text-slate">📷 Recherche par photo : {sp.photo.slice(0, 120)}. Modifiez la recherche si besoin.</p>}
+      {sp.photo && <p className="mt-1 flex items-center gap-1.5 text-sm text-slate"><Icon name="image" size={16} /> Recherche par photo : {sp.photo.slice(0, 120)}. Modifiez la recherche si besoin.</p>}
       {u && u.chips.length > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><span className="text-slate">Shoppy a compris :</span>
           {u.chips.map((c) => <span key={c} className="rounded-full bg-orange-soft px-2.5 py-0.5 font-medium text-orange-text">{c}</span>)}

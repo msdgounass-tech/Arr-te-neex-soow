@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ARTICLES, FAQ } from "@/lib/help";
+import { ARTICLES, FAQ, LEGAL_SLUGS } from "@/lib/help";
 import { Icon } from "@/components/ui/Icon";
 
 export const metadata: Metadata = { title: "Centre d'aide", description: "Questions fréquentes, guides pour acheter et vendre, signalement d'un problème." };
 
 export default function HelpPage() {
-  const guides = ARTICLES.filter((a) => !["conditions", "confidentialite"].includes(a.slug));
+  const guides = ARTICLES.filter((a) => !LEGAL_SLUGS.includes(a.slug));
   return (
     <div className="container-page max-w-3xl py-6 md:py-10">
       <h1 className="text-2xl font-bold md:text-3xl">Centre d'aide</h1>
@@ -29,7 +29,7 @@ export default function HelpPage() {
           ))}
         </div>
       </section>
-      <p className="mt-8 text-sm text-slate"><Link href="/aide/conditions" className="link">Conditions d'utilisation</Link> · <Link href="/aide/confidentialite" className="link">Confidentialité</Link></p>
+      <p className="mt-8 text-sm text-slate"><Link href="/aide/conditions" className="link">Conditions générales</Link> · <Link href="/aide/confidentialite" className="link">Confidentialité</Link> · <Link href="/aide/mentions-legales" className="link">Mentions légales</Link></p>
     </div>
   );
 }

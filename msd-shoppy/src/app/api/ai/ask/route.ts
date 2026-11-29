@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseServerGuest } from "@/lib/supabase/server";
 import { AiError, aiConfigured, getProvider } from "@/lib/ai/provider";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { formatPrice } from "@/lib/format";
@@ -29,7 +29,8 @@ export async function POST(req: Request) {
   if (!prod) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
   const shop = (Array.isArray(prod.shop) ? prod.shop[0] : prod.shop) as { name: string; city: string; region: string; id: string };
   const { data: zones } = await sb.from("shop_delivery_zones").select("name, method, regions, fee, min_days, max_days").eq("shop_id", shop.id).eq("active", true);
-  const { data: rid, error: rErr } = await sb.rpc("buyer_ai_reserve", { p_product: p.data.productId });
+  const srv = await supabaseServerGuest();
+  const { data: rid, error: rErr } = await srv.rpc("buyer_ai_reserve", { p_product: p.data.productId });
   if (rErr) return NextResponse.json({ error: "L'assistant a atteint sa limite du jour. Écrivez au vendeur." }, { status: 429 });
   const facts = [`Produit : ${prod.title}`, `Prix : ${formatPrice(prod.price)}`,
     `Disponibilité : ${prod.availability === "in_stock" ? "en stock" : prod.availability === "on_order" ? "sur commande" : "en rupture"}${prod.stock != null ? ` (${prod.stock} en stock)` : ""}`,
@@ -38,10 +39,10 @@ export async function POST(req: Request) {
     `Description : ${String(prod.description).slice(0, 2500) || "(vide)"}`].join("\n");
   try {
     const out = await getProvider().generate({ system: SYSTEM, prompt: `${facts}\n\nQuestion du client : ${p.data.question}`, schema, effort: "low", maxTokens: 1500, model: "claude-haiku-5-5" });
-    await sb.rpc("buyer_ai_finalize", { p_id: rid, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens, p_cost_usd: out.costUsd });
+    await srv.rpc("buyer_ai_finalize", { p_id: rid, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens, p_cost_usd: out.costUsd });
     return NextResponse.json(out.data);
   } catch (e) {
-    await sb.rpc("buyer_ai_finalize", { p_id: rid, p_ok: false, p_model: null, p_input_tokens: 0, p_output_tokens: 0, p_cost_usd: 0 });
+    await srv.rpc("buyer_ai_finalize", { p_id: rid, p_ok: false, p_model: null, p_input_tokens: 0, p_output_tokens: 0, p_cost_usd: 0 });
     return NextResponse.json({ error: e instanceof AiError && e.code === "IA_REFUS" ? "Je ne peux pas répondre à cette question. Écrivez au vendeur." : "L'assistant est momentanément indisponible. Écrivez au vendeur." }, { status: 503 });
   }
 }

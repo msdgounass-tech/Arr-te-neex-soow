@@ -32,7 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (
         <p className="bg-ink px-4 py-2 text-center text-xs text-white">
-          Mode démo : les boutiques marquées « Démo » contiennent des données fictives. <Link href="/demo" className="font-semibold underline">Essayer avec un compte de démonstration</Link>
+          Mode démo : les boutiques marquées « Démo » sont fictives (commande désactivée). <Link href="/demo" className="font-semibold underline">Essayer avec un compte de démonstration</Link>
         </p>
       )}
       <main id="contenu" className="pb-24 md:pb-0">{children}</main>

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseServerGuest } from "@/lib/supabase/server";
 import { AiError, aiConfigured, getProvider } from "@/lib/ai/provider";
 import { INPUTS, TASKS, type TaskName } from "@/lib/ai/tasks";
 import { friendlyError } from "@/lib/errors";
@@ -58,14 +58,15 @@ export async function POST(req: Request) {
   if (rErr) return NextResponse.json({ error: friendlyError(rErr), code: rErr.message }, { status: 403 });
   const r = reservation as { id: number; used: number; quota: number };
 
+  const srv = await supabaseServerGuest(); // clôture réservée au serveur (clé serveur exigée par la base)
   try {
     const out = await getProvider().generate({ system, model: cfg.model, prompt, images, schema: def.schema, effort: def.effort, maxTokens: def.maxTokens });
-    await sb.rpc("ai_finalize", { p_id: r.id, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens,
+    await srv.rpc("ai_finalize", { p_id: r.id, p_ok: true, p_model: out.model, p_input_tokens: out.inputTokens, p_output_tokens: out.outputTokens,
       p_cost_usd: out.costUsd, p_output: out.data, p_error: null });
     return NextResponse.json({ result: out.data, id: r.id, usage: { used: r.used, quota: r.quota, unit: UNIT[def.feature] ?? "générations" } });
   } catch (e) {
     const code = e instanceof AiError ? e.code : "IA_INDISPONIBLE";
-    await sb.rpc("ai_finalize", { p_id: r.id, p_ok: false, p_model: null, p_input_tokens: 0, p_output_tokens: 0, p_cost_usd: 0, p_output: null,
+    await srv.rpc("ai_finalize", { p_id: r.id, p_ok: false, p_model: null, p_input_tokens: 0, p_output_tokens: 0, p_cost_usd: 0, p_output: null,
       p_error: String((e as Error).message ?? code) });
     const [status, message] = AI_ERRORS[code] ?? AI_ERRORS.IA_INDISPONIBLE;
     return NextResponse.json({ error: message, code }, { status });

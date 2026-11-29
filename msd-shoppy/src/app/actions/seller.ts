@@ -57,6 +57,7 @@ async function storeImage(sb: Awaited<ReturnType<typeof supabaseServer>>, shopId
 export async function createShopAction(_: ActionResult<{ slug: string }> | null, form: FormData): Promise<ActionResult<{ slug: string }>> {
   const parsed = shopSchema.safeParse(readShopForm(form));
   if (!parsed.success) return { ok: false, error: "Vérifiez les informations de la boutique.", fields: fieldErrors(parsed.error) };
+  if (!form.get("seller_terms")) return { ok: false, error: "Acceptez les conditions vendeurs pour créer votre boutique." };
   const { sb, user } = await ctx();
   if (!user) return { ok: false, error: "Connectez-vous pour créer votre boutique." };
   const d = parsed.data;

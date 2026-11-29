@@ -108,11 +108,11 @@ export default async function AdminAiPage() {
             <li key={i} className="flex flex-wrap justify-between gap-2 py-2"><span className={r.status === "error" ? "text-danger" : ""}>{r.query ?? (r.status === "error" ? `Échec${r.error ? ` : ${r.error.slice(0, 90)}` : ""}` : "—")}</span>
               <span className="text-xs text-slate">{formatDate(r.created_at, true)} · {usd(r.cost_usd)}</span></li>))}</ul></section>
       )}
-      <section className="card p-5"><h2 className="font-semibold">Satisfaction des vendeurs (👍/👎)</h2>
+      <section className="card p-5"><h2 className="font-semibold">Satisfaction des vendeurs (utile / pas utile)</h2>
         {sat.size ? <ul className="mt-3 space-y-1 text-sm">{[...sat.entries()].map(([t, c]) => (
           <li key={t} className="flex justify-between"><span>{TASK_LABEL[t] ?? t}</span><span className={c.down > c.up ? "text-danger" : "text-success"}>{Math.round((c.up / (c.up + c.down)) * 100)} % utiles · {c.up + c.down} avis</span></li>))}</ul>
           : <p className="mt-2 text-sm text-slate">Pas encore d'avis. Ils apparaîtront quand les vendeurs noteront les textes générés.</p>}
-        <p className="mt-2 text-xs text-slate">Une tâche souvent notée 👎 : ajustez ses consignes complémentaires ci-dessous.</p>
+        <p className="mt-2 text-xs text-slate">Une tâche souvent jugée « pas utile » : ajustez ses consignes complémentaires ci-dessous.</p>
       </section>
       <section className="card p-5"><h2 className="font-semibold">Modèle et consignes par tâche</h2>
         <p className="mt-1 text-sm text-slate">Sans choix, le modèle par défaut s&apos;applique ({defaultModel()}). Réservez Sonnet ou Opus aux tâches où Haiku ne suffit pas : coût estimé d&apos;une fiche produit, Haiku ≈ 0,4 F, Sonnet ≈ 8 F, Opus ≈ 17 F.

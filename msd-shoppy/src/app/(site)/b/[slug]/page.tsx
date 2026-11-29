@@ -40,7 +40,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
   }
   const domain = domains.find((d) => d.id === shop.domain_id);
   const jsonLd = { "@context": "https://schema.org", "@type": "Store", name: shop.name, description: shop.description || undefined,
-    url: `${SITE.url}/b/${shop.slug}`, image: shop.logo_url || undefined, telephone: shop.public_phone || undefined,
+    url: `${SITE.url}/b/${shop.slug}`, image: shop.logo_url || undefined, telephone: (!shop.is_demo && shop.public_phone) || undefined,
     address: { "@type": "PostalAddress", addressLocality: shop.city, addressRegion: shop.region, addressCountry: shop.country_code } };
 
   return (
@@ -66,8 +66,8 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             {specialties.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{specialties.map((c) => <li key={c.id}><a href={`/explorer?categorie=${c.id}`} className="chip press">{c.name}</a></li>)}</ul>}
             {shop.description && <p className="mt-4 max-w-2xl whitespace-pre-line text-[0.95rem] leading-relaxed">{shop.description}</p>}
             <div className="mt-4 max-w-md space-y-2">
-              <ContactButtons shopId={shop.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={`Bonjour ${shop.name}, je vous contacte depuis Shoppy by MSD (${SITE.url}/b/${shop.slug}).`} />
-              <div className="flex gap-2"><FollowShopButton shopId={shop.id} userId={user?.id ?? null} initial={following} /><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} /><Link href={`/messages/ecrire?b=${shop.id}`} className="btn btn-secondary press" aria-label="Écrire à la boutique"><Icon name="message" size={18} /></Link></div>
+              <ContactButtons shopId={shop.id} phone={shop.is_demo ? null : shop.public_phone} whatsapp={shop.is_demo ? null : shop.public_whatsapp} message={`Bonjour ${shop.name}, je vous contacte depuis Shoppy by MSD (${SITE.url}/b/${shop.slug}).`} />
+              <div className="flex gap-2"><FollowShopButton shopId={shop.id} userId={user?.id ?? null} initial={following} /><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} />{!shop.is_demo && <Link href={`/messages/ecrire?b=${shop.id}`} className="btn btn-secondary press" aria-label="Écrire à la boutique"><Icon name="message" size={18} /></Link>}</div>
             </div>
 
             <section className="mt-10" aria-labelledby="products-title">

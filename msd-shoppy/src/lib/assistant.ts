@@ -79,7 +79,7 @@ export const GUIDES: Guide[] = [
     key: "grow_sales", title: "Augmenter ses ventes", summary: "Les habitudes des vendeurs qui réussissent.", minutes: 4,
     steps: [
       { title: "Répondez en moins de 24 heures", text: "Confirmez ou refusez chaque commande rapidement. Le badge « Très réactif » est attribué automatiquement.", demo: { screen: "Commande", highlight: "Confirmer", caption: "La réactivité rassure les nouveaux clients." } },
-      { title: "Demandez un avis", text: "Après la livraison, invitez votre client à confirmer la réception : il pourra laisser un avis vérifié.", demo: { screen: "Avis", highlight: "★★★★★", caption: "Les avis viennent uniquement de commandes terminées." } },
+      { title: "Demandez un avis", text: "Après la livraison, invitez votre client à confirmer la réception : il pourra laisser un avis vérifié.", demo: { screen: "Avis", highlight: "5 étoiles", caption: "Les avis viennent uniquement de commandes terminées." } },
       { title: "Tenez votre stock à jour", text: "Un produit en rupture qui reste commandable crée des annulations.", demo: { screen: "Stock", highlight: "Rupture", caption: "Masquez ou mettez en rupture en un geste." } },
       { title: "Ajoutez régulièrement des nouveautés", text: "Les nouveaux produits apparaissent dans la section Nouveautés de l'accueil.", demo: { screen: "Accueil", highlight: "Nouveautés", caption: "Publier chaque semaine entretient la visibilité." } },
     ],

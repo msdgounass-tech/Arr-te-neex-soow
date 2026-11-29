@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseServerGuest } from "@/lib/supabase/server";
 import { friendlyError, type ActionResult } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { headers } from "next/headers";
@@ -18,7 +18,7 @@ export async function submitTicketAction(_: ActionResult | null, form: FormData)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const sb = await supabaseServer();
   const { data } = await sb.auth.getUser();
-  const { error } = await sb.from("support_tickets").insert({ ...parsed.data, page_url: parsed.data.page_url || null, user_id: data.user?.id ?? null });
+  const { error } = await (await supabaseServerGuest()).from("support_tickets").insert({ ...parsed.data, page_url: parsed.data.page_url || null, user_id: data.user?.id ?? null });
   if (error) return { ok: false, error: friendlyError(error) };
   return { ok: true, message: "Message envoyé. L'équipe vous répondra par e-mail." };
 }

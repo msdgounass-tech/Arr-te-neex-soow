@@ -10,7 +10,7 @@ import { toast } from "@/components/ui/toast";
 
 type Mode = "signin" | "signup" | "forgot" | "reset";
 
-const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/compte");
+const safeNext = (n: string | null) => (n && /^\/(?![\/\\])/.test(n) ? n : "/compte"); // chemin interne uniquement (pas « // » ni « /\\ »)
 /** Après connexion : page demandée, sinon administration, espace vendeur ou compte (choisi ici, sans détour par le serveur). */
 async function goAfterLogin(next: string | null, userId?: string) {
   if (next && safeNext(next) !== "/compte") { window.location.assign(safeNext(next)); return; }
@@ -53,7 +53,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
         return;
       } else if (mode === "signup") {
         const { data, error } = await sb.auth.signUp({ email, password, options: {
-          data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/auth/callback?suite=${encodeURIComponent(safeNext(next))}` } });
+          data: { full_name: fullName, terms_accepted_at: new Date().toISOString(), terms_version: "2026-11-29" }, emailRedirectTo: `${window.location.origin}/auth/callback?suite=${encodeURIComponent(safeNext(next))}` } });
         if (error) throw error;
         if (data.session) { toast("Compte créé. Bienvenue sur Shoppy by MSD."); await goAfterLogin(next, data.user?.id); return; }
         else setSent(true);

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import Link from "next/link";
 import { getAiAccess } from "@/lib/ai/access";
 import { formatPrice } from "@/lib/format";
@@ -35,7 +36,7 @@ export default async function CompetitorsPage() {
           {c.missing_categories.length ? <ul className="mt-3 space-y-1 text-sm">{c.missing_categories.map((m) => <li key={m.category_id} className="flex justify-between"><span>{m.category}</span><span className="text-slate">{m.offers} offre(s)</span></li>)}</ul>
             : <p className="mt-2 text-sm text-slate">Vous couvrez déjà les catégories de vos concurrents.</p>}</section>
         <section className="card p-5"><h3 className="font-semibold">Boutiques de votre domaine</h3>
-          {c.shops.length ? <ul className="mt-3 space-y-1 text-sm">{c.shops.map((s) => <li key={s.slug} className="flex justify-between gap-3"><Link href={`/b/${s.slug}`} className="truncate hover:underline">{s.name}{s.verified ? " ✓" : ""}</Link><span className="shrink-0 text-slate">{s.products} produit(s)</span></li>)}</ul>
+          {c.shops.length ? <ul className="mt-3 space-y-1 text-sm">{c.shops.map((s) => <li key={s.slug} className="flex justify-between gap-3"><Link href={`/b/${s.slug}`} className="truncate hover:underline">{s.name}{s.verified && <Icon name="badge" size={14} className="ml-1 inline text-success" />}</Link><span className="shrink-0 text-slate">{s.products} produit(s)</span></li>)}</ul>
             : <p className="mt-2 text-sm text-slate">Aucune autre boutique active dans votre domaine.</p>}</section>
       </div>
       <p className="text-sm text-slate">Besoin d'idées pour vous différencier ? <Link href="/vendeur/ia/conseiller?q=Comment+me+diff%C3%A9rencier+de+mes+concurrents+%3F" className="link">Demandez à Shoppy AI</Link>.</p>

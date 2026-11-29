@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { MessageForm } from "@/components/messages/MessageForm";
 import { formatDate } from "@/lib/format";
+import { Icon } from "@/components/ui/Icon";
 
 export const metadata: Metadata = { title: "Conversation", robots: { index: false } };
 
@@ -21,7 +22,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const me = conv.buyer_id === user.id ? "acheteur" : "vendeur";
   return (
     <div className="container-page max-w-2xl py-5">
-      <Link href="/messages" className="text-sm text-slate">← Messages</Link>
+      <Link href="/messages" className="inline-flex min-h-10 items-center gap-1 text-sm text-slate"><Icon name="chevron-left" size={16} /> Messages</Link>
       <h1 className="mt-2 text-xl font-bold">{me === "acheteur" ? conv.shop.name : conv.buyer?.full_name || "Client"}</h1>
       {conv.product && <Link href={`/p/${conv.product.slug}`} className="link text-sm">{conv.product.title}</Link>}
       <ol className="mt-4 space-y-2">{(msgs ?? []).map((m) => {

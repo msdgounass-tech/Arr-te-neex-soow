@@ -27,6 +27,10 @@ exception when others then
   return true;
 end $$;
 
+-- Clé serveur (en production : variable GUEST_ORDER_KEY, empreinte dans app_secrets) simulée pour les appels « du site ».
+insert into public.app_secrets (name, value) values ('guest_order_key_hash', encode(sha256(convert_to('cle-test-invite', 'UTF8')), 'hex')) on conflict (name) do nothing;
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+
 -- Utilisateurs
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'vendeur.a@test.sn', now(), '{"full_name":"Awa Diop"}'),
@@ -392,7 +396,7 @@ update public.ai_modules set enabled = true where feature = 'photo_search';
 -- ── Fiabilité des statistiques et anti-abus (migration 17)
 reset role;
 select pg_temp.as_anon();
-select set_config('request.headers', '{"x-forwarded-for":"41.82.10.1"}', false);
+select set_config('request.headers', '{"x-forwarded-for":"41.82.10.1","x-shoppy-guest-key":"cle-test-invite"}', false);
 -- Un visiteur qui recharge la page 50 fois ne compte que pour une consultation.
 select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'product_view', (select id from public.products where shop_id = (select id from public.shops where name = 'Bamba Tech') limit 1), null, 'visiteur-a')
   from generate_series(1, 50);
@@ -403,7 +407,7 @@ select pg_temp.ok((select count(*) = 2 from public.events where type = 'product_
 select pg_temp.ok((select count(*) = 0 from public.events where visitor like '%41.82%'), 'l''adresse IP brute n''est jamais stockée');
 -- Changer d'identifiant à chaque appel ne permet pas de dépasser le plafond par connexion.
 select pg_temp.as_anon();
-select set_config('request.headers', '{"x-forwarded-for":"41.82.10.2"}', false);
+select set_config('request.headers', '{"x-forwarded-for":"41.82.10.2","x-shoppy-guest-key":"cle-test-invite"}', false);
 select public.track_event((select id from public.shops where name = 'Bamba Tech'), 'whatsapp_click', null, null, 'robot-' || g) from generate_series(1, 700) g;
 reset role;
 select pg_temp.ok((select count(*) <= 600 from public.events where type = 'whatsapp_click'), 'plafond d''événements par connexion appliqué (robot à identifiants changeants)');
@@ -483,7 +487,7 @@ reset role;
 -- ── Commande sans compte, code de suivi, campagnes, réclamations (migration 19)
 reset role;
 insert into auth.users (id, email, is_anonymous) values ('00000000-0000-0000-0000-0000000000e1', null, true);
-insert into public.app_secrets (name, value) values ('guest_order_key_hash', encode(sha256(convert_to('cle-test-invite', 'UTF8')), 'hex'));
+insert into public.app_secrets (name, value) values ('guest_order_key_hash', encode(sha256(convert_to('cle-test-invite', 'UTF8')), 'hex')) on conflict (name) do nothing;
 create or replace function pg_temp.as_guest() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated","is_anonymous":true}', false);
@@ -582,10 +586,10 @@ update public.products set status = 'published' where slug = 'pagne-tisse-main';
 select pg_temp.ok((select count(*) = 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and kind = 'shop'), 'pas plus d''une notification toutes les 6 heures par boutique');
 select pg_temp.ok((select count(*) = 0 from public.notifications n join public.shops s on s.owner_id = n.user_id where s.name = 'Awa Couture' and n.kind = 'shop' and n.title like 'Nouveauté chez%'), 'le vendeur n''est pas notifié de ses propres produits');
 -- Recherches tendance : seulement au-delà de 3 visiteurs distincts.
-insert into public.search_log (term, results, visitor) select 'boubou', 5, 's:v' || g from generate_series(1, 3) g;
+insert into public.search_log (term, results, visitor) select 'pagne', 5, 's:v' || g from generate_series(1, 3) g;
 insert into public.search_log (term, results, visitor) values ('terme-rare', 5, 's:seul');
 select pg_temp.as_anon();
-select pg_temp.ok((select count(*) = 1 from public.trending_searches(10) where term = 'boubou'), 'recherche tendance visible (3 visiteurs)');
+select pg_temp.ok((select count(*) = 1 from public.trending_searches(10) where term = 'pagne'), 'recherche tendance visible (3 visiteurs)');
 select pg_temp.ok((select count(*) = 0 from public.trending_searches(10) where term = 'terme-rare'), 'recherche isolée jamais affichée');
 -- Annonces : lecture publique, écriture réservée à l'administration.
 select pg_temp.ok((select count(*) >= 1 from public.home_announcements), 'annonces de l''accueil lisibles');
@@ -630,3 +634,110 @@ reset role;
 select pg_temp.as_anon();
 select pg_temp.ok((select count(*) >= 1 from public.niche_activity() where kind = 'domain'), 'activité des niches calculée (tri de l''accueil)');
 reset role;
+
+-- ── Durcissement de sécurité (migration 24)
+reset role;
+select set_config('request.headers', '{}', false);
+select pg_temp.as_anon();
+select pg_temp.ok(pg_temp.fails($$select public.photo_search_reserve()$$, 'INTERDIT'), 'réservation de recherche par photo impossible hors du site');
+select pg_temp.ok(pg_temp.fails($$select public.buyer_ai_reserve((select id from public.products where slug = 'pagne-tisse-main'))$$, 'INTERDIT'), 'réservation de l''assistant acheteur impossible hors du site');
+select pg_temp.ok(pg_temp.fails($$select public.photo_search_complete(1, true, 'x', 'x', 0, 0, 999999, null, null, null)$$, 'INTERDIT'), 'faux coût IA refusé hors du site');
+select pg_temp.ok(pg_temp.fails($$insert into public.support_tickets (email, category, subject, message) values ('spam@x.sn', 'autre', 'Spam', 'Message de spam envoyé directement')$$, 'INTERDIT'), 'demande d''assistance impossible hors du site (anti-spam)');
+reset role;
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+select pg_temp.as_anon();
+select set_config('test.ps', public.photo_search_reserve()::text, false);
+select public.photo_search_complete(current_setting('test.ps')::bigint, true, 'test', 'claude-haiku-5-5', 10, 10, 999999, null, null, null);
+reset role;
+select pg_temp.ok((select cost_usd <= 0.25 from public.photo_search_log where id = current_setting('test.ps')::bigint), 'coût déclaré plafonné à 0,25 $ par appel');
+select pg_temp.as_anon();
+insert into public.support_tickets (email, category, subject, message, status) values ('client@test.sn', 'autre', 'Question', 'Une vraie question posée depuis le site.', 'closed');
+reset role;
+select pg_temp.ok((select status = 'open' from public.support_tickets where email = 'client@test.sn'), 'demande via le site acceptée, statut forcé à « ouvert »');
+-- Comptes de démonstration : pas de commande ni de message vers une vraie boutique.
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000d1', 'test.client@demo.msdshoppy.sn', now());
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+select pg_temp.ok(pg_temp.fails($$select public.send_message(null, (select id from public.shops where name = 'Awa Couture'), 'Bonjour')$$, 'DEMO_LIMITE'), 'compte de démonstration : pas de message aux vraies boutiques');
+select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'pagne-tisse-main'), 'variant_id', null, 'quantity', 1)), '{"recipient_name":"Démo","phone":"77 444 55 66","region":"Dakar","city":"Plateau","payment_method":"cash_on_delivery"}'::jsonb)$$, 'DEMO_LIMITE'), 'compte de démonstration : pas de commande aux vraies boutiques');
+select pg_temp.ok(pg_temp.fails($$insert into public.profiles (id, full_name, is_platform_admin) values (gen_random_uuid(), 'Pirate', true)$$, 'permission'), 'impossible de créer un profil administrateur');
+reset role;
+select pg_temp.ok((public.purge_expired_data() ->> 'events')::int = 0, 'purge des données expirées (aucune donnée récente supprimée)');
+-- Effacement : les messages du client disparaissent avec son compte.
+insert into auth.users (id, email, email_confirmed_at, phone, encrypted_password) values ('00000000-0000-0000-0000-0000000000e9', 'efface@test.sn', now(), '221770009999', 'hash');
+insert into auth.identities (user_id, identity_data) values ('00000000-0000-0000-0000-0000000000e9', '{"email":"efface@test.sn"}');
+insert into auth.sessions (user_id) values ('00000000-0000-0000-0000-0000000000e9');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000e9');
+select public.send_message(null, (select id from public.shops where name = 'Awa Couture'), 'Message à effacer');
+select public.delete_my_account();
+reset role;
+select pg_temp.ok((select count(*) = 0 from public.conversations where buyer_id = '00000000-0000-0000-0000-0000000000e9'), 'suppression du compte : conversations et messages effacés');
+select pg_temp.ok((select full_name = 'Compte supprimé' and not notify_promotions from public.profiles where id = '00000000-0000-0000-0000-0000000000e9'), 'suppression du compte : profil anonymisé');
+
+-- ── Migration 25 : démonstration verrouillée, effacement des identifiants, tendances fiables
+select pg_temp.ok((select email = 'supprime-00000000-0000-0000-0000-0000000000e9@invalid.local' and phone is null and encrypted_password = ''
+  and banned_until > now() + interval '50 years' from auth.users where id = '00000000-0000-0000-0000-0000000000e9'),
+  'suppression du compte : e-mail, téléphone et mot de passe de connexion effacés, accès bloqué');
+select pg_temp.ok((select count(*) = 0 from auth.identities where user_id = '00000000-0000-0000-0000-0000000000e9')
+  and (select count(*) = 0 from auth.sessions where user_id = '00000000-0000-0000-0000-0000000000e9'), 'suppression du compte : identités et sessions supprimées');
+-- Boutique de démonstration : ouverte par un vendeur ordinaire, puis marquée « démo » par l'administration.
+select set_config('request.jwt.claims', '', false);
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('00000000-0000-0000-0000-0000000000f1', 'future.demo@test.sn', now(), '{"full_name":"Vendeuse Démo"}');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select public.create_shop('Boutique Démo Test', 'Démonstration', (select id from public.domains where slug = 'mode'),
+  array[(select id from public.categories where slug = 'vetements-femme')], 'SN', 'Dakar', 'Dakar', '771230000', '771230000', null);
+insert into public.products (shop_id, title, description, price, stock, category_id)
+values (public.my_shop_id(), 'Boubou démo brodé', 'Produit de démonstration.', 20000, 10, (select id from public.categories where slug = 'vetements-femme'));
+insert into public.product_images (product_id, url, width, height) select id, 'https://exemple.test/demo.webp', 1200, 1200 from public.products where title = 'Boubou démo brodé';
+select public.publish_product((select id from public.products where title = 'Boubou démo brodé'));
+reset role;
+select set_config('request.jwt.claims', '', false);
+update auth.users set email = 'vendeuse.test@demo.msdshoppy.sn', encrypted_password = 'hash-demo' where id = '00000000-0000-0000-0000-0000000000f1';
+update public.shops set is_demo = true where owner_id = '00000000-0000-0000-0000-0000000000f1';
+-- Un vrai client ne peut ni commander ni écrire à une boutique de démonstration.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where title = 'Boubou démo brodé'), 'variant_id', null, 'quantity', 1)), '{"recipient_name":"Coumba Ndiaye","phone":"77 444 55 66","region":"Dakar","city":"Plateau","payment_method":"cash_on_delivery"}'::jsonb)$$, 'BOUTIQUE_DEMO'),
+  'un vrai client ne peut pas commander dans une boutique de démonstration');
+select pg_temp.ok(pg_temp.fails($$select public.send_message(null, (select id from public.shops where name = 'Boutique Démo Test'), 'Bonjour')$$, 'BOUTIQUE_DEMO'),
+  'un vrai client ne peut pas écrire à une boutique de démonstration');
+-- Un compte de démonstration commande normalement, mais ses coordonnées sont remplacées par des données fictives.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where title = 'Boubou démo brodé'), 'variant_id', null, 'quantity', 1)),
+  '{"recipient_name":"Vrai Nom","phone":"77 444 55 66","region":"Dakar","city":"Plateau","address_details":"Mon vrai domicile","payment_method":"cash_on_delivery"}'::jsonb);
+reset role;
+select pg_temp.ok((select phone = '770000000' and address_details = 'Adresse de démonstration' and recipient_name <> 'Vrai Nom'
+  from public.orders where buyer_id = '00000000-0000-0000-0000-0000000000d1' order by created_at desc limit 1), 'commande de démonstration : coordonnées fictives');
+select pg_temp.ok((select stock = 9 from public.products where title = 'Boubou démo brodé'), 'commande de démonstration : le stock est bien mis à jour');
+-- Vitrine publique en lecture seule pour les comptes de démonstration.
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+select pg_temp.ok(pg_temp.fails($$update public.products set title = 'Contenu injurieux' where title = 'Boubou démo brodé'$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : produit publié non modifiable');
+select pg_temp.ok(pg_temp.fails($$update public.products set status = 'hidden' where title = 'Boubou démo brodé'$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : produit non masquable');
+select pg_temp.ok(pg_temp.fails($$insert into public.products (shop_id, title, description, price, stock) values (public.my_shop_id(), 'Nouveau produit démo', '', 1000, 1)$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : pas de nouveau produit');
+select pg_temp.ok(pg_temp.fails($$delete from public.product_images where product_id = (select id from public.products where title = 'Boubou démo brodé')$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : photos non supprimables');
+select pg_temp.ok(pg_temp.fails($$update public.shops set description = 'Texte injurieux' where owner_id = auth.uid()$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : présentation de la boutique non modifiable');
+select pg_temp.ok(pg_temp.fails($$update public.profiles set full_name = 'Pseudo injurieux' where id = auth.uid()$$, 'DEMO_LECTURE_SEULE'),
+  'compte de démonstration : nom public non modifiable');
+select pg_temp.ok(pg_temp.fails($$select public.delete_my_account()$$, 'DEMO_LECTURE_SEULE'), 'compte de démonstration : suppression impossible');
+reset role;
+select set_config('request.jwt.claims', '', false);
+-- IA des boutiques de démonstration plafonnée.
+insert into public.ai_usage (shop_id, feature, task) select (select id from public.shops where name = 'Boutique Démo Test'), 'content', 'description' from generate_series(1, 40);
+select pg_temp.ok(pg_temp.fails($$insert into public.ai_usage (shop_id, feature, task) values ((select id from public.shops where name = 'Boutique Démo Test'), 'content', 'description')$$, 'QUOTA_EPUISE'),
+  'IA des boutiques de démonstration : 40 appels par jour au plus');
+delete from public.ai_usage where shop_id = (select id from public.shops where name = 'Boutique Démo Test');
+-- Tendances : un terme fabriqué (sans produit correspondant) n'est jamais affiché.
+insert into public.search_log (term, results, visitor) select 'motfabrique', 5, 'faux-' || g from generate_series(1, 3) g;
+insert into public.search_log (term, results, visitor) select 'boubou', 5, 'vrai-' || g from generate_series(1, 3) g;
+select pg_temp.ok((select count(*) = 0 from public.trending_searches(20) where term = 'motfabrique'), 'tendances : terme fabriqué écarté');
+select pg_temp.ok((select count(*) = 1 from public.trending_searches(20) where term = 'boubou'), 'tendances : terme correspondant à un vrai produit affiché');
+-- ── Migration 26 : identifiants des comptes de démonstration figés face au service d'authentification.
+set session authorization supabase_auth_admin;
+update auth.users set encrypted_password = 'hash-pirate', email = 'pirate@test.sn' where id = '00000000-0000-0000-0000-0000000000f1';
+reset session authorization;
+select pg_temp.ok((select encrypted_password = 'hash-demo' and email = 'vendeuse.test@demo.msdshoppy.sn' from auth.users where id = '00000000-0000-0000-0000-0000000000f1'),
+  'compte de démonstration : mot de passe et e-mail non modifiables');
+

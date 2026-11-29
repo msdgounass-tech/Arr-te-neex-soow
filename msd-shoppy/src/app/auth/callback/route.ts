@@ -6,7 +6,8 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = url.searchParams.get("suite") ?? "/auth/destination";
-  const safe = next.startsWith("/") && !next.startsWith("//") ? next : "/auth/destination";
+  // Chemin interne uniquement : « //site » et « /\\site » mèneraient vers un autre site (redirection ouverte).
+  const safe = /^\/(?![\/\\])/.test(next) ? next : "/auth/destination";
   if (code) {
     const sb = await supabaseServer();
     const { error } = await sb.auth.exchangeCodeForSession(code);

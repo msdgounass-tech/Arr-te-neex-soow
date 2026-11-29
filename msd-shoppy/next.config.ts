@@ -10,6 +10,21 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Politique de contenu : scripts, styles, images et connexions limités au site et à Supabase.
+  // « unsafe-inline » reste nécessaire aux scripts d'amorçage de Next.js (pas de nonce sur les pages mises en cache).
+  { key: "Content-Security-Policy", value: [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https://*.supabase.co${supabaseHost ? ` https://${supabaseHost}` : ""}`,
+    "font-src 'self' data:",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
+    "media-src 'self' blob:", "worker-src 'self'", "manifest-src 'self'",
+    // Vidéos de Shoppy Learning (intégrations YouTube sans cookie et Vimeo uniquement).
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+    "frame-ancestors 'self'", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "upgrade-insecure-requests",
+  ].join("; ") },
 ];
 
 const nextConfig: NextConfig = {

@@ -11,6 +11,7 @@ export function Footer() {
           <Link href="/suivi" className="hover:text-ink">Suivre une commande</Link>
           <Link href="/aide/conditions" className="hover:text-ink">Conditions</Link>
           <Link href="/aide/confidentialite" className="hover:text-ink">Confidentialité</Link>
+          <Link href="/aide/mentions-legales" className="hover:text-ink">Mentions légales</Link>
         </nav>
       </div>
     </footer>

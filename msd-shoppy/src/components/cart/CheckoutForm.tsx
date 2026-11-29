@@ -167,6 +167,7 @@ export function CheckoutForm({ regions, addresses, defaultName, defaultPhone, gu
         {blocked && <p className="text-sm text-danger">Certains articles ne sont plus disponibles. <a href="/panier" className="link">Modifier le panier</a></p>}
         {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">{error}</p>}
         <button type="submit" disabled={pending || blocked || !checked} className="btn btn-primary press w-full">{pending ? "Envoi…" : groups.length > 1 ? `Envoyer les ${groups.length} commandes` : "Envoyer la commande"}</button>
+        <p className="text-xs text-slate">En envoyant la commande, vous acceptez les <a href="/aide/conditions" className="link">conditions d&apos;utilisation</a> ; vos coordonnées sont transmises au seul vendeur concerné (<a href="/aide/confidentialite" className="link">confidentialité</a>).</p>
         <p className="text-xs text-slate">{guest ? "Le vendeur vous appelle pour confirmer. Vous suivez chaque étape avec votre code de suivi." : "Le vendeur confirme ensuite votre commande. Vous suivez chaque étape dans votre compte."}</p>
       </aside>
     </form>

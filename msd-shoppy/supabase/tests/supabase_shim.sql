@@ -18,8 +18,21 @@ create table if not exists auth.users (
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   last_sign_in_at timestamptz,
   is_anonymous boolean not null default false,
+  phone text unique,
+  encrypted_password varchar(255),
+  email_change varchar(255) default '',
+  phone_change text default '',
+  banned_until timestamptz,
   created_at timestamptz not null default now()
 );
+create table if not exists auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, identity_data jsonb);
+create table if not exists auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade);
+create table if not exists auth.refresh_tokens (id bigserial primary key, user_id varchar(255), session_id uuid references auth.sessions on delete cascade);
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin nologin noinherit; end if;
+end $$;
+grant usage on schema auth to supabase_auth_admin;
+grant select, update on auth.users to supabase_auth_admin;
 
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(current_setting('request.jwt.claim.sub', true),

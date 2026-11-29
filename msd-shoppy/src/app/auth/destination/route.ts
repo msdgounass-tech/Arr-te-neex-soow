@@ -6,7 +6,7 @@ export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const suite = url.searchParams.get("suite");
   const go = (p: string) => NextResponse.redirect(new URL(p, url.origin));
-  if (suite && suite.startsWith("/") && !suite.startsWith("//") && suite !== "/compte") return go(suite);
+  if (suite && /^\/(?![\/\\])/.test(suite) && suite !== "/compte") return go(suite);
   const sb = await supabaseServer();
   const { data } = await sb.auth.getClaims();
   const user = data?.claims?.sub ? { id: data.claims.sub } : null;

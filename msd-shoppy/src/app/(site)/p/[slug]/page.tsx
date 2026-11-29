@@ -17,6 +17,7 @@ import { AskProduct } from "@/components/product/AskProduct";
 import { CompareButton } from "@/components/product/Compare";
 import { SITE } from "@/lib/site";
 import { RecordView } from "@/components/product/RecordView";
+import { DemoGate } from "@/components/product/DemoGate";
 
 export const revalidate = 60;
 
@@ -81,9 +82,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           {shop.is_demo && <p className="mt-2 inline-flex rounded-full bg-mist px-3 py-1 text-xs font-semibold text-slate">Produit de démonstration</p>}
           <div className="mt-2"><TrustMini trust={trust} shopSlug={shop.slug} /></div>
-          <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
-          <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
-          <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-2 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
+          {shop.is_demo ? (
+            // Boutique fictive : numéros non affichés (ils pourraient appartenir à de vraies personnes), commande réservée à la démo.
+            <div className="mt-5"><DemoGate>
+              <BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} />
+              <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-3 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
+            </DemoGate></div>
+          ) : (<>
+            <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
+            <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
+            <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-2 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
+          </>)}
           <div className="mt-3 flex flex-wrap gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><CompareButton productId={product.id} /></div>
 
           <Link href={`/b/${shop.slug}`} className="card press mt-6 flex items-center gap-3 p-3">
@@ -113,7 +122,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <section className="mt-6"><h2 className="mb-2 font-semibold">Description</h2>
             <div className="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink/90">{product.description || "Le vendeur n'a pas encore ajouté de description. Contactez-le pour plus de détails."}</div>
           </section>
-          <AskProduct productId={product.id} title={product.title} whatsapp={shop.public_whatsapp} />
+          <AskProduct productId={product.id} title={product.title} whatsapp={shop.is_demo ? null : shop.public_whatsapp} />
           <ReviewSummary shopId={shop.id} />
         </div>
       </div>

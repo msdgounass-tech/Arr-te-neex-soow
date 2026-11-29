@@ -24,7 +24,7 @@ export function AiError({ message }: { message: string | null }) {
   return <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{message}</p>;
 }
 
-/** Quota lisible (« Il vous reste 18 fiches ce mois-ci ») et retour 👍/👎 pour améliorer Shoppy AI. */
+/** Quota lisible (« Il vous reste 18 fiches ce mois-ci ») et retour « utile / pas utile » pour améliorer Shoppy AI. */
 export function UsageLine({ usage, cached, id }: { usage: { used: number; quota: number; unit?: string } | null; cached: boolean; id?: number | null }) {
   const [vote, setVote] = useState<1 | -1 | null>(null);
   const left = usage ? Math.max(0, usage.quota - usage.used) : null;
@@ -36,7 +36,7 @@ export function UsageLine({ usage, cached, id }: { usage: { used: number; quota:
       {id && (vote ? <span className="text-slate">Merci pour votre avis.</span> : (
         <span className="flex items-center gap-1"><span className="text-slate">Utile ?</span>
           {([1, -1] as const).map((v) => <button key={v} type="button" aria-label={v === 1 ? "Utile" : "Pas utile"} className="press rounded-full px-2 py-1 hover:bg-mist"
-            onClick={() => { setVote(v); void aiFeedbackAction(id, v); }}>{v === 1 ? "👍" : "👎"}</button>)}</span>))}
+            onClick={() => { setVote(v); void aiFeedbackAction(id, v); }}><Icon name={v === 1 ? "thumbs-up" : "thumbs-down"} size={16} /></button>)}</span>))}
     </div>
   );
 }
