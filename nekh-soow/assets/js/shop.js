@@ -176,18 +176,30 @@ function infoCards() {
   </div>`;
 }
 
+const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function menuShown() {
+  const q = fold(S.q).trim().split(/\s+/).filter(Boolean);
+  return products().filter((p) => (S.filter === 'TOUT' || p.category === S.filter)
+    && (!q.length || q.every((w) => fold([p.name, p.description, p.category, ...p.formats.filter((f) => f.active).map((f) => f.name)].join(' ')).includes(w))));
+}
+function menuGrid() {
+  const shown = menuShown();
+  return shown.map(productCard).join('') || `<div class="empty"><div class="big">${icon('search')}</div><h3>Aucun produit trouvé</h3>${S.q ? `<p>Essayez un autre mot, ou <button class="line-del" type="button" data-action="clear-search">voir toute la carte</button>.</p>` : ''}</div>`;
+}
+function refreshGrid() { const g = $('#prod-grid'); if (!g) return; g.innerHTML = menuGrid(); $$('#prod-grid .reveal').forEach((x) => x.classList.add('in')); const x = $('.psearch-x'); if (x) x.hidden = !S.q; }
 function viewMenu() {
   const list = products();
   const cats = ['TOUT', ...new Set(list.map((p) => p.category))];
   if (!cats.includes(S.filter)) S.filter = 'TOUT';
-  const shown = list.filter((p) => S.filter === 'TOUT' || p.category === S.filter);
   const label = (c) => (c === 'TOUT' ? 'Tout' : c.charAt(0) + c.slice(1).toLowerCase());
   return `<div class="view"><div class="wrap">
     <div class="page-head"><h1 class="page-title">La carte</h1><p>Choisissez le format et la quantité, puis ajoutez au panier.</p></div>
-    <div class="filters"><div class="chips" role="group" aria-label="Catégories">
+    <div class="filters">
+      <label class="psearch">${icon('search')}<input type="search" id="psearch" placeholder="Rechercher un produit : soow, thiakry…" value="${esc(S.q || '')}" autocomplete="off" enterkeyhint="search" aria-label="Rechercher un produit"><button type="button" class="psearch-x" data-action="clear-search" aria-label="Effacer" ${S.q ? '' : 'hidden'}>${icon('x')}</button></label>
+      <div class="chips" role="group" aria-label="Catégories">
       ${cats.map((c) => `<button class="chip" type="button" data-action="filter" data-cat="${esc(c)}" aria-pressed="${S.filter === c}">${esc(label(c))}<span class="count">${c === 'TOUT' ? list.length : list.filter((p) => p.category === c).length}</span></button>`).join('')}
     </div></div>
-    <div class="products">${shown.map(productCard).join('') || `<div class="empty"><div class="big">${icon('bowl')}</div><h3>Aucun produit</h3></div>`}</div>
+    <div class="products" id="prod-grid">${menuGrid()}</div>
   </div></div>`;
 }
 
@@ -763,6 +775,7 @@ document.addEventListener('click', async (e) => {
     case 'reload': location.reload(); break;
     case 'apply-promo': applyPromo(); break;
     case 'skip-intro': endIntro(); break;
+    case 'clear-search': { S.q = ''; const i = $('#psearch'); if (i) { i.value = ''; i.focus(); } refreshGrid(); break; }
     case 'queue-leave': {
       const t = store.get(TICKET_KEY); if (!t || !confirm('Quitter la file d’attente ? Votre ticket sera annulé.')) break;
       try { await S.api.queueCancel(t.token); toast('Vous avez quitté la file', 'info'); } catch (err) { toast(errMsg(err), 'error'); }
@@ -789,6 +802,7 @@ document.addEventListener('submit', async (e) => {
   }
 });
 document.addEventListener('input', debounce((e) => {
+  if (e.target.id === 'psearch') { S.q = e.target.value; refreshGrid(); return; }
   if (e.target.name === 'phone') setFieldError('#f-phone', '');
   if (e.target.name === 'name') setFieldError('#f-name', '');
   if (e.target.name === 'address') { S.co.address = e.target.value; setFieldError('#f-addr', ''); }

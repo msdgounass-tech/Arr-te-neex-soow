@@ -643,3 +643,10 @@ body.intro-on { overflow: hidden; }
 .page-cart { padding: 6px 14px; }
 .page-cart .empty { padding: 18px 0; }
 .page-cart-foot { border-top: 1px solid var(--line); padding: 12px 0 8px; }
+.psearch { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; margin-bottom: 10px; box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .35); transition: border-color .2s, box-shadow .2s; }
+.psearch:focus-within { border-color: var(--vert2); box-shadow: 0 0 0 3px rgba(47, 111, 214, .18); }
+.psearch > svg { width: 19px; height: 19px; color: var(--ink-3); flex: none; }
+.psearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; padding: 12px 0; color: var(--ink); }
+.psearch input::-webkit-search-cancel-button { display: none; }
+.psearch-x { border: 0; background: var(--surface-2); color: var(--ink-2); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; flex: none; }
+.psearch-x svg { width: 14px; height: 14px; }
