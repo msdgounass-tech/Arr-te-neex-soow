@@ -390,7 +390,7 @@ body.shop .summary { top: 20px; }
   body.shop .nav > a:not(.nav-admin):not(.nav-acc), body.shop .nav > button { display: none; }
   body.shop .top { flex-wrap: nowrap; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
     background: var(--brun); padding-bottom: var(--safe-b); box-shadow: 0 -10px 30px -12px rgba(0, 0, 0, .45);
     animation: barUp .5s var(--ease) both .2s;
   }
@@ -607,3 +607,34 @@ body.intro-on { overflow: hidden; }
 .reward svg { width: 24px; height: 24px; color: var(--ink-3); flex: none; }
 .reward.ok svg { color: var(--green); }
 .reward div { flex: 1; } .reward small { display: block; color: var(--ink-3); }
+
+/* Guichet */
+.q-promo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); margin-top: 16px; }
+.q-promo > svg { width: 28px; height: 28px; color: var(--bleu, #1f4796); flex: none; }
+.q-promo > svg:last-child { width: 18px; color: var(--ink-3); margin-left: auto; }
+.q-promo small { display: block; color: var(--ink-2); font-size: 13.5px; }
+.q-title { display: flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 12px; }
+.q-title svg { width: 22px; height: 22px; color: var(--gold); }
+.q-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
+.q-board > div { background: #fff; border-radius: 14px; padding: 12px 10px; text-align: center; box-shadow: 0 6px 18px -12px rgba(0, 0, 0, .35); }
+.q-board small { display: block; font-size: 11.5px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.q-board b { display: block; margin-top: 4px; font-size: 19px; color: var(--ink); }
+.q-ticket { position: relative; overflow: hidden; text-align: center; color: #fff; border-radius: 22px; padding: 22px 18px 24px; margin-bottom: 14px;
+  background: linear-gradient(160deg, #1f4796, #13306d); box-shadow: 0 18px 40px -20px rgba(19, 48, 109, .8); animation: qIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+.q-ticket > small { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; opacity: .75; font-weight: 700; }
+.q-num { font-size: 78px; font-weight: 900; line-height: 1; margin: 6px 0 2px; color: var(--gold-l, #f4c66a); font-variant-numeric: tabular-nums; }
+.q-num span { font-size: 26px; margin-right: 4px; color: #fff; opacity: .8; }
+.q-name { font-weight: 700; opacity: .9; }
+.q-msg { margin-top: 14px; padding-top: 14px; border-top: 2px dashed rgba(255, 255, 255, .25); font-size: 17px; }
+.q-bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .18); margin-top: 14px; overflow: hidden; }
+.q-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f4c66a, #d9951f); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.q-appele { background: linear-gradient(160deg, #1f9d55, #13723c); animation: qIn .5s cubic-bezier(.2, .8, .2, 1) both, qPulse 1.6s ease-in-out infinite .5s; }
+.q-appele .q-msg { font-size: 19px; }
+.q-servi { background: linear-gradient(160deg, #2c3e50, #1b2836); }
+.q-absent, .q-annule { background: linear-gradient(160deg, #7a8291, #5a6170); }
+.q-hint { display: flex; gap: 8px; align-items: flex-start; }
+.q-hint svg { width: 18px; height: 18px; flex: none; color: var(--gold); margin-top: 1px; }
+.q-actions { text-align: center; margin-top: 12px; }
+@keyframes qIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes qPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(31, 157, 85, .55); } 50% { box-shadow: 0 0 0 14px rgba(31, 157, 85, 0); } }
+@media (max-width: 380px) { .q-board b { font-size: 16px; } .q-num { font-size: 64px; } }
