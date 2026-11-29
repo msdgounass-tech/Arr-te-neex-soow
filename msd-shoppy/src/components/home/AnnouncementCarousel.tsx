@@ -48,10 +48,10 @@ export function AnnouncementCarousel({ items }: { items: Announcement[] }) {
         </ul>
       </div>
       {n > 1 && (
-        <div className="mt-2 flex justify-center gap-1.5">
+        <div className="mt-1 flex justify-center">
           {items.map((a, k) => (
             <button key={a.id} type="button" onClick={() => go(k)} aria-label={`Annonce ${k + 1}`} aria-current={k === i}
-              className="grid h-6 w-6 place-items-center">
+              className="grid h-8 w-8 place-items-center">
               <span className={`block h-1.5 rounded-full transition-all duration-300 ${k === i ? "w-5 bg-orange" : "w-1.5 bg-line"}`} />
             </button>))}
         </div>
