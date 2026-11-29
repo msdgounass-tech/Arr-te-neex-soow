@@ -112,6 +112,10 @@ export function createDemoApi() {
   bc?.addEventListener('message', (e) => { reload(); listeners.forEach((cb) => cb(e.data.type, e.data.order)); });
   const delay = (v) => new Promise((res) => setTimeout(() => res(clone(v)), 120));
   const needAdmin = () => { if (!store.get(AUTH)) fail('AUTH', 'Session expirée, reconnectez-vous'); };
+  const qLines = (items) => { let total = 0; const out = (items || []).filter((it) => it.qty > 0).map((it) => {
+    const p = db.products.find((x) => x.active && x.formats.some((f) => f.id === it.format_id && f.active)); if (!p) fail('PRODUIT', 'Un produit n’est plus disponible, mettez à jour votre panier');
+    const f = p.formats.find((x) => x.id === it.format_id); const qty = Math.min(99, it.qty); total += f.price * qty; return { format_id: f.id, product: p.name, format: f.name, price: f.price, qty }; });
+    return { items: out, total }; };
   const qToday = () => (db.queue || []).filter((q) => q.day === dakarNow().day);
   const qServing = (t) => t.filter((q) => q.called_at).sort((a, b) => (a.called_at < b.called_at ? 1 : -1))[0]?.number ?? null;
   const load = () => db.orders.filter((o) => o.status !== 'annulee').reduce((acc, o) => {
@@ -188,17 +192,18 @@ export function createDemoApi() {
     async trackVisit(v) { reload(); const day = dakarNow().day; const x = db.visits.find((y) => y.day === day && y.visitor === v); if (x) x.hits++; else db.visits.push({ day, visitor: v, user_id: store.get(CUST)?.id || null, hits: 1 }); save(); },
     async queueBoard() { reload(); const t = qToday(); return delay({ enabled: db.settings.queue_enabled !== false, minutes: db.settings.queue_minutes || 3, waiting: t.filter((q) => q.status === 'attente').length, serving: qServing(t) }); },
     async queueTicket(token) { reload(); const q = (db.queue || []).find((x) => x.token === token); if (!q) return null; const t = (db.queue || []).filter((x) => x.day === q.day);
-      return delay({ token: q.token, number: q.number, name: q.name, status: q.status, day: q.day, ahead: q.status === 'attente' ? t.filter((x) => x.status === 'attente' && x.number < q.number).length : 0, waiting: t.filter((x) => x.status === 'attente').length, serving: qServing(t), minutes: db.settings.queue_minutes || 3, created_at: q.created_at, called_at: q.called_at }); },
-    async queueTake(name, phone) {
+      return delay({ token: q.token, number: q.number, name: q.name, status: q.status, day: q.day, ahead: q.status === 'attente' ? t.filter((x) => x.status === 'attente' && x.number < q.number).length : 0, waiting: t.filter((x) => x.status === 'attente').length, serving: qServing(t), minutes: db.settings.queue_minutes || 3, created_at: q.created_at, called_at: q.called_at, items: q.items || [], total: q.total || 0 }); },
+    async queueTake(name, phone, items) {
       reload(); db.queue ||= []; const admin = !!store.get(AUTH);
       if (db.settings.queue_enabled === false && !admin) fail('GUICHET', 'Le guichet en ligne est fermé pour le moment');
       if (!admin && !openState(db.settings).open) fail('FERME', 'La boutique est fermée en ce moment, revenez pendant nos horaires d’ouverture');
       const n = String(name || '').trim().slice(0, 40); if (n.length < 2) fail('NOM', 'Indiquez votre prénom');
       let ph = null; if (String(phone || '').trim()) { ph = normalizePhone(phone); if (!ph) fail('TEL', 'Numéro de téléphone invalide'); }
-      const t = qToday(); const ex = ph && t.find((q) => q.phone === ph && ['attente', 'appele'].includes(q.status)); if (ex) return this.queueTicket(ex.token);
-      const q = { id: uid(), token: uid(), day: dakarNow().day, number: t.reduce((m, x) => Math.max(m, x.number), 0) + 1, name: n, phone: ph, status: 'attente', created_at: new Date().toISOString(), called_at: null, done_at: null };
+      const L = qLines(items); const t = qToday(); const ex = ph && t.find((q) => q.phone === ph && ['attente', 'appele'].includes(q.status)); if (ex) { if (L.items.length) { ex.items = L.items; ex.total = L.total; save(); } return this.queueTicket(ex.token); }
+      const q = { id: uid(), token: uid(), day: dakarNow().day, number: t.reduce((m, x) => Math.max(m, x.number), 0) + 1, name: n, phone: ph, status: 'attente', created_at: new Date().toISOString(), called_at: null, done_at: null, items: L.items, total: L.total };
       db.queue.push(q); save(); return this.queueTicket(q.token);
     },
+    async queueSetItems(token, items) { reload(); const q = (db.queue || []).find((x) => x.token === token && ['attente', 'appele'].includes(x.status)); if (!q) fail('TICKET', 'Ce ticket est terminé, prenez un nouveau ticket'); const L = qLines(items); q.items = L.items; q.total = L.total; save(); return this.queueTicket(token); },
     async queueCancel(token) { reload(); const q = (db.queue || []).find((x) => x.token === token && x.status === 'attente'); if (q) { q.status = 'annule'; q.done_at = new Date().toISOString(); save(); } return this.queueTicket(token); },
     async queueList(day) { needAdmin(); reload(); return delay((db.queue || []).filter((q) => q.day === day).sort((a, b) => a.number - b.number).map(({ token, ...q }) => q)); },
     async queueNext() { needAdmin(); reload(); const now = new Date().toISOString(); const t = qToday(); t.filter((q) => q.status === 'appele').forEach((q) => { q.status = 'servi'; q.done_at = now; });

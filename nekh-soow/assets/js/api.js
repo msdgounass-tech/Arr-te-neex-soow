@@ -51,7 +51,8 @@ async function createSupabaseApi() {
     loyalty: (phone) => sb.rpc('ns_loyalty', { p_phone: phone }).then(ok),
     trackVisit: (visitor) => sb.rpc('ns_track_visit', { p_visitor: visitor }).then(ok),
     queueBoard: () => sb.rpc('ns_queue_board').then(ok),
-    queueTake: (name, phone) => sb.rpc('ns_queue_take', { p_name: name, p_phone: phone || null }).then(ok),
+    queueTake: (name, phone, items) => sb.rpc('ns_queue_take', { p_name: name, p_phone: phone || null, ...(items?.length ? { p_items: items } : {}) }).then(ok),
+    queueSetItems: (token, items) => sb.rpc('ns_queue_set_items', { p_token: token, p_items: items }).then(ok),
     queueTicket: (token) => sb.rpc('ns_queue_ticket', { p_token: token }).then(ok),
     queueCancel: (token) => sb.rpc('ns_queue_cancel', { p_token: token }).then(ok),
     checkPromo: (code, subtotal) => sb.rpc('ns_check_promo', { p_code: code, p_subtotal: subtotal }).then(ok),
@@ -95,7 +96,7 @@ async function createSupabaseApi() {
       if (z.id) ok(await sb.from('ns_delivery_zones').update(row).eq('id', z.id)); else ok(await sb.from('ns_delivery_zones').insert(row));
     },
     async deleteZone(id) { ok(await sb.from('ns_delivery_zones').delete().eq('id', id)); },
-    async queueList(day) { return ok(await sb.from('ns_queue').select('id, number, name, phone, status, created_at, called_at, done_at').eq('day', day).order('number')); },
+    async queueList(day) { return ok(await sb.from('ns_queue').select('*').eq('day', day).order('number')); },
     queueNext: () => sb.rpc('ns_queue_next').then(ok),
     async queueSet(id, patch) { ok(await sb.from('ns_queue').update(patch).eq('id', id)); },
     async listVisits(from) { return ok(await sb.from('ns_visits').select('day, visitor, user_id, hits').gte('day', from).limit(20000)); },

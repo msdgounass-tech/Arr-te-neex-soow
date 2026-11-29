@@ -714,6 +714,7 @@ async function loadQueue() {
   try { A.queue = await A.api.queueList(today()); } catch (e) { A.queue = A.queue || []; if (!A.qErr) { A.qErr = true; toast(errMsg(e), 'error'); } }
   if (routeName() === 'guichet' && $('#modal').hidden) { const ae = document.activeElement; if (!(ae && ae.matches?.('#page input'))) render(false); }
 }
+const qItems = (x) => (x.items?.length ? `<div class="q-items">${icon('bag')}<span>${x.items.map((i) => `${i.qty} × ${esc(i.product)} (${esc(i.format)})`).join(' · ')}</span><b>${money(x.total)}</b></div>` : '');
 const mins = (a, b) => Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000));
 function pageQueue() {
   if (!queueReady()) return `<div class="panel install-box"><div class="empty"><div class="big">${icon('users')}</div></div><h2 style="font-size:19px;margin-bottom:6px">Activez le guichet</h2>
@@ -733,7 +734,7 @@ function pageQueue() {
       <div class="panel kpi"><div class="ic r">${icon('xc')}</div><div class="lbl">Absents</div><div class="val">${absent.length}</div></div></div>
     <div class="grid g2 mb">
       <div class="panel q-desk"><div class="panel-head"><h2>Au guichet</h2><span class="muted">${q.length} ticket(s) aujourd’hui</span></div>
-        ${called.length ? called.map((c) => `<div class="q-now"><div class="q-big">N° ${c.number}</div><div class="grow"><b>${esc(c.name)}</b><small class="muted">${c.phone ? esc(fmtPhone(c.phone)) + ' · ' : ''}appelé ${timeAgo(c.called_at)}</small></div>
+        ${called.length ? called.map((c) => `<div class="q-now"><div class="q-big">N° ${c.number}</div><div class="grow"><b>${esc(c.name)}</b><small class="muted">${c.phone ? esc(fmtPhone(c.phone)) + ' · ' : ''}appelé ${timeAgo(c.called_at)}</small>${qItems(c)}</div>
           <div class="q-btns"><button class="btn btn-xs btn-light" type="button" data-action="q-recall" data-id="${c.id}">Rappeler</button><button class="btn btn-xs btn-light" type="button" data-action="q-set" data-s="absent" data-id="${c.id}">Absent</button><button class="btn btn-xs btn-green" type="button" data-action="q-set" data-s="servi" data-id="${c.id}">Servi</button></div></div>`).join('')
           : '<p class="muted" style="margin:6px 0 14px">Personne au guichet pour le moment.</p>'}
         <button class="btn btn-block q-next" type="button" data-action="q-next" ${waiting.length ? '' : 'disabled'}>${icon('arrow')} ${called.length ? 'Servi, appeler le suivant' : 'Appeler le suivant'}${waiting.length ? ` (N° ${waiting[0].number})` : ''}</button></div>
@@ -744,7 +745,7 @@ function pageQueue() {
         <p class="muted" style="font-size:13px;margin-top:10px">Les clients prennent leur ticket sur la boutique, page « Guichet ». La file repart de zéro chaque jour.</p></div></div>
     <div class="grid g2">
       <div class="panel"><div class="panel-head"><h2>File d’attente (${waiting.length})</h2></div>
-        ${waiting.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>N°</th><th>Client</th><th class="n">Attend depuis</th><th></th></tr></thead><tbody>${waiting.map((w, i) => `<tr${i === 0 ? ' class="q-first"' : ''}><td><b>${w.number}</b></td><td>${esc(w.name)}${w.phone ? `<br><small class="muted">${esc(fmtPhone(w.phone))}</small>` : ''}</td><td class="n">${mins(w.created_at)} min</td>
+        ${waiting.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>N°</th><th>Client</th><th class="n">Attend depuis</th><th></th></tr></thead><tbody>${waiting.map((w, i) => `<tr${i === 0 ? ' class="q-first"' : ''}><td><b>${w.number}</b></td><td>${esc(w.name)}${w.phone ? `<br><small class="muted">${esc(fmtPhone(w.phone))}</small>` : ''}${qItems(w)}</td><td class="n">${mins(w.created_at)} min</td>
           <td class="n"><button class="btn btn-xs btn-light" type="button" data-action="q-call" data-id="${w.id}">Appeler</button> <button class="icon-btn" type="button" data-action="q-set" data-s="annule" data-id="${w.id}" aria-label="Retirer">${icon('x')}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Personne n’attend.</p>'}</div>
       <div class="panel"><div class="panel-head"><h2>Terminés</h2></div>
         ${done.length ? `<div class="table-wrap"><table class="t"><tbody>${done.slice(0, 30).map((x) => `<tr><td><b>${x.number}</b></td><td>${esc(x.name)}</td><td><span class="badge ${lbl[x.status][1]}">${lbl[x.status][0]}</span></td><td class="n muted">${x.done_at ? fmtTime(x.done_at) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucun pour le moment.</p>'}</div></div>`;
