@@ -1,6 +1,6 @@
 // Shoppy by MSD — service worker minimal : fichiers statiques en cache, page hors connexion.
 // Les pages et les données ne sont jamais servies périmées : réseau d'abord.
-const STATIC = "shoppy-static-v1";
+const STATIC = "shoppy-static-v2"; // changer la version vide le cache des anciennes images (logo du 2026-11-29)
 const OFFLINE = "/hors-ligne";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(STATIC).then((c) => c.addAll([OFFLINE, "/icon-192.png"])).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
