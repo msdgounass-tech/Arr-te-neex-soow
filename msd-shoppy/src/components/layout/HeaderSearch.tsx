@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { compressImage } from "@/lib/compress";
 import { toast } from "@/components/ui/toast";
+import { saveSearch } from "@/lib/search-history";
 
 async function toBase64(file: File) {
   const buf = new Uint8Array(await file.arrayBuffer());
@@ -11,20 +12,16 @@ async function toBase64(file: File) {
   return btoa(bin);
 }
 
-/** Recherche texte (?q=…) ou par photo : la photo est transformée en requête par Shoppy AI, puis la recherche normale s'applique. */
-export function HeaderSearch({ large = false, placeholder = "Rechercher un produit, une boutique…" }: { large?: boolean; placeholder?: string }) {
+/** Bouton « recherche par photo » : la photo devient une requête (Shoppy AI), puis la recherche normale s'applique. */
+export function PhotoSearchButton({ className = "", size = 20, onBusy }: { className?: string; size?: number; onBusy?: (b: boolean) => void }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-
+  const set = (b: boolean) => { setBusy(b); onBusy?.(b); };
   async function byPhoto(f: File | undefined) {
     if (!f) return;
-    setBusy(true);
+    set(true);
     try {
-      // Réduction de la photo dans le téléphone (moins de données). Si le format n'est pas lisible par le navigateur,
-      // la photo d'origine est envoyée telle quelle quand c'est possible (JPEG, PNG, WebP de moins de 1 Mo).
       let c: File;
       try { c = (await compressImage(f, 768, 0.8)).file; }
       catch {
@@ -35,25 +32,35 @@ export function HeaderSearch({ large = false, placeholder = "Rechercher un produ
       const r = await fetch("/api/ai/photo-search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaType, data: await toBase64(c) }) });
       const json = await r.json().catch(() => ({}));
       if (!r.ok || !json.query) { toast(json.error ?? "Recherche par photo impossible.", "error", 5000); return; }
-      setQ(json.query);
+      saveSearch(json.query);
       router.push(`/explorer?q=${encodeURIComponent(json.query)}&photo=${encodeURIComponent(json.label ?? "")}`);
     } catch { toast("Recherche par photo impossible. Vérifiez votre connexion.", "error"); }
-    finally { setBusy(false); if (file.current) file.current.value = ""; }
+    finally { set(false); if (file.current) file.current.value = ""; }
   }
-
   return (
-    <form role="search" action="/explorer" onSubmit={(e) => { e.preventDefault(); router.push(`/explorer${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`); }}
-      className="relative w-full">
+    <label className={`press grid cursor-pointer place-items-center rounded-full text-slate hover:bg-mist hover:text-ink ${busy ? "animate-pulse" : ""} ${className}`}
+      aria-label="Rechercher avec une photo" title="Rechercher avec une photo">
+      <Icon name="image" size={size} />
+      <input ref={file} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => void byPhoto(e.target.files?.[0])} />
+    </label>
+  );
+}
+
+/** Recherche texte (?q=…) ou par photo. */
+export function HeaderSearch({ large = false, placeholder = "Rechercher un produit, une boutique…" }: { large?: boolean; placeholder?: string }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form role="search" action="/explorer" className="relative w-full"
+      onSubmit={(e) => { e.preventDefault(); const t = q.trim(); if (t) saveSearch(t); router.push(`/explorer${t ? `?q=${encodeURIComponent(t)}` : ""}`); }}>
       <label htmlFor={large ? "search-hero" : "search-header"} className="sr-only">Rechercher</label>
       <Icon name="search" size={large ? 22 : 18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate" />
       <input id={large ? "search-hero" : "search-header"} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
         placeholder={busy ? "Shoppy AI regarde votre photo…" : placeholder} enterKeyHint="search" autoComplete="off" disabled={busy}
         className={`w-full rounded-full border border-line bg-white text-ink placeholder:text-slate focus:border-transparent focus:outline-2 focus:outline-orange-strong ${large ? "h-14 pl-12 pr-40 text-base shadow-sm" : "h-11 pl-11 pr-12 text-sm"}`} />
-      <label className={`press absolute top-1/2 grid -translate-y-1/2 cursor-pointer place-items-center rounded-full text-slate hover:bg-mist hover:text-ink ${large ? "right-[7.25rem] h-11 w-11" : "right-1 h-9 w-9"} ${busy ? "animate-pulse" : ""}`}
-        aria-label="Rechercher avec une photo" title="Rechercher avec une photo">
-        <Icon name="image" size={large ? 22 : 18} />
-        <input ref={file} type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => void byPhoto(e.target.files?.[0])} />
-      </label>
+      <PhotoSearchButton onBusy={setBusy} size={large ? 22 : 18} className={`absolute top-1/2 -translate-y-1/2 ${large ? "right-[7.25rem] h-11 w-11" : "right-1 h-9 w-9"}`} />
       {large && <button type="submit" className="btn btn-primary press absolute right-1.5 top-1/2 h-11 -translate-y-1/2" disabled={busy}>Chercher</button>}
     </form>
   );

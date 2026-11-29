@@ -147,11 +147,11 @@ export function ProductForm({ product, images: initialImages, variants: initialV
             ))}
             {Array.from({ length: uploading }).map((_, i) => <li key={`u${i}`} className="skeleton aspect-square rounded-xl" aria-label="Envoi en cours" />)}
             {images.length + uploading < 8 && (
-              <li><label className="press flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-xs text-slate hover:border-[#cfd3db]">
-                <Icon name="upload" /> Ajouter<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { startEdit(e.target.files); e.target.value = ""; }} /></label></li>
+              <li><label className="press flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-orange/40 bg-orange-soft/40 text-xs font-semibold text-orange-text hover:border-orange">
+                <Icon name="plus" size={22} /> Ajouter<input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { startEdit(e.target.files); e.target.value = ""; }} /></label></li>
             )}
           </ul>
-          <p className="hint">Lumière du jour, fond uni, plusieurs angles. Avant l'envoi, vous pouvez cadrer, éclairer et ajouter une inscription sur chaque photo.</p>
+          <p className="hint">Lumière du jour, fond uni, plusieurs angles. La première photo est celle affichée dans les listes.</p>
         </section>
 
         <section className="card space-y-4 p-5">

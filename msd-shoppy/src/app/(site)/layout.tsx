@@ -4,6 +4,8 @@ import { Footer } from "@/components/layout/Footer";
 import { Providers } from "@/components/layout/Providers";
 import { SetupNotice } from "@/components/ui/bits";
 import { getUser } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { readLang } from "@/lib/i18n";
 import { isDemoMode, isSupabaseConfigured } from "@/lib/env";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -19,12 +21,13 @@ async function unreadCount(userId: string | undefined) {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
   const unread = await unreadCount(user?.id);
+  const lang = readLang((await cookies()).get("lang")?.value);
   return (
     <Providers userId={user?.id ?? null}>
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
         Aller au contenu
       </a>
-      <Header signedIn={Boolean(user)} unread={unread} />
+      <Header signedIn={Boolean(user)} unread={unread} lang={lang} />
       <GuestOrderClaimer signedIn={Boolean(user)} />
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (

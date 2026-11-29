@@ -566,3 +566,33 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.ok(pg_temp.fails($$select public.reply_claim(current_setting('test.claim')::uuid, 'Encore une question')$$, 'RECLAMATION_CLOSE'), 'réclamation close : plus de messages');
 select pg_temp.ok((select count(*) >= 2 from public.notifications where user_id = auth.uid() and link like '/reclamations/%'), 'le client est notifié des réponses et de la décision');
 reset role;
+
+-- ── Niches, boutiques suivies, recherches tendance, annonces (migration 21)
+reset role;
+select pg_temp.ok((select count(*) >= 8 from public.domains where slug in ('immobilier', 'services', 'emplois', 'bebes', 'animaux', 'equipement', 'construction', 'entreprise')), 'nouvelles niches disponibles');
+select pg_temp.ok((select count(*) >= 3 from public.categories c join public.domains d on d.id = c.domain_id where d.slug = 'immobilier'), 'chaque nouvelle niche a ses catégories');
+-- Le client C suit la boutique d'Awa : une publication le prévient, une rafale ne l'inonde pas.
+insert into public.favorite_shops (user_id, shop_id) select '00000000-0000-0000-0000-00000000000c', id from public.shops where name = 'Awa Couture' on conflict do nothing;
+delete from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and kind = 'shop';
+update public.products set status = 'draft' where slug = 'pagne-tisse-main';
+update public.products set status = 'published' where slug = 'pagne-tisse-main';
+select pg_temp.ok((select count(*) = 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and kind = 'shop' and link = '/p/pagne-tisse-main'), 'abonné prévenu de la nouveauté');
+update public.products set status = 'draft' where slug = 'pagne-tisse-main';
+update public.products set status = 'published' where slug = 'pagne-tisse-main';
+select pg_temp.ok((select count(*) = 1 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and kind = 'shop'), 'pas plus d''une notification toutes les 6 heures par boutique');
+select pg_temp.ok((select count(*) = 0 from public.notifications n join public.shops s on s.owner_id = n.user_id where s.name = 'Awa Couture' and n.kind = 'shop' and n.title like 'Nouveauté chez%'), 'le vendeur n''est pas notifié de ses propres produits');
+-- Recherches tendance : seulement au-delà de 3 visiteurs distincts.
+insert into public.search_log (term, results, visitor) select 'boubou', 5, 's:v' || g from generate_series(1, 3) g;
+insert into public.search_log (term, results, visitor) values ('terme-rare', 5, 's:seul');
+select pg_temp.as_anon();
+select pg_temp.ok((select count(*) = 1 from public.trending_searches(10) where term = 'boubou'), 'recherche tendance visible (3 visiteurs)');
+select pg_temp.ok((select count(*) = 0 from public.trending_searches(10) where term = 'terme-rare'), 'recherche isolée jamais affichée');
+-- Annonces : lecture publique, écriture réservée à l'administration.
+select pg_temp.ok((select count(*) >= 1 from public.home_announcements), 'annonces de l''accueil lisibles');
+select pg_temp.ok(pg_temp.fails($$insert into public.home_announcements (title) values ('Pirate')$$, null), 'un visiteur ne peut pas créer d''annonce');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(pg_temp.fails($$insert into public.home_announcements (title) values ('Pub vendeur')$$, null), 'un vendeur ne peut pas créer d''annonce');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+insert into public.home_announcements (title, subtitle, href, emoji) values ('Soldes de fin d''année', 'Test', '/explorer', '🎉');
+select pg_temp.ok((select count(*) = 1 from public.home_announcements where title = 'Soldes de fin d''année'), 'l''administration publie une annonce');
+reset role;

@@ -16,6 +16,7 @@ import { ReviewSummary } from "@/components/shop/ReviewSummary";
 import { AskProduct } from "@/components/product/AskProduct";
 import { CompareButton } from "@/components/product/Compare";
 import { SITE } from "@/lib/site";
+import { RecordView } from "@/components/product/RecordView";
 
 export const revalidate = 60;
 
@@ -66,12 +67,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <div className="grid gap-6 md:grid-cols-2 md:gap-10">
         <Gallery images={images} title={product.title} />
         <div>
-          <h1 className="text-2xl font-bold leading-tight md:text-3xl">{product.title}</h1>
+          <RecordView slug={product.slug} title={product.title} price={product.price} image={images[0]?.url ?? null} />
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-[1.45rem] font-bold leading-tight md:text-3xl">{product.title}</h1>
+            <div className="flex shrink-0 gap-1"><ShareButton url={`/p/${product.slug}`} title={product.title} shopId={shop.id} productId={product.id} compact /></div>
+          </div>
           {shop.is_demo && <p className="mt-2 inline-flex rounded-full bg-mist px-3 py-1 text-xs font-semibold text-slate">Produit de démonstration</p>}
           <div className="mt-2"><TrustMini trust={trust} shopSlug={shop.slug} /></div>
           <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
           <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
-          <div className="mt-3 flex flex-wrap gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><ShareButton url={`/p/${product.slug}`} title={product.title} shopId={shop.id} productId={product.id} /><CompareButton productId={product.id} /></div>
+          <div className="mt-3 flex flex-wrap gap-2"><FavoriteButton productId={product.id} shopId={shop.id} variant="button" /><CompareButton productId={product.id} /></div>
 
           <Link href={`/b/${shop.slug}`} className="card press mt-6 flex items-center gap-3 p-3">
             <ShopAvatar shop={shop} size={48} />
@@ -96,14 +101,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <section className="mt-6"><h2 className="mb-2 font-semibold">Retours et échanges</h2>
             <p className="flex items-start gap-2 text-sm"><Icon name="shield" size={18} className="mt-0.5 text-orange-text" />
               <span className="whitespace-pre-line">{shop.return_policy || "Le vendeur n'a pas précisé sa politique de retour. Demandez-lui les conditions d'échange avant de commander."}</span></p>
-            <p className="mt-2 text-xs text-slate">En cas de problème après la commande, signalez-le depuis le suivi : le vendeur doit répondre sous 48 heures, puis Shoppy by MSD peut arbitrer.</p>
           </section>
           <section className="mt-6"><h2 className="mb-2 font-semibold">Description</h2>
             <div className="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink/90">{product.description || "Le vendeur n'a pas encore ajouté de description. Contactez-le pour plus de détails."}</div>
           </section>
           <AskProduct productId={product.id} title={product.title} whatsapp={shop.public_whatsapp} />
           <ReviewSummary shopId={shop.id} />
-          <p className="mt-6 rounded-2xl bg-mist p-4 text-xs text-slate">Le paiement et la livraison se règlent directement avec le vendeur. Une commande passée sur Shoppy by MSD vous permet de suivre son statut et de laisser un avis vérifié.</p>
         </div>
       </div>
       {others.length > 0 && (

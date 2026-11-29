@@ -8,9 +8,9 @@ import { Icon } from "@/components/ui/Icon";
 export function ProductCard({ p, trust, priority = false }: { p: ProductCardData; trust?: Trust; priority?: boolean }) {
   const discount = p.compare_at_price && p.compare_at_price > p.price ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0;
   return (
-    <article className="card-interactive group rounded-2xl">
+    <article className="card-interactive group overflow-hidden rounded-2xl border border-line/80 bg-white">
       <Link href={`/p/${p.slug}`} className="block">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-mist">
+        <div className="relative aspect-square overflow-hidden bg-mist">
           {p.image ? (
             <FadeImage src={p.image.url} alt={p.title} fill sizes="(min-width: 1024px) 22vw, (min-width: 768px) 30vw, 48vw"
               priority={priority} className="card-zoom object-cover" />
@@ -21,10 +21,10 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
           {p.availability === "out_of_stock" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-ink/85 py-1 text-center text-xs font-semibold text-white">Rupture de stock</span>}
           {p.availability === "on_order" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold text-ink shadow-sm">Sur commande</span>}
         </div>
-        <div className="px-1 pb-1 pt-2.5">
+        <div className="px-2.5 pb-2.5 pt-2">
           <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug">{p.title}</h3>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-[1.05rem] font-bold tracking-tight text-ink">{formatPrice(p.price)}</span>
+            <span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.price)}</span>
             {discount > 0 && <s className="text-xs text-slate">{formatPrice(p.compare_at_price)}</s>}
           </p>
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate">
@@ -44,7 +44,7 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
 
 export function ProductGrid({ items, trust = {}, priorityCount = 0 }: { items: ProductCardData[]; trust?: Record<string, Trust>; priorityCount?: number }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {items.map((p, i) => <li key={p.id}><ProductCard p={p} trust={trust[p.shop.id]} priority={i < priorityCount} /></li>)}
     </ul>
   );
