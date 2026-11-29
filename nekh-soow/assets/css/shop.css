@@ -613,7 +613,7 @@ body.intro-on { overflow: hidden; }
 .q-promo > svg { width: 28px; height: 28px; color: var(--bleu, #1f4796); flex: none; }
 .q-promo > svg:last-child { width: 18px; color: var(--ink-3); margin-left: auto; }
 .q-promo small { display: block; color: var(--ink-2); font-size: 13.5px; }
-.q-title { display: flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 12px; }
+.view h2.q-title { display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 1.2; margin: 0 0 12px; }
 .q-title svg { width: 22px; height: 22px; color: var(--gold); }
 .q-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 16px; }
 .q-board > div { background: #fff; border-radius: 14px; padding: 12px 10px; text-align: center; box-shadow: 0 6px 18px -12px rgba(0, 0, 0, .35); }
@@ -650,3 +650,10 @@ body.intro-on { overflow: hidden; }
 .psearch input::-webkit-search-cancel-button { display: none; }
 .psearch-x { border: 0; background: var(--surface-2); color: var(--ink-2); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; flex: none; }
 .psearch-x svg { width: 14px; height: 14px; }
+.q-card { margin-top: 14px; }
+.q-order { margin: 4px 0 8px; }
+.q-order small { color: var(--ink-3); }
+.q-total { border-top: 1px dashed var(--line-2); margin-top: 6px; padding-top: 8px; }
+.q-attach { margin: 4px 0 14px; }
+.q-attach .switch { margin-bottom: 8px; }
+.q-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }

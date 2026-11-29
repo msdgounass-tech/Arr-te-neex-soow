@@ -408,3 +408,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 .q-set { display: grid; gap: 12px; margin-top: 14px; }
 .t tr.q-first td { background: #fff8e6; }
 @media (max-width: 560px) { .q-now { flex-wrap: wrap; } .q-btns { width: 100%; justify-content: stretch; } .q-btns .btn { flex: 1; } }
+.q-items { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; font-size: 13px; color: #3b4a63; background: #fff8e6; border-radius: 8px; padding: 6px 8px; }
+.q-items svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: #d9951f; }
+.q-items span { flex: 1; }
+.q-items b { white-space: nowrap; }

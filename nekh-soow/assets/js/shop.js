@@ -781,6 +781,13 @@ document.addEventListener('click', async (e) => {
       try { await S.api.queueCancel(t.token); toast('Vous avez quitté la file', 'info'); } catch (err) { toast(errMsg(err), 'error'); }
       S.qKey = ''; render(); break;
     }
+    case 'queue-items': {
+      const tk = store.get(TICKET_KEY); if (!tk || !cartLines().length) break;
+      t.classList.add('is-loading');
+      try { const q = await S.api.queueSetItems(tk.token, cartItems()); cart = []; saveCart(); renderCart(); S.qKey = ''; const box = $('#q-live'); if (box) box.innerHTML = qTicketHtml(q, tk); toast('Commande jointe à votre ticket', 'success'); }
+      catch (err) { toast(/ns_queue_set_items|PGRST202/i.test(String(err?.message) + err?.code) ? 'Fonction bientôt disponible' : errMsg(err), 'error'); t.classList.remove('is-loading'); }
+      break;
+    }
     case 'queue-new': store.del(TICKET_KEY); render(); break;
     case 'loyal-change': S.loyalPhone = null; store.del('ns-loyal-phone'); viewLoyalty(); break;
     case 'remove-promo': S.co.promo = null; $('#promo-box').innerHTML = promoBox(); renderTotals(); break;
@@ -874,6 +881,16 @@ async function viewLoyalty() {
 // ---------------------------------------------------------------------------
 const TICKET_KEY = 'ns-ticket';
 const qHead = `<div class="page-head"><h1 class="page-title">Guichet</h1><p>Vous êtes à la boutique ? Prenez votre ticket depuis votre téléphone, suivez votre tour et sachez combien de personnes sont devant vous.</p></div>`;
+const cartItems = () => cartLines().map((l) => ({ format_id: l.fid, qty: l.qty }));
+const qItemsHtml = (items, total) => `<div class="q-order">${items.map((i) => `<div class="sum-line"><span>${i.qty} × ${esc(i.product)} <small>(${esc(i.format)})</small></span><b>${money(i.price * i.qty)}</b></div>`).join('')}<div class="sum-line q-total"><span>Total à payer au guichet</span><b>${money(total)}</b></div></div>`;
+function qOrderBox(q) {
+  if (!['attente', 'appele'].includes(q.status)) return q.items?.length ? `<div class="card q-card"><h2 class="q-title">${icon('bag')} Ma commande</h2>${qItemsHtml(q.items, q.total)}</div>` : '';
+  const has = q.items?.length; const inCart = cartLines().length;
+  return `<div class="card q-card"><h2 class="q-title">${icon('bag')} Ma commande</h2>
+    ${has ? `${qItemsHtml(q.items, q.total)}<p class="hint">Nous la préparons pendant que vous attendez.</p>` : '<p class="hint">Ajoutez vos produits à votre ticket : nous les préparons pendant que vous attendez.</p>'}
+    <p class="q-actions">${inCart ? `<button class="btn" type="button" data-action="queue-items">${icon('plus')} ${has ? 'Remplacer par mon panier' : 'Ajouter mon panier'} (${cartCount()} article${cartCount() > 1 ? 's' : ''})</button>` : ''}
+      <a class="btn ${inCart ? 'btn-light' : ''}" href="#/menu">${icon('menu')} ${has || inCart ? 'Modifier mes produits' : 'Choisir mes produits'}</a></p></div>`;
+}
 const qWait = (n, min) => (n ? `environ ${n * min} min` : 'aucune attente');
 function qAlert() {
   try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch { /* ignore */ }
@@ -905,6 +922,7 @@ function qTicketHtml(q, saved) {
       <div><small>En attente</small><b>${q.waiting}</b></div>
       <div><small>Votre attente</small><b>${st === 'attente' ? qWait(q.ahead + 1, q.minutes) : '–'}</b></div>
     </div>
+    ${qOrderBox(q)}
     ${['attente', 'appele'].includes(st) ? `<p class="hint q-hint">${icon('bell')} Cette page se met à jour toute seule. Gardez-la ouverte : votre téléphone sonnera et vibrera quand ce sera votre tour.</p>` : ''}
     <p class="q-actions">${st === 'attente' ? '<button class="btn btn-light" type="button" data-action="queue-leave">Quitter la file</button>' : ''}
       ${['servi', 'absent', 'annule'].includes(st) ? '<button class="btn" type="button" data-action="queue-new">Prendre un nouveau ticket</button>' : ''}</p>`;
@@ -944,6 +962,8 @@ async function viewQueue() {
       <h2 class="q-title">${icon('users')} Prendre mon ticket</h2>
       <label class="field"><span>Votre prénom</span><input class="input" name="name" autocomplete="given-name" maxlength="40" required value="${esc(u.name || me.name || '')}"></label>
       <label class="field"><span>Téléphone <small>(facultatif)</small></span><div class="input-group"><span>+221</span><input name="phone" type="tel" inputmode="tel" placeholder="77 123 45 67" value="${esc(fmtPhone(u.phone || me.phone || ''))}"></div><small class="hint">Pour retrouver votre ticket si vous changez de téléphone.</small></label>
+      ${cartLines().length ? `<div class="q-attach"><label class="switch"><input type="checkbox" name="attach" checked> Joindre ma commande au ticket</label>${qItemsHtml(cartLines().map((l) => ({ product: l.p.name, format: l.f.name, price: l.f.price, qty: l.qty })), cartTotal())}</div>`
+        : `<p class="hint q-attach">Vous pouvez aussi <a href="#/menu">choisir vos produits</a> avant : ils seront joints à votre ticket et préparés pendant votre attente.</p>`}
       <button class="btn btn-block" type="submit">Prendre mon ticket</button></form>`}
   </div></div>`;
 }
@@ -953,7 +973,9 @@ async function takeTicket(f) {
   if (phone && !normalizePhone(phone)) return toast('Numéro invalide : 9 chiffres', 'error');
   const btn = f.querySelector('[type=submit]'); btn.classList.add('is-loading'); btn.disabled = true;
   try {
-    const q = await S.api.queueTake(name, phone);
+    const items = fd.get('attach') ? cartItems() : [];
+    const q = await S.api.queueTake(name, phone, items);
+    if (items.length) { cart = []; saveCart(); renderCart(); }
     store.set(TICKET_KEY, { token: q.token, day: q.day, ahead0: q.ahead }); store.set('ns-q-me', { name, phone });
     try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch { /* débloque le son sur mobile */ }
     toast(`Ticket N° ${q.number} pris`, 'success'); viewQueue();
