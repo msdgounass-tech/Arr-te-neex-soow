@@ -7,32 +7,29 @@ export type Announcement = { id: string; title: string; subtitle: string; href: 
 
 /**
  * Barre d'annonces de l'accueil (gérée dans /admin/annonces) : une annonce à la fois, pleine largeur, qui défile
- * automatiquement toutes les 4 s en boucle. Glisser du doigt pour passer à la suivante ou revenir ; pause de 6 s après
- * un toucher. Sans animation de glissement si l'utilisateur a demandé de réduire les animations.
+ * automatiquement toutes les 4 s en boucle. Glisser du doigt pour passer à la suivante ou revenir ;
+ * aucune pause. Sans animation de glissement si l'utilisateur a demandé de réduire les animations.
  */
 export function AnnouncementCarousel({ items }: { items: Announcement[] }) {
   const [i, setI] = useState(0);
   const [reduced, setReduced] = useState(false);
-  const pausedUntil = useRef(0);
-  const startX = useRef<number | null>(null);
+    const startX = useRef<number | null>(null);
   const n = items.length;
 
   useEffect(() => { setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  // Défilement continu, sans pause : chaque annonce reste 4 s (le compte repart après un glissement du doigt).
   useEffect(() => {
     if (n < 2) return;
-    const t = setInterval(() => {
-      if (document.hidden || Date.now() < pausedUntil.current) return;
-      setI((x) => (x + 1) % n);
-    }, 4000);
-    return () => clearInterval(t);
-  }, [n]);
+    const t = setTimeout(() => setI((x) => (x + 1) % n), 4000);
+    return () => clearTimeout(t);
+  }, [i, n]);
 
-  const go = (k: number) => { pausedUntil.current = Date.now() + 6000; setI(((k % n) + n) % n); };
+  const go = (k: number) => setI(((k % n) + n) % n);
 
   return (
     <section aria-label="Annonces" aria-roledescription="carrousel" className="mt-5 md:mx-auto md:max-w-2xl">
       <div className="overflow-hidden rounded-2xl shadow-[0_8px_24px_-14px_rgb(23_32_51/0.35)]"
-        onTouchStart={(e) => { startX.current = e.touches[0].clientX; pausedUntil.current = Date.now() + 6000; }}
+        onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (startX.current == null) return;
           const dx = e.changedTouches[0].clientX - startX.current; startX.current = null;
