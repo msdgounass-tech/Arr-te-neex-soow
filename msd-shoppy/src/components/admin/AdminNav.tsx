@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 
 const LINKS = [
   ["/admin", "Vue d'ensemble", "grid"], ["/admin/paiements", "Paiements", "wallet"], ["/admin/boutiques", "Boutiques", "store"],
-  ["/admin/produits", "Produits", "tag"], ["/admin/moderation", "Annonces à vérifier", "shield"], ["/admin/verifications", "Identités", "badge"], ["/admin/commandes", "Commandes", "package"], ["/admin/utilisateurs", "Utilisateurs", "user"],
+  ["/admin/produits", "Produits", "tag"], ["/admin/moderation", "Annonces à vérifier", "shield"], ["/admin/petites-annonces", "Petites annonces", "list"], ["/admin/verifications", "Identités", "badge"], ["/admin/commandes", "Commandes", "package"], ["/admin/utilisateurs", "Utilisateurs", "user"],
   ["/admin/signalements", "Signalements", "flag"], ["/admin/reclamations", "Réclamations", "flag"], ["/admin/avis", "Avis", "star"], ["/admin/ia", "Shoppy AI", "sparkles"], ["/admin/demande", "Demande", "chart"], ["/admin/annonces", "Annonces", "bell"], ["/admin/formation", "Formation", "bulb"],
 ] as const;
 

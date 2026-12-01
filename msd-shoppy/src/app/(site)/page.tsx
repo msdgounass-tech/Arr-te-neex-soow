@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ProductGrid, ProductRail } from "@/components/product/ProductCard";
 import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { AnnouncementCarousel, type Announcement } from "@/components/home/AnnouncementCarousel";
+import { ClassifiedCard } from "@/components/classifieds/ClassifiedCard";
+import type { Classified } from "@/lib/classifieds";
 import { CartReminder } from "@/components/cart/CartReminder";
 import { Icon } from "@/components/ui/Icon";
 import { getCategories, getDomains, getTrustMap, searchProducts } from "@/lib/queries";
@@ -37,6 +39,8 @@ export default async function HomePage() {
       : Promise.resolve({ data: [] }),
     isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
   ]);
+  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds", { p_limit: 4 }) : { data: [] };
+  const classifieds = (cls ?? []) as Classified[];
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items].map((p) => p.shop.id));
   // Tri par ce qui marche le plus (consultations, paniers, commandes sur 30 jours) ; « Tendance » reste en tête.
   const score = new Map(((activity ?? []) as { kind: string; slug: string; score: number }[]).map((a) => [`${a.kind}:${a.slug}`, Number(a.score)]));
@@ -70,6 +74,19 @@ export default async function HomePage() {
               </Link>
             </li>))}
         </ul>
+      </section>
+
+      {/* Petites annonces : demandes et offres de services entre particuliers. */}
+      <section aria-labelledby="pa-title" className="container-page mt-8">
+        <div className="rounded-3xl bg-ink p-5 text-white md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 id="pa-title" className="text-lg font-bold">Petites annonces</h2>
+              <p className="text-sm text-white/80">Besoin d'un chauffeur, d'un service, d'un emploi ? Publiez gratuitement ou trouvez près de chez vous.</p></div>
+            <div className="flex gap-2"><Link href="/petites-annonces" className="btn btn-sm press bg-white text-ink">Voir les annonces</Link>
+              <Link href="/petites-annonces/nouvelle" className="btn btn-sm btn-primary press">Publier</Link></div>
+          </div>
+          {classifieds.length > 0 && <ul className="mt-4 grid gap-2 text-ink md:grid-cols-2">{classifieds.map((c) => <li key={c.id}><ClassifiedCard c={c} /></li>)}</ul>}
+        </div>
       </section>
 
       {trending.items.length > 0 && <Section title={t(lang, "trending")} href="/explorer?tri=popular"><ProductRail items={trending.items} trust={trust} priority /></Section>}

@@ -1,0 +1,60 @@
+"use server";
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { supabaseServer } from "@/lib/supabase/server";
+import { friendlyError, type ActionResult } from "@/lib/errors";
+import { CL_CATEGORIES } from "@/lib/classifieds";
+
+// Petites annonces : chaque règle (compte, limites, contenus interdits, numéro protégé) est vérifiée en base (migration 32).
+const schema = z.object({
+  kind: z.enum(["demande", "offre"]),
+  category: z.enum(CL_CATEGORIES.map((c) => c.value) as [string, ...string[]]),
+  title: z.string().trim().min(5, "Titre trop court (5 caractères minimum).").max(80),
+  body: z.string().trim().min(10, "Décrivez votre besoin en quelques mots (10 caractères minimum).").max(1500),
+  region: z.string().trim().min(2, "Choisissez une région."),
+  city: z.string().trim().max(60).default(""),
+  budget: z.string().trim().regex(/^\d{0,9}$/, "Budget en francs CFA, sans espace.").transform((v) => (v ? Number(v) : null)),
+  phone: z.string().trim().min(9, "Indiquez votre numéro."),
+  terms: z.literal("on", { message: "Acceptez les règles de publication." }),
+});
+
+export async function createClassifiedAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const p = schema.safeParse(Object.fromEntries(form));
+  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Annonce invalide." };
+  const d = p.data;
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("create_classified", { p_kind: d.kind, p_category: d.category, p_title: d.title, p_body: d.body,
+    p_region: d.region, p_city: d.city, p_budget: d.budget, p_phone: d.phone });
+  if (error) return { ok: false, error: friendlyError(error) };
+  const r = data as { id: string; status: string };
+  revalidatePath("/petites-annonces");
+  redirect(`/petites-annonces/${r.id}${r.status === "pending" ? "?verif=1" : "?publie=1"}`);
+}
+
+/** Numéro de l'auteur : une annonce à la fois, compte connecté obligatoire (limite en base). */
+export async function classifiedContactAction(id: string): Promise<{ ok: true; phone: string } | { ok: false; error: string }> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Annonce introuvable." };
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("classified_contact", { p_id: id });
+  if (error || !data) return { ok: false, error: friendlyError(error) };
+  return { ok: true, phone: String(data) };
+}
+
+export async function setClassifiedStatusAction(id: string, action: "close" | "renew"): Promise<ActionResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Annonce introuvable." };
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("set_classified_status", { p_id: id, p_action: action });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/compte/annonces"); revalidatePath("/petites-annonces"); revalidatePath(`/petites-annonces/${id}`);
+  return { ok: true, message: action === "close" ? "Annonce clôturée." : "Annonce prolongée de 30 jours." };
+}
+
+export async function moderateClassifiedAction(id: string, action: "publish" | "hide"): Promise<ActionResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "Annonce introuvable." };
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("admin_moderate_classified", { p_id: id, p_action: action, p_note: null });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/admin/petites-annonces"); revalidatePath("/petites-annonces");
+  return { ok: true, message: action === "publish" ? "Annonce publiée." : "Annonce retirée." };
+}
