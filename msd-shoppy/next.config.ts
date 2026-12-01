@@ -11,6 +11,8 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-site" },
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
   // Politique de contenu : scripts, styles, images et connexions limités au site et à Supabase.
   // « unsafe-inline » reste nécessaire aux scripts d'amorçage de Next.js (pas de nonce sur les pages mises en cache).
   { key: "Content-Security-Policy", value: [

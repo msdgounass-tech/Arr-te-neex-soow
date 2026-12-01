@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { supabasePublic } from "@/lib/supabase/public";
+import { createClient } from "@supabase/supabase-js";
+import { publicEnv } from "@/lib/env";
 import { isSupabaseConfigured } from "@/lib/env";
 
 // Limitation des requêtes en deux couches :
@@ -43,6 +44,9 @@ export async function rateLimit(scope: RateScope, ip: string): Promise<boolean> 
   const fp = fingerprint(ip);
   if (!memoryAllow(`${scope}:${fp}`, max, windowMs)) return false;
   if (!isSupabaseConfigured) return true;
-  const { data, error } = await supabasePublic().rpc("rate_check", { p_scope: scope, p_subject: fp });
+  // Appel avec la clé serveur : rate_check est refusé à tout autre appelant (migration 30).
+  const key = process.env.GUEST_ORDER_KEY;
+  const sb = createClient(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, { auth: { persistSession: false }, ...(key ? { global: { headers: { "x-shoppy-guest-key": key } } } : {}) });
+  const { data, error } = await sb.rpc("rate_check", { p_scope: scope, p_subject: fp });
   return error ? true : data !== false;
 }

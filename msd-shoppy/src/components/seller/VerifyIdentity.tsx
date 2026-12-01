@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
 import { submitVerificationAction } from "@/app/actions/seller";
 import { toast } from "@/components/ui/toast";
 
 /** Envoi de la pièce d'identité dans un espace privé (lisible uniquement par vous et l'équipe Shoppy). */
-export function VerifyIdentity({ shopId }: { shopId: string }) {
+export function VerifyIdentity({ shopId: _shopId }: { shopId: string }) {
   const router = useRouter();
   const [f, setF] = useState({ name: "", type: "cni", last4: "" }); const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
@@ -14,11 +13,8 @@ export function VerifyIdentity({ shopId }: { shopId: string }) {
     setErr(null); if (!file) { setErr("Ajoutez une photo nette du document."); return; }
     if (file.size > 5 * 1024 * 1024) { setErr("Fichier trop lourd (5 Mo maximum)."); return; }
     setBusy(true);
-    const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
-    const path = `${shopId}/${crypto.randomUUID()}.${ext}`;
-    const up = await supabaseBrowser().storage.from("kyc").upload(path, file, { contentType: file.type, upsert: false });
-    if (up.error) { setBusy(false); setErr("L'envoi du document a échoué. Réessayez."); return; }
-    const r = await submitVerificationAction({ ...f, path: `kyc/${path}` });
+    const fd = new FormData(); fd.set("name", f.name); fd.set("type", f.type); fd.set("last4", f.last4); fd.set("file", file);
+    const r = await submitVerificationAction(fd);
     setBusy(false);
     if (!r.ok) { setErr(r.error); return; }
     toast(r.message ?? "Envoyé"); router.refresh();

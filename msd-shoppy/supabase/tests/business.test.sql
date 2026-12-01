@@ -770,3 +770,23 @@ select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(j
   '{"recipient_name":"Série","phone":"770000000","region":"Dakar","city":"Dakar"}'::jsonb)$$, 'TROP_DE_COMMANDES_COMPTE'), 'pas plus de 10 commandes en attente par compte');
 reset role;
 
+-- ── Migration 30 : compteur anti-abus réservé au serveur du site.
+select set_config('request.headers', '{}', false);
+select pg_temp.as_anon();
+select pg_temp.ok(pg_temp.fails($$select public.rate_check('photo', 'abcdefgh12345678')$$, 'INTERDIT'), 'compteur anti-abus impossible à appeler hors du site');
+reset role;
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+select pg_temp.ok(public.rate_check('photo', 'abcdefgh12345678'), 'compteur anti-abus utilisable par le site');
+-- ── Migration 31 : double authentification des administrateurs.
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select pg_temp.ok(public.is_platform_admin(), 'administrateur sans double authentification : accès inchangé');
+reset role;
+insert into auth.mfa_factors (user_id, status) values ('00000000-0000-0000-0000-0000000000ad', 'verified');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select pg_temp.ok(not public.is_platform_admin(), 'double authentification activée : mot de passe seul insuffisant pour l''administration');
+select pg_temp.ok(pg_temp.fails($$select public.admin_overview()$$, 'INTERDIT'), 'fonctions d''administration refusées sans le code');
+select set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000ad', 'role', 'authenticated', 'aal', 'aal2')::text, false);
+select pg_temp.ok(public.is_platform_admin(), 'session validée par le code : administration accessible');
+reset role;
+delete from auth.mfa_factors where user_id = '00000000-0000-0000-0000-0000000000ad';

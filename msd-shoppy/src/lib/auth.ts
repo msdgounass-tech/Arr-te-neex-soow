@@ -68,6 +68,9 @@ export async function requireAdmin() {
   await requireUser("/admin");
   const profile = await getProfile();
   if (!profile?.is_platform_admin) redirect("/compte");
+  // Double authentification activée : l'administration exige une session validée par le code (la base l'exige aussi).
+  const { data: aal } = await (await supabaseServer()).auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect("/connexion/verification?suite=/admin");
   return profile;
 }
 

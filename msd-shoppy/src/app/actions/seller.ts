@@ -325,12 +325,28 @@ export async function setTrackingAction(_: ActionResult | null, form: FormData):
   return { ok: true, message: note.trim() ? "Suivi envoyé au client." : "Suivi effacé." };
 }
 
-export async function submitVerificationAction(input: { name: string; type: string; last4: string; path: string }): Promise<ActionResult> {
+/** Pièce d'identité : envoyée au serveur, qui vérifie la taille et le VRAI type du fichier (signature des premiers octets)
+ *  avant de la ranger dans l'espace privé « kyc » ; le dépôt direct depuis le navigateur est refusé par la base (migration 30). */
+export async function submitVerificationAction(form: FormData): Promise<ActionResult> {
   const p = z.object({ name: z.string().trim().min(3, "Indiquez le nom complet (ou la raison sociale).").max(120), type: z.enum(["cni", "passeport", "ninea"]),
-    last4: z.string().trim().regex(/^[A-Za-z0-9]{2,6}$/, "Indiquez les 4 derniers caractères du numéro."), path: z.string().min(5) }).safeParse(input);
+    last4: z.string().trim().regex(/^[A-Za-z0-9]{2,6}$/, "Indiquez les 4 derniers caractères du numéro.") })
+    .safeParse({ name: form.get("name"), type: form.get("type"), last4: form.get("last4") });
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
-  const { sb } = await ctx();
-  const { error } = await sb.rpc("submit_verification", { p_name: p.data.name, p_type: p.data.type, p_last4: p.data.last4, p_path: p.data.path });
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Ajoutez une photo nette du document." };
+  if (file.size > 5 * 1024 * 1024) return { ok: false, error: "Fichier trop lourd (5 Mo maximum)." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff ? { ext: "jpg", type: "image/jpeg" }
+    : bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 ? { ext: "png", type: "image/png" }
+    : bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d ? { ext: "pdf", type: "application/pdf" } : null;
+  if (!kind) return { ok: false, error: "Format non pris en charge : photo JPEG ou PNG, ou document PDF." };
+  const { sb, shop } = await ctx();
+  if (!shop) return { ok: false, error: "Ouvrez d'abord votre boutique." };
+  const path = `${shop.id}/${randomUUID()}.${kind.ext}`;
+  const srv = await supabaseServerGuest();
+  const up = await srv.storage.from("kyc").upload(path, bytes, { contentType: kind.type, upsert: false });
+  if (up.error) return { ok: false, error: "L'envoi du document a échoué. Réessayez." };
+  const { error } = await sb.rpc("submit_verification", { p_name: p.data.name, p_type: p.data.type, p_last4: p.data.last4, p_path: `kyc/${path}` });
   if (error) return { ok: false, error: friendlyError(error) };
   revalidatePath("/vendeur/confiance");
   return { ok: true, message: "Document envoyé. L'équipe Shoppy vous répond par notification." };
