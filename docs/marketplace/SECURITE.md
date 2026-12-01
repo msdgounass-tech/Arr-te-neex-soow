@@ -1,6 +1,6 @@
 # Shoppy by MSD — sécurité, données personnelles et conformité
 
-Audit complet du 2026-11-29 (migrations 24 à 28). Ce document décrit les protections en place, ce qui a été corrigé,
+Audit complet du 2026-11-29 (migrations 24 à 28), puis audit en 14 points du 2026-12-01 (migration 29). Ce document décrit les protections en place, ce qui a été corrigé,
 et ce qui reste à faire par le propriétaire. Toute nouvelle règle sensible vit en base et a son test dans
 `msd-shoppy/supabase/tests/business.test.sql` (lancer `PG_AS=postgres scripts/test-db.sh`).
 
@@ -16,6 +16,9 @@ et ce qui reste à faire par le propriétaire. Toute nouvelle règle sensible vi
 | Boutiques de démonstration | Un vrai client ou un invité ne peut ni y commander ni leur écrire ; numéros de téléphone jamais affichés (ils pourraient appartenir à de vraies personnes) | migration 25, `DemoGate` |
 | Contenus publics | Tendances de recherche limitées aux termes correspondant à de vrais produits publiés ; popularité calculée sur les favoris de vrais comptes | migrations 25, 27 |
 | Navigateur | CSP stricte (scripts, images, connexions limités au site et à Supabase ; vidéos YouTube sans cookie et Vimeo), HSTS, COOP, `X-Frame-Options`, `nosniff`, redirections internes uniquement (`/\…` refusé) | `next.config.ts`, routes `auth/*` |
+| Photos | Envoi uniquement par le serveur (vrai format, taille, nom aléatoire) : le dépôt direct dans « media » exige la clé serveur | migration 29, `storeImage` |
+| Codes promo | Plafond 90 %, verrou contre les commandes simultanées, un usage par client et par boutique ; 10 commandes en attente au plus par compte | migrations 14, 29 |
+| Shoppy AI (absence) | Consignes anti-détournement, réponses parlant de remise/paiement/remboursement remplacées par un message neutre, 20 réponses/jour par conversation et 100 par boutique | `actions/messages.ts`, migration 29 |
 | Authentification | Mot de passe de 8 caractères minimum (serveur et formulaires), rotation des jetons de session, adresses de redirection limitées aux domaines du site | réglages Supabase Auth |
 
 ## Données personnelles (loi n° 2008-12)
@@ -61,4 +64,8 @@ Les renseigner dans Vercel (Settings → Environment Variables, puis redéployer
 6. **Confirmation des e-mails** : aujourd'hui désactivée (inscription immédiate), donc les adresses ne sont pas vérifiées. L'activer dans
    Supabase › Auth une fois l'expéditeur fiable (point 3).
 7. **Option payante non activée (budget zéro)** : la vérification des mots de passe compromis (Have I Been Pwned) exige l'offre Pro de Supabase.
-8. **Option gratuite possible** : un captcha (Cloudflare Turnstile) sur l'inscription et la connexion, avec une clé créée par le propriétaire.
+8. **Activer le captcha (gratuit, déjà intégré au code)** : créer un widget sur dash.cloudflare.com › Turnstile (domaines shoppy-by-msd.vercel.app
+   et msd-shoppy.vercel.app). Mettre la clé **publique** dans Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, puis redéployer) **avant** d'enregistrer
+   la clé **secrète** dans Supabase › Authentication › Attack Protection › Captcha (fournisseur Turnstile) — dans l'autre ordre, plus
+   personne ne pourrait se connecter. Couvre connexion, inscription, mot de passe oublié, démo et commande sans compte.
+9. **Espace de stockage de test vide** « zz-test-entetes » (privé, sans effet) : le supprimer dans Supabase › Storage.
