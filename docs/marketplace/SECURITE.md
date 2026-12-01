@@ -1,6 +1,6 @@
 # Shoppy by MSD — sécurité, données personnelles et conformité
 
-Audit complet du 2026-11-29 (migrations 24 à 28), puis audit en 14 points du 2026-12-01 (migration 29). Ce document décrit les protections en place, ce qui a été corrigé,
+Audit complet du 2026-11-29 (migrations 24 à 28), puis audit en 14 points du 2026-12-01 (migrations 29 à 31). Ce document décrit les protections en place, ce qui a été corrigé,
 et ce qui reste à faire par le propriétaire. Toute nouvelle règle sensible vit en base et a son test dans
 `msd-shoppy/supabase/tests/business.test.sql` (lancer `PG_AS=postgres scripts/test-db.sh`).
 
@@ -19,6 +19,10 @@ et ce qui reste à faire par le propriétaire. Toute nouvelle règle sensible vi
 | Photos | Envoi uniquement par le serveur (vrai format, taille, nom aléatoire) : le dépôt direct dans « media » exige la clé serveur | migration 29, `storeImage` |
 | Codes promo | Plafond 90 %, verrou contre les commandes simultanées, un usage par client et par boutique ; 10 commandes en attente au plus par compte | migrations 14, 29 |
 | Shoppy AI (absence) | Consignes anti-détournement, réponses parlant de remise/paiement/remboursement remplacées par un message neutre, 20 réponses/jour par conversation et 100 par boutique | `actions/messages.ts`, migration 29 |
+| Pièces d'identité | Envoi uniquement par le serveur, type réel vérifié (signature JPEG, PNG ou PDF), 5 Mo, espace privé | migration 30, `submitVerificationAction` |
+| Compteur anti-abus | `rate_check` réservé au serveur du site (il pouvait être rempli en boucle) | migration 30 |
+| Administration | Double authentification (Compte › Sécurité) : une fois activée, les droits d'administration exigent le code à chaque connexion, côté serveur et en base | migration 31, `requireAdmin` |
+| Dépendances | `npm audit` : 0 vulnérabilité (zod 4.6.7, postcss 8.5.23 imposé) | `package.json` |
 | Authentification | Mot de passe de 8 caractères minimum (serveur et formulaires), rotation des jetons de session, adresses de redirection limitées aux domaines du site | réglages Supabase Auth |
 
 ## Données personnelles (loi n° 2008-12)
@@ -52,6 +56,8 @@ Les renseigner dans Vercel (Settings → Environment Variables, puis redéployer
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Adresse de contact publique (de préférence une adresse dédiée) |
 
 ## À faire par le propriétaire
+
+0. **Activer la double authentification sur le compte administrateur** : Compte › Sécurité › « Activer la double authentification », scanner le QR code avec Google Authenticator. Sans elle, le mot de passe seul donne accès à toute l'administration.
 
 1. **Déclarer les traitements à la CDP** (Commission de Protection des Données Personnelles, cdp.sn), y compris les transferts vers les
    États-Unis (Vercel, Anthropic) ; puis renseigner `NEXT_PUBLIC_LEGAL_CDP`.
