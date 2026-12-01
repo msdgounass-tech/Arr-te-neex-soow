@@ -7,6 +7,7 @@ import { friendlyError } from "@/lib/errors";
 import { isSupabaseConfigured } from "@/lib/env";
 import { SITE } from "@/lib/site";
 import { toast } from "@/components/ui/toast";
+import { useCaptcha } from "@/components/ui/Captcha";
 
 type Mode = "signin" | "signup" | "forgot" | "reset";
 
@@ -30,6 +31,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const captcha = useCaptcha();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,23 +44,25 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
     if (mode === "signup" && fullName.length < 2) return setError("Indiquez votre nom.");
     if ((mode === "signup" || mode === "reset") && password.length < 8) return setError("Le mot de passe doit contenir au moins 8 caractères.");
     if (mode === "signup" && !f.get("terms")) return setError("Acceptez les conditions d'utilisation pour créer votre compte.");
+    if (mode !== "reset" && !captcha.ready) return setError("Patientez une seconde : vérification anti-robot en cours.");
     setPending(true);
     const sb = supabaseBrowser();
+    const captchaToken = captcha.token;
     try {
       if (mode === "signin") {
-        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
         if (error) throw error;
         toast("Vous êtes connecté.");
         await goAfterLogin(next, data.user?.id);
         return;
       } else if (mode === "signup") {
-        const { data, error } = await sb.auth.signUp({ email, password, options: {
+        const { data, error } = await sb.auth.signUp({ email, password, options: { captchaToken,
           data: { full_name: fullName, terms_accepted_at: new Date().toISOString(), terms_version: "2026-11-29" }, emailRedirectTo: `${window.location.origin}/auth/callback?suite=${encodeURIComponent(safeNext(next))}` } });
         if (error) throw error;
         if (data.session) { toast("Compte créé. Bienvenue sur Shoppy by MSD."); await goAfterLogin(next, data.user?.id); return; }
         else setSent(true);
       } else if (mode === "forgot") {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?suite=/nouveau-mot-de-passe` });
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?suite=/nouveau-mot-de-passe`, captchaToken });
         if (error) throw error;
         setSent(true);
       } else {
@@ -71,6 +75,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
       setError(friendlyError(err));
     } finally {
       setPending(false);
+      captcha.reset();
     }
   }
 
@@ -115,6 +120,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
         </label>
       )}
       {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+      {mode !== "reset" && captcha.node}
       <button type="submit" disabled={pending} className="btn btn-primary press w-full">
         {pending ? "Patientez…" : { signin: "Se connecter", signup: "Créer mon compte", forgot: "Recevoir le lien", reset: "Enregistrer le mot de passe" }[mode]}
       </button>

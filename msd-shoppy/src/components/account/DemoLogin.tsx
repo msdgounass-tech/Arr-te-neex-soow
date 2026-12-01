@@ -4,23 +4,27 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { friendlyError } from "@/lib/errors";
 import { toast } from "@/components/ui/toast";
 import { Icon } from "@/components/ui/Icon";
+import { useCaptcha } from "@/components/ui/Captcha";
 
 export interface DemoAccount { email: string; name: string; role: string; detail: string; next: string; icon: string }
 
 /** Connexion en un clic à un compte de démonstration (mot de passe de démo public, comptes sans données réelles). */
 export function DemoLogin({ accounts, password }: { accounts: DemoAccount[]; password: string }) {
   const [pending, setPending] = useState<string | null>(null);
+  const captcha = useCaptcha();
   async function go(a: DemoAccount) {
+    if (!captcha.ready) { toast("Patientez une seconde : vérification anti-robot en cours.", "error"); return; }
     setPending(a.email);
     const sb = supabaseBrowser();
     await sb.auth.signOut();
-    const { error } = await sb.auth.signInWithPassword({ email: a.email, password });
-    setPending(null);
+    const { error } = await sb.auth.signInWithPassword({ email: a.email, password, options: { captchaToken: captcha.token } });
+    setPending(null); captcha.reset();
     if (error) { toast(friendlyError(error), "error"); return; }
     toast(`Connecté en tant que ${a.name}`);
     window.location.assign(a.next); return;
   }
-  return (
+  return (<>
+    {captcha.node}
     <ul className="grid gap-3 sm:grid-cols-2">
       {accounts.map((a) => (
         <li key={a.email} className="card flex flex-col p-4">
@@ -35,5 +39,5 @@ export function DemoLogin({ accounts, password }: { accounts: DemoAccount[]; pas
         </li>
       ))}
     </ul>
-  );
+  </>);
 }

@@ -4,15 +4,19 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/ui/Icon";
+import { useCaptcha } from "@/components/ui/Captcha";
 
 /** Au moment de commander sans être connecté : commande rapide sans compte, ou connexion / création de compte. */
 export function GuestGate() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const captcha = useCaptcha();
   async function guest() {
+    if (!captcha.ready) { setError("Patientez une seconde : vérification anti-robot en cours."); return; }
     setBusy(true); setError(null);
-    const { error: e } = await supabaseBrowser().auth.signInAnonymously();
+    const { error: e } = await supabaseBrowser().auth.signInAnonymously({ options: { captchaToken: captcha.token } });
+    captcha.reset();
     if (e) { setError("La commande sans compte est momentanément indisponible. Créez un compte en une minute ou connectez-vous."); setBusy(false); return; }
     router.refresh();
   }
@@ -26,6 +30,7 @@ export function GuestGate() {
           <li>• Vous recevez un code secret pour suivre votre commande.</li>
           <li>• Vous pourrez créer un compte ensuite : vos commandes y seront rattachées.</li>
         </ul>
+        {captcha.node}
         {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <button type="button" className="btn btn-primary press mt-auto" disabled={busy} onClick={() => void guest()}>{busy ? "Patientez…" : "Continuer sans compte"}</button>
       </section>

@@ -64,6 +64,8 @@ const MESSAGES: Record<string, string> = {
   NIVEAU_INVALIDE: "Niveau non reconnu.",
   QUOTA_INVALIDE: "Quota invalide.",
   MODULE_INTROUVABLE: "Module introuvable.",
+  COUPON_DEJA_UTILISE: "Vous avez déjà utilisé ce code promo chez",
+  TROP_DE_COMMANDES_COMPTE: "Vous avez déjà 10 commandes en attente de réponse. Attendez la réponse des vendeurs avant d'en passer d'autres.",
   COUPON_INVALIDE: "Code promo invalide ou expiré pour",
   COUPON_MINIMUM: "Montant minimum non atteint pour le code promo de",
   PARRAIN_DEJA_INDIQUE: "Un parrain est déjà enregistré pour votre boutique.",

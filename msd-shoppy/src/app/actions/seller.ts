@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseServerGuest } from "@/lib/supabase/server";
 import { friendlyError, type ActionResult } from "@/lib/errors";
 import { imageSize } from "@/lib/image-meta";
 import { isValidSenegalPhone } from "@/lib/format";
@@ -41,7 +41,7 @@ function fieldErrors(err: z.ZodError) {
 }
 
 /** Envoie une image dans le stockage après vérification du propriétaire. Retourne l'URL publique. */
-/** Envoi avec la session du vendeur : Supabase Storage n'accepte que le dossier de sa propre boutique (règle media_owner_insert). */
+/** Envoi avec la session du vendeur + clé serveur : le stockage n'accepte que le dossier de sa propre boutique (media_owner_insert) et que les envois du site (migration 29). */
 async function storeImage(sb: Awaited<ReturnType<typeof supabaseServer>>, shopId: string, file: File, folder: string): Promise<{ url: string; width: number; height: number } | { error: string }> {
   if (file.size > MAX_BYTES) return { error: "Image trop lourde (5 Mo maximum)." };
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -49,7 +49,9 @@ async function storeImage(sb: Awaited<ReturnType<typeof supabaseServer>>, shopId
   if (!meta) return { error: "Format non pris en charge. Utilisez une photo JPEG, PNG ou WebP." };
   if (meta.width < 200 || meta.height < 200) return { error: "Image trop petite (200 × 200 pixels minimum)." };
   const path = `shops/${shopId}/${folder}/${randomUUID()}.${meta.type === "jpeg" ? "jpg" : meta.type}`;
-  const { error } = await sb.storage.from("media").upload(path, bytes, { contentType: `image/${meta.type}`, cacheControl: "31536000", upsert: false });
+  // Envoi avec la clé serveur : la base refuse tout dépôt direct dans « media » qui ne passe pas par cette vérification (migration 29).
+  const srv = await supabaseServerGuest();
+  const { error } = await srv.storage.from("media").upload(path, bytes, { contentType: `image/${meta.type}`, cacheControl: "31536000", upsert: false });
   if (error) return { error: "L'envoi de l'image a échoué. Réessayez." };
   return { url: sb.storage.from("media").getPublicUrl(path).data.publicUrl, width: meta.width, height: meta.height };
 }

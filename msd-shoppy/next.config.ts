@@ -15,14 +15,15 @@ const securityHeaders = [
   // « unsafe-inline » reste nécessaire aux scripts d'amorçage de Next.js (pas de nonce sur les pages mises en cache).
   { key: "Content-Security-Policy", value: [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    // Captcha Cloudflare Turnstile (actif seulement si NEXT_PUBLIC_TURNSTILE_SITE_KEY est renseignée).
+    "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://*.supabase.co${supabaseHost ? ` https://${supabaseHost}` : ""}`,
     "font-src 'self' data:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
+    `connect-src 'self' https://challenges.cloudflare.com https://*.supabase.co wss://*.supabase.co${supabaseHost ? ` https://${supabaseHost} wss://${supabaseHost}` : ""}`,
     "media-src 'self' blob:", "worker-src 'self'", "manifest-src 'self'",
     // Vidéos de Shoppy Learning (intégrations YouTube sans cookie et Vimeo uniquement).
-    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
     "frame-ancestors 'self'", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "upgrade-insecure-requests",
   ].join("; ") },
 ];

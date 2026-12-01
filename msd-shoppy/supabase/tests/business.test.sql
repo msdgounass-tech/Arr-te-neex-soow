@@ -344,6 +344,10 @@ select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (s
     'coupons', jsonb_build_object((select id from public.shops where name = 'Awa Couture')::text, 'TABASKI10')));
 select pg_temp.ok((select discount = 1500 and total = subtotal - 1500 + coalesce(delivery_fee, 0) and coupon_code = 'TABASKI10' from public.orders where buyer_id = auth.uid() order by created_at desc limit 1),
   'commande avec coupon : remise appliquée au total');
+select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'quantity', 1)),
+  jsonb_build_object('recipient_name', 'Coumba', 'phone', '770000000', 'region', 'Dakar', 'city', 'Dakar',
+    'coupons', jsonb_build_object((select id from public.shops where name = 'Awa Couture')::text, 'TABASKI10')))$$, 'COUPON_DEJA_UTILISE'),
+  'un même client ne peut pas réutiliser un code promo (migration 29)');
 -- C8 parrainage
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok(char_length(public.my_referral_code()) = 6, 'code de parrainage généré');
@@ -752,3 +756,17 @@ select pg_temp.ok(public.product_popularity((select id from public.products wher
 insert into public.favorite_products (user_id, product_id) values ('00000000-0000-0000-0000-00000000000c', (select id from public.products where title = 'Boubou démo brodé')) on conflict do nothing;
 select pg_temp.ok(public.product_popularity((select id from public.products where title = 'Boubou démo brodé')) = current_setting('test.pop')::numeric + 2,
   'popularité : un favori de vrai compte compte double');
+-- ── Migration 29 : corrections de l'audit de sécurité du 2026-12-01.
+reset role;
+select set_config('request.jwt.claims', '', false);
+select pg_temp.ok(pg_temp.fails($$insert into public.coupons (shop_id, code, kind, value) values ((select id from public.shops where name = 'Awa Couture'), 'FOLIE95', 'percent', 95)$$, 'coupons_check'),
+  'code promo au-delà de 90 % refusé par la base');
+insert into auth.users (id, email, email_confirmed_at) values ('00000000-0000-0000-0000-0000000000f2', 'serie@test.sn', now());
+insert into public.orders (number, buyer_id, shop_id, subtotal, total, recipient_name, phone, region, city)
+select 'MS-TEST-' || g, '00000000-0000-0000-0000-0000000000f2', (select id from public.shops where name = 'Awa Couture'), 1000, 1000, 'Série', '770000000', 'Dakar', 'Dakar'
+from generate_series(1, 10) g;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
+select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'quantity', 1)),
+  '{"recipient_name":"Série","phone":"770000000","region":"Dakar","city":"Dakar"}'::jsonb)$$, 'TROP_DE_COMMANDES_COMPTE'), 'pas plus de 10 commandes en attente par compte');
+reset role;
+
