@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db } from "../db";
+import { db, type Sql } from "../db";
 import { env } from "../env";
 import { AppError } from "../errors";
 import { hashPassword, newToken, sha256, sixDigitCode, verifyPassword } from "../crypto";
@@ -44,7 +44,7 @@ const toUser = (r: UserRow): SessionUser => ({
   admin: r.permissions !== null || r.is_super !== null ? { isSuper: !!r.is_super, permissions: r.permissions || [] } : null,
 });
 
-const USER_COLUMNS = db => db`
+const USER_COLUMNS = (sql: Sql) => sql`
   u.id, u.email::text as email, u.phone, u.full_name, u.locale, u.email_verified_at, u.phone_verified_at,
   u.is_owner, u.owner_type, u.company_name, u.status, to_char(u.birth_date, 'YYYY-MM-DD') as birth_date, u.city_id,
   a.is_super, a.permissions`;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { db } from "../db";
+import { db, type Sql } from "../db";
 import { AppError, toAppError } from "../errors";
 import { integrations } from "../env";
 import { cardCheckout, orangeCheckout, waveCheckout, type CheckoutRequest } from "../payments/providers";
@@ -109,7 +109,7 @@ export async function setWebhookResult(provider: string, eventKey: string, resul
 }
 
 // ── Lecture ────────────────────────────────────────────────────────────
-const BOOKING_LIST = db => db`
+const BOOKING_LIST = (sql: Sql) => sql`
   b.id, b.reference, b.status, b.payment_status, b.payment_plan, b.start_at, b.end_at, b.days, b.with_driver,
   b.handover, b.total_amount, b.amount_due_now, b.amount_paid_online, b.commission_amount, b.owner_amount,
   b.created_at, b.hold_expires_at, v.id as vehicle_id, v.title as vehicle_title,
