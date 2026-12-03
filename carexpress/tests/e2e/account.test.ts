@@ -62,7 +62,8 @@ test("favori, message au propriétaire, document, assistance, profil", async () 
   await page.getByRole("button", { name: "Envoyer" }).click();
   await page.getByText("Format de fichier non accepté.").waitFor();
 
-  // Assistance
+  // Assistance (limite anti-abus : 5 demandes par heure ; on vieillit celles des exécutions précédentes)
+  await sql`update cx.support_tickets set created_at = created_at - interval '2 hours' where user_id = ${u.id} and created_at > now() - interval '1 hour'`;
   await page.goto(`${BASE}/compte/assistance`);
   await page.getByLabel("Sujet").fill("Question sur la caution");
   await page.getByLabel("Message", { exact: true }).fill("La caution est-elle rendue le jour même ?");

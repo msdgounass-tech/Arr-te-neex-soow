@@ -42,7 +42,7 @@ export async function runAction<T>(fn: () => Promise<T>, successMessage?: string
 type RouteCtx = { params: Promise<Record<string, string>> };
 
 export function api<T>(fn: (req: Request, params: Record<string, string>) => Promise<T>, opts: { limit?: number; windowSec?: number; bucket?: string } = {}) {
-  return async (req: Request, ctx?: RouteCtx) => {
+  return async (req: Request, ctx: RouteCtx) => {
     const locale = await currentLocale();
     try {
       if (opts.limit) {

@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { env } from "./env";
 import { AppError } from "./errors";
@@ -23,6 +23,7 @@ export const currentUser = cache(async (): Promise<SessionUser | null> => {
   try {
     return await userFromToken(await sessionToken());
   } catch (e) {
+    unstable_rethrow(e); // signaux internes de Next (rendu dynamique, redirection) : ne pas les avaler
     console.error("[session]", e);
     return null;
   }

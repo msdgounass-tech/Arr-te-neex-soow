@@ -18,12 +18,13 @@ async function call(method: string, path: string, opts: { token?: string; body?:
 }
 
 async function freeDates(vehicleId: string, days: number) {
-  for (let offset = 40 + Math.floor(Math.random() * 300); ; offset += 3) {
+  for (let offset = 20 + Math.floor(Math.random() * 120); offset < 175; offset += 3) {
     const start = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + offset, 9));
     const end = new Date(start.getTime() + days * 86400_000);
     const [r] = await sql`select cx.is_available(${vehicleId}, ${start}, ${end}) as ok`;
     if (r.ok) return { start: start.toISOString(), end: end.toISOString() };
   }
+  throw new Error("aucune date libre dans les 6 mois");
 }
 
 test("api : connexion par jeton, profil, refus sans jeton ou par cookie seul", async () => {
