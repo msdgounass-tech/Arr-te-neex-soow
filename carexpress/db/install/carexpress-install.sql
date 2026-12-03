@@ -1,4 +1,4 @@
--- CarExpress : installation complète de la base (migrations 0001 à 0006).
+-- CarExpress : installation complète de la base (migrations 0001 à 0007).
 -- À coller dans Supabase → SQL Editor → New query, puis Run. Une seule exécution, sur un projet vide.
 begin;
 
@@ -1582,6 +1582,21 @@ begin
   return jsonb_build_object('expired', expired, 'started', started, 'completed', completed, 'documents_expired', docs, 'purged', purged);
 end $$;
 
+-- ═════ 0007_function_search_path.sql ═════
+-- Sécurité (linter Supabase « function_search_path_mutable ») : chaque fonction du schéma cx
+-- s'exécute avec un search_path fixe, indépendant de la session appelante.
+do $$
+declare f record;
+begin
+  for f in
+    select p.oid::regprocedure as sig from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'cx' and p.prokind = 'f'
+  loop
+    execute format('alter function %s set search_path = cx, extensions, public', f.sig);
+  end loop;
+end $$;
+
 create table if not exists public.cx_migrations (name text primary key, applied_at timestamptz not null default now());
-insert into public.cx_migrations(name) values ('0001_schema.sql'),('0002_core_functions.sql'),('0003_reference_data.sql'),('0004_access.sql'),('0005_balance_upcoming.sql'),('0006_maintenance_cleanup.sql') on conflict do nothing;
+insert into public.cx_migrations(name) values ('0001_schema.sql'),('0002_core_functions.sql'),('0003_reference_data.sql'),('0004_access.sql'),('0005_balance_upcoming.sql'),('0006_maintenance_cleanup.sql'),('0007_function_search_path.sql') on conflict do nothing;
 commit;

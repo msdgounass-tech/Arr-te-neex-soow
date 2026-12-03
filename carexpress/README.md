@@ -138,6 +138,18 @@ Ces points ne peuvent pas être décidés par le code :
    - Les délais de paiement expirés sont de toute façon libérés à chaque consultation : recherche, réservation, tableaux de bord.
 6. Configurer les webhooks des prestataires (§4), puis faire une transaction réelle de contrôle.
 
+### État actuel du déploiement (décembre 2026)
+
+| Élément | État |
+|---|---|
+| Supabase, projet `carexpress` (réf. `eczsbxpjcasvgczfxpzo`, Paris) | Base installée (migrations 0001 à 0007), bucket privé `carexpress` créé |
+| Vercel, projet `carexpress` (équipe msd-tech) | En ligne : https://carexpress-puce.vercel.app, région des fonctions `cdg1` |
+| Variables Vercel déjà saisies | `NEXT_PUBLIC_SITE_URL`, `STORAGE_DRIVER`, `SUPABASE_URL`, `STORAGE_BUCKET`, `PAYDUNYA_MODE`, `ORANGE_MONEY_BASE_URL`, `ORANGE_MONEY_MERCHANT_NAME`, `ORANGE_SMS_SENDER_NAME` |
+| Variables à saisir par le propriétaire | `DATABASE_URL` (Supabase → Connect → *Session pooler*), `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, puis les clés des prestataires (§4) |
+| Lien GitHub → Vercel | Non relié : le compte GitHub connecté à Vercel n'a pas accès au dépôt. Le code est envoyé directement à Vercel. |
+
+Premier administrateur : créer un compte normal sur le site, puis lui donner les droits de super-administrateur (`insert into cx.admin_members(user_id, is_super) select id, true from cx.users where email = '…'`), ou utiliser `npm run db:admin`.
+
 ---
 
 ## 7. Tests
