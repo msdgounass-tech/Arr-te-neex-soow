@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BarChart } from "@/components/seller/BarChart";
 import { ConfidenceTag, DataNote } from "@/components/ai/Locked";
 import { confidence, delta } from "@/lib/insights";
@@ -32,11 +33,11 @@ export function ExternalResearch({ terms }: { terms: string[] }) {
   );
 }
 
-function Bars({ rows }: { rows: { label: string; value: number; hint: string }[] }) {
+function Bars({ rows }: { rows: { label: string; value: number; hint: string; href?: string }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <ul className="space-y-2">{rows.map((r) => (
-      <li key={r.label} className="text-sm"><div className="flex justify-between gap-3"><span className="min-w-0 truncate font-medium">{r.label}</span><span className="shrink-0 text-slate">{r.hint}</span></div>
+      <li key={r.label} className="text-sm"><div className="flex justify-between gap-3">{r.href?.startsWith("http") ? <a href={r.href} target="_blank" rel="noopener noreferrer" className="link min-w-0 truncate font-medium">{r.label} (voir en images)</a> : r.href ? <Link href={r.href} className="link min-w-0 truncate font-medium">{r.label}</Link> : <span className="min-w-0 truncate font-medium">{r.label}</span>}<span className="shrink-0 text-slate">{r.hint}</span></div>
         <div className="mt-1 h-2 rounded-full bg-mist"><div className="h-2 rounded-full bg-orange-strong" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} /></div></li>))}</ul>
   );
 }
@@ -70,11 +71,11 @@ export function DemandDashboard({ d, limited = false }: { d: Demand; limited?: b
       {opportunities.length > 0 && !limited && (
         <section className="card p-5"><h3 className="font-semibold">Opportunités : forte demande, peu d'offres</h3>
           <ul className="mt-3 space-y-2 text-sm">{opportunities.map((c) => (
-            <li key={c.id} className="rounded-xl border border-line p-3"><b>{c.name}</b> — {c.views} consultations et {c.cart_adds} ajouts au panier pour {c.supply} produit(s) disponible(s).</li>))}</ul></section>
+            <li key={c.id} className="rounded-xl border border-line p-3"><Link href={`/explorer?categorie=${c.id}&tri=popular`} className="link font-semibold">{c.name}</Link> — {c.views} consultations et {c.cart_adds} ajouts au panier pour {c.supply} produit(s) disponible(s).</li>))}</ul></section>
       )}
       <section className="card p-5"><h3 className="font-semibold">Catégories les plus demandées</h3>
         <p className="mt-1 text-xs text-slate">Classement : consultations + ajouts au panier + commandes, rapportés au nombre de produits disponibles.</p>
-        <div className="mt-3">{cats.length ? <Bars rows={cats.map((c) => { const g = delta(c.views, c.views_prev); return { label: c.name, value: c.views + 3 * c.cart_adds + 5 * c.orders,
+        <div className="mt-3">{cats.length ? <Bars rows={cats.map((c) => { const g = delta(c.views, c.views_prev); return { label: c.name, href: `/explorer?categorie=${c.id}&tri=popular`, value: c.views + 3 * c.cart_adds + 5 * c.orders,
           hint: `${c.views} consult. · ${c.cart_adds} paniers · ${c.orders} cmd · ${c.supply} offre(s)${g == null ? "" : ` · ${g >= 0 ? "+" : ""}${g} %`}` }; })} />
           : <p className="text-sm text-slate">Pas encore assez d'activité pour dégager une tendance.</p>}</div>
         {limited && <p className="mt-3 text-xs text-slate">Aperçu limité aux 3 premières catégories (Starter). Analyse complète avec la formule Pro.</p>}
@@ -82,11 +83,11 @@ export function DemandDashboard({ d, limited = false }: { d: Demand; limited?: b
       {!limited && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section className="card min-w-0 p-5"><h3 className="font-semibold">Recherches fréquentes</h3>
-            {d.top_searches.length ? <Bars rows={d.top_searches.slice(0, 10).map((s) => ({ label: s.term, value: s.count, hint: `${s.count} fois · ${s.avg_results} résultat(s)` }))} />
+            {d.top_searches.length ? <Bars rows={d.top_searches.slice(0, 10).map((s) => ({ label: s.term, href: `/explorer?q=${encodeURIComponent(s.term)}`, value: s.count, hint: `${s.count} fois · ${s.avg_results} résultat(s)` }))} />
               : <p className="mt-2 text-sm text-slate">Aucune recherche répétée sur la période.</p>}</section>
           <section className="card min-w-0 p-5"><h3 className="font-semibold">Besoins mal satisfaits</h3>
             <p className="mt-1 text-xs text-slate">Cherchés au moins 2 fois, moins de 3 résultats en moyenne.</p>
-            {d.unmet_searches.length ? <Bars rows={d.unmet_searches.slice(0, 10).map((s) => ({ label: s.term, value: s.count, hint: `${s.count} fois · ${s.avg_results} résultat(s)` }))} />
+            {d.unmet_searches.length ? <Bars rows={d.unmet_searches.slice(0, 10).map((s) => ({ label: s.term, href: `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(s.term)}`, value: s.count, hint: `${s.count} fois · ${s.avg_results} résultat(s)` }))} />
               : <p className="mt-2 text-sm text-slate">Aucun besoin non satisfait détecté pour l'instant.</p>}</section>
         </div>
       )}

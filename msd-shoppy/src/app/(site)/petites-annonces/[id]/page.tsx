@@ -6,6 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth";
 import { formatPrice } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
+import { FadeImage } from "@/components/motion/FadeImage";
 import { ContactReveal } from "@/components/classifieds/ContactReveal";
 import { CL_COLUMNS, CL_KINDS, clCategory, type Classified } from "@/lib/classifieds";
 
@@ -18,7 +19,7 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const c = await load((await params).id);
-  return c ? { title: c.title, description: c.body.slice(0, 150), robots: c.status === "published" ? undefined : { index: false } } : { title: "Petite annonce" };
+  return c ? { title: c.title, description: c.body.slice(0, 150), openGraph: c.images?.[0] ? { images: [c.images[0]] } : undefined, robots: c.status === "published" ? undefined : { index: false } } : { title: "Petite annonce" };
 }
 
 export default async function ClassifiedPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ verif?: string; publie?: string }> }) {
@@ -40,6 +41,13 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
           <span className="font-semibold">{CL_KINDS[c.kind]}</span><span className="text-slate">· {cat.label}</span>
         </div>
         <h1 className="mt-3 text-xl font-bold md:text-2xl">{c.title}</h1>
+        {c.images?.length ? (
+          <div className={`mt-4 grid gap-2 ${c.images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
+            {c.images.map((u, i) => (
+              <a key={u} href={u} target="_blank" rel="noopener noreferrer" className={`press relative block overflow-hidden rounded-2xl bg-mist ${i === 0 && c.images!.length === 3 ? "col-span-2 aspect-[16/10]" : "aspect-square"}`}>
+                <FadeImage src={u} alt={`${c.title} — photo ${i + 1}`} fill sizes="(min-width: 768px) 640px, 100vw" className="object-cover" priority={i === 0} />
+              </a>))}
+          </div>) : null}
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate">
           <span className="inline-flex items-center gap-1"><Icon name="map-pin" size={14} />{c.city ? `${c.city}, ` : ""}{c.region}</span>
           <span className="inline-flex items-center gap-1"><Icon name="clock" size={14} />{new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span>

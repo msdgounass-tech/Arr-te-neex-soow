@@ -28,7 +28,7 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
     return `/petites-annonces${u.size ? `?${u}` : ""}`;
   };
   return (
-    <div className="container-page max-w-4xl py-6 md:py-10">
+    <div className="container-page max-w-5xl py-6 md:py-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><h1 className="text-2xl font-bold md:text-3xl">Petites annonces</h1>
           <p className="mt-1 text-slate">Besoin d'un chauffeur, d'un service, d'un emploi ? Publiez votre demande ou proposez vos services.</p></div>
@@ -55,7 +55,7 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
 
       <p className="mt-5 text-sm text-slate">{total ? `${total} annonce${total > 1 ? "s" : ""}` : ""}</p>
       {rows.length ? (
-        <ul className="mt-2 grid gap-3 md:grid-cols-2">{rows.map((c) => <li key={c.id}><ClassifiedCard c={c} /></li>)}</ul>
+        <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{rows.map((c) => <li key={c.id}><ClassifiedCard c={c} /></li>)}</ul>
       ) : (
         <div className="card mt-2 p-8 text-center">
           <p className="font-semibold">Aucune annonce pour cette recherche.</p>

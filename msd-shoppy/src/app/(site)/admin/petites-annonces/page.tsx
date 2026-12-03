@@ -17,6 +17,9 @@ export default async function AdminClassifiedsPage() {
       <p className="text-xs text-slate">{CL_KINDS[c.kind]} · {clCategory(c.category).label} · {c.region} · {new Date(c.created_at).toLocaleString("fr-FR")}{c.flags?.length ? ` · termes signalés : ${c.flags.join(", ")}` : ""}</p>
       <Link href={`/petites-annonces/${c.id}`} className="font-semibold hover:underline">{c.title}</Link>
       <p className="whitespace-pre-line text-sm text-slate">{c.body}</p>
+      {c.images?.length ? <div className="flex gap-2">{c.images.map((u) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <a key={u} href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt="" width={88} height={88} className="h-22 w-22 rounded-xl object-cover" /></a>))}</div> : null}
       <div className="flex flex-wrap gap-2">
         {c.status !== "published" && <AdminButton tone="primary" label="Publier" action={moderateClassifiedAction.bind(null, c.id, "publish")} />}
         {c.status !== "hidden" && <AdminButton tone="danger" label="Retirer" confirmText="Retirer cette annonce ? L'auteur sera prévenu." action={moderateClassifiedAction.bind(null, c.id, "hide")} />}

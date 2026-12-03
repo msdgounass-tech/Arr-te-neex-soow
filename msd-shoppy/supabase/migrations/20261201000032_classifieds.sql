@@ -13,6 +13,7 @@ create table if not exists public.classifieds (
   region text not null,
   city text not null default '' check (char_length(city) <= 60),
   budget int check (budget is null or (budget > 0 and budget <= 100000000)),
+  images text[] not null default '{}' check (cardinality(images) <= 3),
   contact_phone text not null check (contact_phone ~ '^(7[0125678]|3[03])[0-9]{7}$'),
   status text not null default 'published' check (status in ('published', 'pending', 'hidden', 'closed')),
   flags text[] not null default '{}',
@@ -34,7 +35,7 @@ end $$;
 -- Le numéro n'est jamais lisible directement (aspiration en masse) : il s'obtient une annonce à la fois, connecté,
 -- par classified_contact(). Aucune écriture directe : tout passe par les fonctions ci-dessous.
 revoke all on public.classifieds from anon, authenticated;
-grant select (id, user_id, kind, category, title, body, region, city, budget, status, flags, expires_at, created_at, updated_at)
+grant select (id, user_id, kind, category, title, body, region, city, budget, images, status, flags, expires_at, created_at, updated_at)
   on public.classifieds to anon, authenticated;
 
 -- Texte de recherche (minuscules, sans accents) tenu à jour par la base.
@@ -56,7 +57,7 @@ end $$;
 -- Compte réel obligatoire (ni invité, ni compte de démonstration partagé), 5 annonces par 24 h et 10 en ligne au plus.
 -- Un terme à risque (armes, drogue, faux papiers, paiement d'avance…) met l'annonce en attente de vérification.
 create or replace function public.create_classified(p_kind text, p_category text, p_title text, p_body text, p_region text,
-  p_city text, p_budget int, p_phone text) returns jsonb
+  p_city text, p_budget int, p_phone text, p_images text[] default '{}') returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); ph text; fl text[]; new_id uuid; st text;
 begin
@@ -68,10 +69,15 @@ begin
   ph := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
   if ph like '221%' and char_length(ph) = 12 then ph := substr(ph, 4); end if;
   if ph !~ '^(7[0125678]|3[03])[0-9]{7}$' then raise exception 'TELEPHONE_INVALIDE'; end if;
+  -- Photos : 3 au plus, uniquement celles déposées par le serveur du site dans le dossier de l'auteur.
+  if cardinality(coalesce(p_images, '{}')) > 3 then raise exception 'ACTION_INVALIDE'; end if;
+  if exists (select 1 from unnest(coalesce(p_images, '{}')) u where u !~ ('^https://[a-z0-9.-]+/storage/v1/object/public/media/classifieds/' || uid::text || '/[0-9a-f-]+\.(webp|jpg|png)$')) then
+    raise exception 'ACTION_INVALIDE';
+  end if;
   fl := public.listing_red_flags(coalesce(p_title, '') || ' ' || coalesce(p_body, ''));
   st := case when cardinality(fl) > 0 then 'pending' else 'published' end;
-  insert into public.classifieds (user_id, kind, category, title, body, region, city, budget, contact_phone, status, flags)
-  values (uid, p_kind, p_category, trim(p_title), trim(p_body), p_region, left(trim(coalesce(p_city, '')), 60), p_budget, ph, st, fl)
+  insert into public.classifieds (user_id, kind, category, title, body, region, city, budget, images, contact_phone, status, flags)
+  values (uid, p_kind, p_category, trim(p_title), trim(p_body), p_region, left(trim(coalesce(p_city, '')), 60), p_budget, coalesce(p_images, '{}'), ph, st, fl)
   returning id into new_id;
   return jsonb_build_object('id', new_id, 'status', st);
 end $$;
@@ -107,12 +113,12 @@ end $$;
 -- Recherche publique : mots (tous présents), catégorie, région, type. Sans numéro de téléphone.
 create or replace function public.search_classifieds(p_q text default null, p_category text default null, p_region text default null,
   p_kind text default null, p_limit int default 20, p_offset int default 0)
-returns table (id uuid, kind text, category text, title text, body text, region text, city text, budget int, created_at timestamptz, total_count bigint)
+returns table (id uuid, kind text, category text, title text, body text, region text, city text, budget int, images text[], created_at timestamptz, total_count bigint)
 language sql stable security definer set search_path = public, extensions as $$
   with words as (
     select w from unnest(string_to_array(lower(extensions.unaccent('extensions.unaccent'::regdictionary, left(coalesce(p_q, ''), 80))), ' ')) w
     where char_length(w) >= 2)
-  select c.id, c.kind, c.category, c.title, left(c.body, 300), c.region, c.city, c.budget, c.created_at, count(*) over ()
+  select c.id, c.kind, c.category, c.title, left(c.body, 300), c.region, c.city, c.budget, c.images, c.created_at, count(*) over ()
   from public.classifieds c
   where c.status = 'published' and c.expires_at > now()
     and (p_category is null or c.category = p_category) and (p_region is null or c.region = p_region) and (p_kind is null or c.kind = p_kind)
@@ -120,6 +126,18 @@ language sql stable security definer set search_path = public, extensions as $$
   order by c.created_at desc
   limit least(greatest(coalesce(p_limit, 20), 1), 50) offset greatest(coalesce(p_offset, 0), 0)
 $$;
+
+-- Photos des annonces : dépôt dans media/classifieds/<compte>/, par le serveur du site uniquement
+-- (la règle restrictive media_server_only_insert de la migration 29 exige déjà la clé serveur).
+do $$ begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'media_classifieds_insert') then
+      execute $p$ create policy media_classifieds_insert on storage.objects for insert to authenticated with check (
+        bucket_id = 'media' and (storage.foldername(name))[1] = 'classifieds' and (storage.foldername(name))[2] = auth.uid()::text
+        and not public.is_anonymous_user() and not public.is_demo_user()) $p$;
+    end if;
+  end if;
+end $$;
 
 -- ───────────────────────── Modération ─────────────────────────
 create or replace function public.admin_moderate_classified(p_id uuid, p_action text, p_note text default null) returns void
@@ -141,7 +159,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['public.create_classified(text, text, text, text, text, text, int, text)', 'public.classified_contact(uuid)',
+  foreach f in array array['public.create_classified(text, text, text, text, text, text, int, text, text[])', 'public.classified_contact(uuid)',
     'public.set_classified_status(uuid, text)', 'public.admin_moderate_classified(uuid, text, text)'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);

@@ -39,7 +39,7 @@ export default async function HomePage() {
       : Promise.resolve({ data: [] }),
     isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
   ]);
-  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds", { p_limit: 4 }) : { data: [] };
+  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds", { p_limit: 8 }) : { data: [] };
   const classifieds = (cls ?? []) as Classified[];
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items].map((p) => p.shop.id));
   // Tri par ce qui marche le plus (consultations, paniers, commandes sur 30 jours) ; « Tendance » reste en tête.
@@ -76,17 +76,22 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {/* Petites annonces : demandes et offres de services entre particuliers. */}
+      {/* Petites annonces : demandes et offres de services entre particuliers, en cases avec photos. */}
       <section aria-labelledby="pa-title" className="container-page mt-8">
-        <div className="rounded-3xl bg-ink p-5 text-white md:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 id="pa-title" className="text-lg font-bold">Petites annonces</h2>
-              <p className="text-sm text-white/80">Besoin d'un chauffeur, d'un service, d'un emploi ? Publiez gratuitement ou trouvez près de chez vous.</p></div>
-            <div className="flex gap-2"><Link href="/petites-annonces" className="btn btn-sm press bg-white text-ink">Voir les annonces</Link>
-              <Link href="/petites-annonces/nouvelle" className="btn btn-sm btn-primary press">Publier</Link></div>
-          </div>
-          {classifieds.length > 0 && <ul className="mt-4 grid gap-2 text-ink md:grid-cols-2">{classifieds.map((c) => <li key={c.id}><ClassifiedCard c={c} /></li>)}</ul>}
+        <div className="flex items-end justify-between gap-3">
+          <div><h2 id="pa-title" className="text-lg font-bold">Petites annonces</h2>
+            <p className="text-sm text-slate">Chauffeurs, services, emplois, logements… près de chez vous.</p></div>
+          <Link href="/petites-annonces" className="text-sm font-semibold text-orange-text">Tout voir</Link>
         </div>
+        <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
+          {classifieds.map((c) => <li key={c.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[19%]"><ClassifiedCard c={c} /></li>)}
+          <li className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[19%]">
+            <Link href="/petites-annonces/nouvelle" className="press flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-orange-strong/60 bg-orange-soft p-4 text-center">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-orange-strong text-white"><Icon name="plus" size={24} /></span>
+              <b className="text-sm">Publier une annonce</b><span className="text-xs text-slate">Gratuit, avec photos</span>
+            </Link>
+          </li>
+        </ul>
       </section>
 
       {trending.items.length > 0 && <Section title={t(lang, "trending")} href="/explorer?tri=popular"><ProductRail items={trending.items} trust={trust} priority /></Section>}

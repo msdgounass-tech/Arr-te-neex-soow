@@ -818,3 +818,10 @@ select public.set_classified_status(current_setting('test.cl')::uuid, 'close');
 select pg_temp.ok((select count(*) = 0 from public.search_classifieds('chauffeur')), 'annonce clôturée retirée de la recherche');
 select pg_temp.ok(pg_temp.fails($$select public.admin_moderate_classified(current_setting('test.cl')::uuid, 'hide')$$, 'INTERDIT'), 'modération réservée à l''administration');
 reset role;
+-- Photos d'annonce : seulement celles du dossier de l'auteur.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.create_classified('offre', 'services', 'Photo pirate', 'Photo prise dans un autre dossier.', 'Dakar', '', null, '771234567', array['https://exemple.supabase.co/storage/v1/object/public/media/classifieds/00000000-0000-0000-0000-00000000000a/abc.webp'])$$, 'ACTION_INVALIDE'),
+  'photo d''annonce d''un autre compte refusée');
+select pg_temp.ok((public.create_classified('offre', 'services', 'Ménage avec photo', 'Service de ménage à domicile, photo jointe.', 'Dakar', '', null, '771234567',
+  array['https://exemple.supabase.co/storage/v1/object/public/media/classifieds/00000000-0000-0000-0000-00000000000c/0a1b2c3d-1111-2222-3333-444455556666.webp']) ->> 'status') = 'published', 'photo du dossier de l''auteur acceptée');
+reset role;
