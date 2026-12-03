@@ -205,7 +205,8 @@ export async function addBlock(ownerId: string, vehicleId: string, start: Date, 
       return b.id as string;
     });
   } catch (e) {
-    throw toAppError(e);
+    const err = toAppError(e);
+    throw err.code === "VEHICLE_UNAVAILABLE" ? new AppError("VEHICLE_BLOCK_CONFLICT", 409) : err;
   }
 }
 

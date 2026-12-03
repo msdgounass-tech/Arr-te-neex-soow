@@ -28,6 +28,7 @@ export function CancelButton({ bookingId, role, preview }: {
       <button className="btn btn-outline btn-sm" onClick={() => setOpen(true)}><Icon name="xCircle" size={16} /> {t("bookingView.cancel")}</button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("bookingView.cancelTitle")}>
         <div className="grid gap-4">
+          {role === "owner" && <p className="rounded-xl bg-brand-50 p-3 text-sm font-semibold text-brand-700">{t("ownerBookings.cancelOwnerHint")}</p>}
           {preview && (
             <p className="rounded-xl bg-surface p-3 text-sm">
               {preview.amount_paid_online > 0

@@ -87,6 +87,13 @@ const core = {
     SELF_ACTION: "Vous ne pouvez pas effectuer cette action sur votre propre compte.",
     OWNER_REQUIRED: "Activez votre espace propriétaire pour continuer.",
     CONVERSATION_NOT_ALLOWED: "Conversation impossible.",
+    MODE_REQUIRED: "Proposez au moins un mode : avec ou sans chauffeur.",
+    PRICE_REQUIRED: "Indiquez le prix par jour pour ce mode (1 000 FCFA minimum).",
+    HANDOVER_REQUIRED: "Proposez le retrait, la livraison, ou les deux.",
+    DAYS_RANGE: "La durée maximale doit être supérieure ou égale à la durée minimale.",
+    PARTNER_REQUIRED: "Choisissez l'assureur partenaire.",
+    VEHICLE_HAS_ACTIVE_BOOKINGS: "Ce véhicule a des réservations en cours ou à venir : terminez-les ou annulez-les d'abord.",
+    VEHICLE_BLOCK_CONFLICT: "Cette période chevauche une réservation ou un blocage existant.",
     PAYMENT_PROVIDER_ERROR: "Le prestataire de paiement n'a pas pu créer la transaction. Réessayez ou choisissez un autre moyen.",
   },
   enums: {

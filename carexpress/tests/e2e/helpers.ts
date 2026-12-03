@@ -46,6 +46,8 @@ export async function readDevCode(page: Page) {
 }
 
 export async function login(page: Page, identifier: string, password = process.env.CX_SEED_PASSWORD || "Demo12345!", next?: string) {
+  // Base de test locale : la limite anti-force-brute (par IP) serait atteinte par l'enchaînement des tests.
+  await sql`delete from cx.rate_limits where bucket like 'login:%'`;
   await page.goto(`${BASE}/connexion${next ? `?suite=${encodeURIComponent(next)}` : ""}`);
   await page.getByLabel(/E-mail ou téléphone/).fill(identifier);
   await page.locator("#password").fill(password);
