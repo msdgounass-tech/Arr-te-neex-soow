@@ -12,7 +12,8 @@ export async function Footer() {
     ["dakar", "Dakar"], ["aibd", "Aéroport AIBD"], ["saly", "Saly"], ["saint-louis", "Saint-Louis"], ["ziguinchor", "Ziguinchor"],
   ];
   return (
-    <footer className="mt-24 border-t border-line bg-surface/60">
+    <footer className="mt-24 bg-surface/60">
+      <div className="cx-gradient-bar" aria-hidden="true" />
       <div className="container-cx grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo />

@@ -19,7 +19,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         </main>
       </div>
       <aside className="speed-lines relative hidden overflow-hidden bg-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-12">
-        <div className="absolute -right-24 top-24 h-80 w-80 rounded-full bg-brand/25 blur-3xl" aria-hidden="true" />
+        <div className="bg-cx-gradient absolute -right-24 top-24 h-80 w-80 rounded-full opacity-40 blur-3xl" aria-hidden="true" />
+        <div className="bg-cx-gradient absolute -bottom-24 -left-24 h-72 w-72 rounded-full opacity-25 blur-3xl" aria-hidden="true" />
         <div className="relative">
           <p className="eyebrow !text-brand">CarExpress · Sénégal</p>
           <h2 className="mt-4 max-w-md text-[2.2rem] font-extrabold leading-[1.1] !text-white">{t("auth.asideTitle")}</h2>

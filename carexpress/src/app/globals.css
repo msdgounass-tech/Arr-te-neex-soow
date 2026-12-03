@@ -36,6 +36,12 @@
   --shadow-brand: 0 10px 30px -12px rgb(255 90 31 / 0.55);
 }
 
+/* Dégradés orange de la marque */
+:root {
+  --cx-gradient: linear-gradient(120deg, #ffb020 0%, #ff7a1a 38%, #ff5a1f 62%, #e8380c 100%);
+  --cx-gradient-soft: linear-gradient(180deg, #ffe2cc 0%, #fff1e6 45%, #ffffff 100%);
+}
+
 :root {
   color-scheme: light;
 }
@@ -101,8 +107,8 @@ body {
   }
   .btn:active { transform: translateY(1px); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
-  .btn-primary { background: var(--color-brand); color: #fff; box-shadow: var(--shadow-brand); }
-  .btn-primary:hover:not(:disabled) { background: var(--color-brand-600); }
+  .btn-primary { background: var(--cx-gradient); background-size: 140% 100%; background-position: 0% 50%; color: #fff; box-shadow: var(--shadow-brand); transition: background-position 0.35s, box-shadow 0.2s, transform 0.15s; }
+  .btn-primary:hover:not(:disabled) { background-position: 100% 50%; }
   .btn-dark { background: var(--color-ink); color: #fff; }
   .btn-dark:hover:not(:disabled) { background: #000; }
   .btn-outline { background: #fff; color: var(--color-ink); border: 1.5px solid var(--color-line); }
@@ -214,3 +220,14 @@ body {
 
 @keyframes cx-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .animate-rise { animation: cx-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* Dégradés orange (utilitaires : compatibles avec hover:, group-hover:, md:…) */
+@utility bg-cx-gradient { background-image: var(--cx-gradient); }
+@utility bg-cx-gradient-soft { background-image: var(--cx-gradient-soft); }
+@utility text-cx-gradient {
+  background-image: var(--cx-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility cx-gradient-bar { height: 4px; background-image: var(--cx-gradient); }

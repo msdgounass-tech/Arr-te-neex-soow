@@ -80,12 +80,13 @@ export default async function HomePage() {
           {popularCities.map((c, i) => (
             <Link key={c.slug} href={`/voitures?city=${c.slug}`}
               className={`group relative flex min-h-[140px] flex-col justify-end overflow-hidden rounded-[22px] p-5 transition hover:-translate-y-0.5 ${i === 0 ? "bg-ink text-white md:row-span-2 md:min-h-[296px]" : "border border-line bg-white"}`}>
-              <span className={`absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full transition group-hover:bg-brand group-hover:text-white ${i === 0 ? "bg-white/10" : "bg-surface"}`}>
+              <span className={`absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full transition group-hover:bg-cx-gradient group-hover:text-white ${i === 0 ? "bg-white/10" : "bg-surface"}`}>
                 <Icon name="arrowRight" size={16} />
               </span>
+              {i === 0 && <div className="bg-cx-gradient absolute inset-0 opacity-80" />}
               {i === 0 && <div className="absolute inset-0 opacity-50 [background-image:repeating-linear-gradient(-14deg,transparent_0_26px,rgb(255_90_31/0.18)_26px_28px)]" />}
               <span className={`relative font-display text-xl font-bold ${i === 0 ? "text-white md:text-3xl" : "text-ink"}`}>{c.name}</span>
-              <span className={`relative mt-1 text-sm font-semibold ${i === 0 ? "text-white/70" : "text-muted"}`}>{c.region} · {t("home.vehiclesCount", { n: c.vehicles })}</span>
+              <span className={`relative mt-1 text-sm font-semibold ${i === 0 ? "text-white/85" : "text-muted"}`}>{c.region} · {t("home.vehiclesCount", { n: c.vehicles })}</span>
             </Link>
           ))}
         </div>
@@ -97,7 +98,7 @@ export default async function HomePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[["shield", 1], ["receipt", 2], ["wallet", 3], ["lock", 4]].map(([icon, n]) => (
             <div key={n} className="rounded-[22px] border border-line bg-white p-6">
-              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand"><Icon name={String(icon)} size={24} /></span>
+              <span className="bg-cx-gradient grid h-12 w-12 place-items-center rounded-2xl text-white shadow-brand"><Icon name={String(icon)} size={24} /></span>
               <h3 className="mt-5 text-lg font-bold">{t(`home.why${n}Title`)}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{t(`home.why${n}Text`)}</p>
             </div>
@@ -106,14 +107,15 @@ export default async function HomePage() {
       </section>
 
       {/* Comment ça marche */}
-      <section id="comment-ca-marche" className="mt-24 scroll-mt-24 bg-ink py-20 text-white">
-        <div className="container-cx">
+      <section id="comment-ca-marche" className="relative mt-24 scroll-mt-24 overflow-hidden bg-ink py-20 text-white">
+        <div className="bg-cx-gradient pointer-events-none absolute -right-40 -top-40 h-[460px] w-[460px] rounded-full opacity-30 blur-3xl" aria-hidden="true" />
+        <div className="container-cx relative">
           <p className="eyebrow !text-brand">CarExpress</p>
           <h2 className="mt-3 text-[1.9rem] font-bold !text-white sm:text-[2.3rem]">{t("home.howTitle")}</h2>
           <ol className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[["search", 1], ["calendar", 2], ["card", 3], ["route", 4]].map(([icon, n]) => (
               <li key={n} className="relative rounded-[22px] border border-white/10 bg-white/[0.04] p-6">
-                <span className="font-display text-5xl font-extrabold text-brand/90">0{n}</span>
+                <span className="text-cx-gradient font-display text-5xl font-extrabold">0{n}</span>
                 <Icon name={String(icon)} size={22} className="absolute right-6 top-7 text-white/50" />
                 <h3 className="mt-4 text-lg font-bold !text-white">{t(`home.how${n}Title`)}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-white/65">{t(`home.how${n}Text`)}</p>
@@ -143,7 +145,7 @@ export default async function HomePage() {
 
       {/* Devenir propriétaire partenaire */}
       <section className="container-cx mt-24">
-        <div className="relative overflow-hidden rounded-[32px] bg-brand px-6 py-12 text-white md:px-14 md:py-16">
+        <div className="bg-cx-gradient relative overflow-hidden rounded-[32px] px-6 py-12 text-white md:px-14 md:py-16">
           <div className="absolute inset-0 opacity-30 [background-image:repeating-linear-gradient(-14deg,transparent_0_30px,rgb(255_255_255/0.18)_30px_32px)]" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
