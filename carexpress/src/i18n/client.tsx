@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import { interpolate, type Locale, type Vars } from "./locales";
 import type { Messages } from "./index";
 
@@ -9,6 +9,8 @@ const I18nContext = createContext<Ctx | null>(null);
 
 export function I18nProvider({ locale, messages, children }: Ctx & { children: React.ReactNode }) {
   const value = useMemo(() => ({ locale, messages }), [locale, messages]);
+  // Marqueur d'interactivité (utilisé par les tests de bout en bout pour ne pas cliquer avant l'hydratation).
+  useEffect(() => { document.documentElement.dataset.hydrated = "1"; }, []);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

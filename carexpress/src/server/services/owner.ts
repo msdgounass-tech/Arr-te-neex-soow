@@ -3,7 +3,7 @@ import { db } from "../db";
 /** Lectures propres à l'espace propriétaire (tableau de bord, revenus, mises en avant). */
 
 export type OwnerBalance = {
-  available: number; commission_due: number; net: number; upcoming: number;
+  available: number; commission_due: number; net: number; upcoming: number; upcoming_payout: number; upcoming_commission_due: number;
   gross_revenue: number; commissions: number; paid_out: number; commission_paid_by_owner: number;
 };
 

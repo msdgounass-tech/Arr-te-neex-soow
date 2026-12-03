@@ -21,9 +21,20 @@ export async function close() {
 }
 
 export async function newPage(opts: { mobile?: boolean } = {}): Promise<{ ctx: BrowserContext; page: Page; errors: string[] }> {
+  // Base de test locale : les limites anti-abus (par IP) seraient atteintes par l'enchaînement des tests.
+  await sql`delete from cx.rate_limits`;
   const b = await launch();
   const ctx = await b.newContext(opts.mobile ? { ...devices["iPhone 13"] } : { viewport: { width: 1366, height: 900 } });
+  // Serveur de dev : la première visite d'une route la compile (plusieurs secondes).
+  ctx.setDefaultTimeout(60_000);
   const page = await ctx.newPage();
+  // Après chaque navigation complète, attendre l'hydratation de React avant d'interagir.
+  const goto = page.goto.bind(page);
+  page.goto = async (url, o) => {
+    const r = await goto(url, o);
+    await page.waitForFunction(() => document.documentElement.dataset.hydrated === "1");
+    return r;
+  };
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error" && !/Download the React DevTools|favicon/.test(m.text())) errors.push(m.text()); });

@@ -94,6 +94,7 @@ const core = {
     PARTNER_REQUIRED: "Choisissez l'assureur partenaire.",
     VEHICLE_HAS_ACTIVE_BOOKINGS: "Ce véhicule a des réservations en cours ou à venir : terminez-les ou annulez-les d'abord.",
     VEHICLE_BLOCK_CONFLICT: "Cette période chevauche une réservation ou un blocage existant.",
+    PARTNER_CONTRACT_REQUIRED: "Une offre d'assurance ne peut être activée qu'avec une référence de contrat confirmée par l'assureur.",
     PAYMENT_PROVIDER_ERROR: "Le prestataire de paiement n'a pas pu créer la transaction. Réessayez ou choisissez un autre moyen.",
   },
   enums: {

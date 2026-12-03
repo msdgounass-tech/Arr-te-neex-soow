@@ -38,7 +38,7 @@ const owner = {
     commissionDue: "Commission due à CarExpress",
     commissionDueHint: "Sur les locations réglées en espèces.",
     upcomingNet: "Revenus à venir",
-    upcomingNetHint: "Réservations confirmées, net de commission.",
+    upcomingNetHint: "Réservations confirmées, net de commission (en ligne et espèces).",
     grossRevenue: "Chiffre d'affaires",
     published: "En ligne",
     inReview: "En validation",

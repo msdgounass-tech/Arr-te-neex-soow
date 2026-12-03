@@ -99,7 +99,7 @@ export async function approveVehicle(adminId: string, vehicleId: string) {
     where id = ${vehicleId} and status in ('pending_review', 'suspended') returning owner_id, title`;
   if (!v) throw new AppError("INVALID_STATUS");
   await audit(adminId, "vehicle.approve", "vehicle", vehicleId);
-  await db()`select cx.notify(${v.owner_id}, 'vehicle_published', ${db().json({ vehicle: v.title } as never)}, ${"/proprietaire/voitures/" + vehicleId})`;
+  await db()`select cx.notify(${v.owner_id}, 'vehicle_published', ${db().json({ vehicle: v.title } as never)}, ${"/proprietaire/vehicules/" + vehicleId})`;
 }
 
 export async function rejectVehicle(adminId: string, vehicleId: string, reason: string, suspend = false) {
@@ -110,7 +110,7 @@ export async function rejectVehicle(adminId: string, vehicleId: string, reason: 
     where id = ${vehicleId} and status <> 'archived' returning owner_id, title`;
   if (!v) throw new AppError("NOT_FOUND", 404);
   await audit(adminId, `vehicle.${status}`, "vehicle", vehicleId, { reason });
-  await db()`select cx.notify(${v.owner_id}, ${"vehicle_" + status}, ${db().json({ vehicle: v.title, reason } as never)}, ${"/proprietaire/voitures/" + vehicleId})`;
+  await db()`select cx.notify(${v.owner_id}, ${"vehicle_" + status}, ${db().json({ vehicle: v.title, reason } as never)}, ${"/proprietaire/vehicules/" + vehicleId})`;
 }
 
 export async function listVehiclesAdmin(f: { status?: string; q?: string }) {
@@ -135,7 +135,7 @@ export async function decideFeatured(adminId: string, requestId: string, approve
       where id = ${r.vehicle_id} and status = 'published'`;
   }
   await audit(adminId, approve ? "featured.approve" : "featured.reject", "vehicle", r.vehicle_id, { days: r.days });
-  await db()`select cx.notify(${r.owner_id}, ${approve ? "featured_approved" : "featured_rejected"}, ${db().json({ days: r.days } as never)}, '/proprietaire/voitures')`;
+  await db()`select cx.notify(${r.owner_id}, ${approve ? "featured_approved" : "featured_rejected"}, ${db().json({ days: r.days } as never)}, '/proprietaire/vehicules')`;
 }
 
 export async function setFeatured(adminId: string, vehicleId: string, days: number | null) {
@@ -189,7 +189,8 @@ export async function ownersBalances() {
     select u.id, u.full_name, u.company_name, u.phone, u.owner_type,
       coalesce(sum(l.balance) filter (where l.eligible and l.balance > 0), 0)::int as available,
       coalesce(-sum(l.balance) filter (where l.eligible and l.balance < 0), 0)::int as commission_due,
-      coalesce(sum(l.owner_net) filter (where not l.eligible), 0)::int as upcoming,
+      coalesce(sum(greatest(l.owner_net, 0)) filter (where not l.eligible), 0)::int as upcoming_payout,
+      coalesce(sum(greatest(-l.owner_net, 0)) filter (where not l.eligible), 0)::int as upcoming_commission_due,
       coalesce(sum(l.commission_amount), 0)::int as commissions
     from cx.users u join cx.owner_ledger l on l.owner_id = u.id
     group by u.id having count(*) > 0
@@ -316,4 +317,162 @@ export async function setAdmin(adminId: string, userId: string, input: { isSuper
       on conflict (user_id) do update set is_super = excluded.is_super, permissions = excluded.permissions`;
   }
   await audit(adminId, input ? "admin.set" : "admin.remove", "user", userId, input || {});
+}
+
+// ── Lectures du back-office ────────────────────────────────────────────
+export async function adminStats() {
+  const sql = db();
+  await sql`select cx.expire_holds()`;
+  const [s] = await sql`select
+      (select count(*)::int from cx.users where status <> 'deleted') as users,
+      (select count(*)::int from cx.users where is_owner and status <> 'deleted') as owners,
+      (select count(*)::int from cx.users where status = 'suspended') as suspended,
+      (select count(*)::int from cx.vehicles where status = 'published') as vehicles_published,
+      (select count(*)::int from cx.vehicles where status = 'pending_review') as vehicles_pending,
+      (select count(*)::int from cx.documents where status = 'pending') as documents_pending,
+      (select count(*)::int from cx.bookings where status in ('confirmed', 'in_progress')) as bookings_active,
+      (select count(*)::int from cx.bookings where created_at > now() - interval '30 days' and status not in ('expired')) as bookings_30d,
+      (select coalesce(sum(total_amount), 0)::bigint from cx.bookings where status in ('confirmed', 'in_progress', 'completed') and created_at > now() - interval '30 days') as gmv_30d,
+      (select coalesce(sum(commission_amount), 0)::bigint from cx.bookings where status in ('confirmed', 'in_progress', 'completed') and created_at > now() - interval '30 days') as commission_30d,
+      (select coalesce(sum(amount_paid_online), 0)::bigint from cx.bookings where created_at > now() - interval '30 days') as online_30d,
+      (select count(*)::int from cx.refunds where status = 'pending') as refunds_pending,
+      (select count(*)::int from cx.payments where needs_refund and failure_reason = 'amount_mismatch') as payments_mismatch,
+      (select count(*)::int from cx.incidents where status in ('open', 'in_review')) as incidents_open,
+      (select count(*)::int from cx.reports where status = 'open') as reports_open,
+      (select count(*)::int from cx.reviews where created_at > now() - interval '7 days') as reviews_recent,
+      (select count(*)::int from cx.featured_requests where status = 'pending') as featured_pending,
+      (select count(*)::int from cx.support_tickets where status = 'open') as tickets_open`;
+  const n = (v: unknown) => Number(v) || 0;
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, n(v)])) as Record<string, number>;
+}
+
+export async function listBookingsAdmin(f: { status?: string; q?: string; payment?: string }) {
+  const sql = db();
+  const q = f.q?.trim();
+  return sql`select b.id, b.reference, b.status, b.payment_status, b.payment_plan, b.start_at, b.end_at, b.days, b.with_driver, b.handover,
+      b.total_amount, b.amount_due_now, b.amount_paid_online, b.commission_amount, b.owner_amount, b.created_at, b.hold_expires_at,
+      v.id as vehicle_id, v.title as vehicle_title, c.full_name as client_name, coalesce(o.company_name, o.full_name) as owner_name,
+      (select p.id from cx.vehicle_photos p where p.vehicle_id = v.id order by p.sort limit 1) as photo_id
+    from cx.bookings b join cx.vehicles v on v.id = b.vehicle_id join cx.users c on c.id = b.client_id join cx.users o on o.id = b.owner_id
+    where true ${f.status ? sql`and b.status = ${f.status}` : sql``}
+      ${f.payment ? sql`and b.payment_status = ${f.payment}` : sql``}
+      ${q ? sql`and (b.reference ilike ${"%" + q + "%"} or c.full_name ilike ${"%" + q + "%"} or o.full_name ilike ${"%" + q + "%"} or coalesce(o.company_name, '') ilike ${"%" + q + "%"} or v.title ilike ${"%" + q + "%"})` : sql``}
+    order by b.created_at desc limit 200`;
+}
+
+export async function listPayments(f: { status?: string; provider?: string }) {
+  const sql = db();
+  return sql`select p.id, p.provider, p.kind, p.amount, p.status, p.provider_ref, p.failure_reason, p.needs_refund, p.paid_at, p.created_at,
+      b.id as booking_id, b.reference
+    from cx.payments p join cx.bookings b on b.id = p.booking_id
+    where true ${f.status ? sql`and p.status = ${f.status}` : sql``} ${f.provider ? sql`and p.provider = ${f.provider}` : sql``}
+    order by p.created_at desc limit 200`;
+}
+
+export async function listRefunds(status = "pending") {
+  return db()`select r.id, r.amount, r.status, r.reason, r.provider_ref, r.processed_at, r.created_at, b.id as booking_id, b.reference,
+      p.provider, p.provider_ref as payment_ref, c.full_name as client_name, c.phone as client_phone
+    from cx.refunds r join cx.bookings b on b.id = r.booking_id left join cx.payments p on p.id = r.payment_id join cx.users c on c.id = b.client_id
+    where r.status = ${status} order by r.created_at asc limit 200`;
+}
+
+export async function listIncidents(status?: string) {
+  const sql = db();
+  return sql`select i.id, i.type, i.description, i.occurred_at, i.status, i.admin_notes, i.created_at, cardinality(i.photo_paths) as photos,
+      b.id as booking_id, b.reference, r.full_name as reporter_name, case when r.id = b.client_id then 'client' else 'owner' end as reporter_role
+    from cx.incidents i join cx.bookings b on b.id = i.booking_id join cx.users r on r.id = i.reporter_id
+    ${status ? sql`where i.status = ${status}` : sql`where i.status in ('open', 'in_review')`} order by i.created_at desc limit 200`;
+}
+
+export async function updateIncident(adminId: string, id: string, status: "open" | "in_review" | "resolved" | "rejected", notes: string) {
+  await assertAdmin(adminId, "disputes");
+  const [r] = await db()`update cx.incidents set status = ${status}, admin_notes = ${notes || null},
+      resolved_by = ${["resolved", "rejected"].includes(status) ? adminId : null}, resolved_at = ${["resolved", "rejected"].includes(status) ? new Date() : null}
+    where id = ${id} returning id`;
+  if (!r) throw new AppError("NOT_FOUND", 404);
+  await audit(adminId, `incident.${status}`, "incident", id, { notes });
+}
+
+export async function listReports(status = "open") {
+  return db()`select r.id, r.target_type, r.target_id, r.reason, r.details, r.status, r.created_at, u.full_name as reporter_name,
+      case r.target_type when 'vehicle' then (select title from cx.vehicles where id = r.target_id) when 'user' then (select full_name from cx.users where id = r.target_id) end as target_label
+    from cx.reports r join cx.users u on u.id = r.reporter_id where r.status = ${status} order by r.created_at desc limit 200`;
+}
+
+export async function handleReport(adminId: string, id: string, status: "reviewed" | "dismissed" | "actioned") {
+  await assertAdmin(adminId, "disputes");
+  const [r] = await db()`update cx.reports set status = ${status}, handled_by = ${adminId}, handled_at = now() where id = ${id} returning id`;
+  if (!r) throw new AppError("NOT_FOUND", 404);
+  await audit(adminId, `report.${status}`, "report", id);
+}
+
+export async function listReviewsAdmin(status?: string) {
+  const sql = db();
+  return sql`select r.id, r.rating, r.comment, r.owner_reply, r.status, r.moderation_note, r.created_at, v.id as vehicle_id, v.title as vehicle_title,
+      c.full_name as client_name, b.reference
+    from cx.reviews r join cx.vehicles v on v.id = r.vehicle_id join cx.users c on c.id = r.client_id join cx.bookings b on b.id = r.booking_id
+    ${status ? sql`where r.status = ${status}` : sql``} order by r.created_at desc limit 200`;
+}
+
+export async function listFeaturedRequests(status = "pending") {
+  return db()`select f.id, f.days, f.message, f.status, f.created_at, v.id as vehicle_id, v.title as vehicle_title, v.featured_until, v.status as vehicle_status,
+      coalesce(u.company_name, u.full_name) as owner_name
+    from cx.featured_requests f join cx.vehicles v on v.id = f.vehicle_id join cx.users u on u.id = f.owner_id
+    where f.status = ${status} order by f.created_at asc limit 200`;
+}
+
+export async function featuredNow() {
+  return db()`select v.id, v.title, v.featured_until, coalesce(u.company_name, u.full_name) as owner_name from cx.vehicles v join cx.users u on u.id = v.owner_id
+    where v.featured_until > now() and v.status = 'published' order by v.featured_until`;
+}
+
+export async function listTickets(status?: string) {
+  const sql = db();
+  return sql`select t.id, t.category, t.subject, t.status, t.priority, t.created_at, t.updated_at, u.full_name, b.reference,
+      (select count(*)::int from cx.ticket_messages m where m.ticket_id = t.id) as messages
+    from cx.support_tickets t join cx.users u on u.id = t.user_id left join cx.bookings b on b.id = t.booking_id
+    ${status ? sql`where t.status = ${status}` : sql`where t.status in ('open', 'pending')`}
+    order by case t.priority when 'high' then 0 when 'normal' then 1 else 2 end, t.updated_at desc limit 200`;
+}
+
+export async function setTicketStatus(adminId: string, id: string, status: "open" | "pending" | "resolved" | "closed") {
+  await assertAdmin(adminId, "support");
+  const [r] = await db()`update cx.support_tickets set status = ${status}, assigned_to = coalesce(assigned_to, ${adminId}) where id = ${id} returning id`;
+  if (!r) throw new AppError("NOT_FOUND", 404);
+  await audit(adminId, `ticket.${status}`, "ticket", id);
+}
+
+export async function auditLog(f: { entity?: string; q?: string; page?: number }) {
+  const sql = db();
+  const page = Math.max(1, f.page || 1);
+  return sql`select a.id, a.action, a.entity, a.entity_id, a.data, a.ip, a.created_at, u.full_name as actor_name
+    from cx.audit_log a left join cx.users u on u.id = a.actor_id
+    where true ${f.entity ? sql`and a.entity = ${f.entity}` : sql``} ${f.q ? sql`and (a.action ilike ${"%" + f.q + "%"} or a.entity_id ilike ${"%" + f.q + "%"})` : sql``}
+    order by a.created_at desc limit 100 offset ${(page - 1) * 100}`;
+}
+
+export async function listPartners() {
+  return db()`select * from cx.insurance_partners order by created_at`;
+}
+export async function listPolicies() {
+  return db()`select slug, rules, active from cx.cancellation_policies order by id`;
+}
+export async function listAdmins() {
+  return db()`select a.user_id, a.is_super, a.permissions, a.created_at, u.full_name, u.email::text as email, u.status
+    from cx.admin_members a join cx.users u on u.id = a.user_id order by a.is_super desc, u.full_name`;
+}
+
+export async function vehicleAdminDetail(vehicleId: string) {
+  const sql = db();
+  const [v] = await sql`select v.*, p.slug as policy_slug, c.name as city_name, z.name as zone_name,
+      u.full_name as owner_name, u.company_name, u.owner_type, u.email::text as owner_email, u.phone as owner_phone, u.status as owner_status,
+      ip.name as partner_name, ip.active as partner_active
+    from cx.vehicles v join cx.cancellation_policies p on p.id = v.cancellation_policy_id join cx.cities c on c.id = v.city_id
+    left join cx.zones z on z.id = v.zone_id join cx.users u on u.id = v.owner_id left join cx.insurance_partners ip on ip.id = v.insurance_partner_id
+    where v.id = ${vehicleId}`;
+  if (!v) return null;
+  const photos = await sql`select id from cx.vehicle_photos where vehicle_id = ${vehicleId} order by sort`;
+  const docs = await sql`select id, type, status, rejection_reason, expires_on, created_at, vehicle_id from cx.documents
+    where vehicle_id = ${vehicleId} or (user_id = ${v.owner_id} and vehicle_id is null) order by vehicle_id nulls last, created_at desc`;
+  return { v, photos, docs, missing: await publicationChecklist(vehicleId, true) };
 }
