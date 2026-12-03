@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PageTitle } from "@/components/ui/bits";
 import { AdminButton } from "@/components/admin/AdminButton";
 import { moderateClassifiedAction } from "@/app/actions/classifieds";
-import { CL_COLUMNS, CL_KINDS, clCategory, type Classified } from "@/lib/classifieds";
+import { CL_COLUMNS, clKind, clCategory, type Classified } from "@/lib/classifieds";
 
 export const metadata = { title: "Petites annonces" };
 
@@ -14,7 +14,7 @@ export default async function AdminClassifiedsPage() {
     sb.from("classifieds").select(CL_COLUMNS).neq("status", "pending").order("created_at", { ascending: false }).limit(50)]);
   const Row = ({ c }: { c: Classified }) => (
     <li className="card space-y-2 p-4">
-      <p className="text-xs text-slate">{CL_KINDS[c.kind]} · {clCategory(c.category).label} · {c.region} · {new Date(c.created_at).toLocaleString("fr-FR")}{c.flags?.length ? ` · termes signalés : ${c.flags.join(", ")}` : ""}</p>
+      <p className="text-xs text-slate">{clKind(c)} · {clCategory(c.category).label} · {c.region} · {new Date(c.created_at).toLocaleString("fr-FR")}{c.flags?.length ? ` · termes signalés : ${c.flags.join(", ")}` : ""}</p>
       <Link href={`/petites-annonces/${c.id}`} className="font-semibold hover:underline">{c.title}</Link>
       <p className="whitespace-pre-line text-sm text-slate">{c.body}</p>
       {c.images?.length ? <div className="flex gap-2">{c.images.map((u) => (

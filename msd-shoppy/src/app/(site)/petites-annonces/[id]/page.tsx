@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { FadeImage } from "@/components/motion/FadeImage";
 import { ContactReveal } from "@/components/classifieds/ContactReveal";
-import { CL_COLUMNS, CL_KINDS, clCategory, type Classified } from "@/lib/classifieds";
+import { CL_COLUMNS, clKind, clCategory, type Classified } from "@/lib/classifieds";
 
 async function load(id: string) {
   if (!z.uuid().safeParse(id).success) return null;
@@ -38,7 +38,7 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
       <article className="card mt-4 p-5">
         <div className="flex items-center gap-2 text-sm">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-orange-soft text-orange-text" aria-hidden="true"><Icon name={cat.icon} size={18} /></span>
-          <span className="font-semibold">{CL_KINDS[c.kind]}</span><span className="text-slate">· {cat.label}</span>
+          <span className="font-semibold">{clKind(c)}</span><span className="text-slate">· {cat.label}</span>
         </div>
         <h1 className="mt-3 text-xl font-bold md:text-2xl">{c.title}</h1>
         {c.images?.length ? (
@@ -52,7 +52,7 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
           <span className="inline-flex items-center gap-1"><Icon name="map-pin" size={14} />{c.city ? `${c.city}, ` : ""}{c.region}</span>
           <span className="inline-flex items-center gap-1"><Icon name="clock" size={14} />{new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span>
         </p>
-        {c.budget ? <p className="mt-3 text-lg font-bold">{c.kind === "demande" ? "Budget : " : "Tarif : "}{formatPrice(c.budget)}</p> : null}
+        {c.budget ? <p className="mt-3 text-lg font-bold">{c.rent_unit ? "Location : " : c.kind === "demande" ? "Budget : " : "Tarif : "}{formatPrice(c.budget)}{c.rent_unit ? ` / ${c.rent_unit}` : ""}</p> : null}
         <p className="mt-4 whitespace-pre-line leading-relaxed">{c.body}</p>
         <div className="mt-6">{mine ? <Link href="/compte/annonces" className="btn btn-secondary press w-full">Gérer mon annonce</Link>
           : c.status === "published" && !expired ? <ContactReveal id={c.id} title={c.title} signedIn={Boolean(user)} /> : null}</div>

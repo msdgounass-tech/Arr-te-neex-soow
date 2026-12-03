@@ -10,7 +10,8 @@ import { CL_CATEGORIES } from "@/lib/classifieds";
 
 // Petites annonces : chaque règle (compte, limites, contenus interdits, numéro protégé) est vérifiée en base (migration 32).
 const schema = z.object({
-  kind: z.enum(["demande", "offre"]),
+  kind: z.enum(["demande", "offre", "loue", "cherche_location"]),
+  rent_unit: z.enum(["jour", "semaine", "mois"]).optional().default("jour"),
   category: z.enum(CL_CATEGORIES.map((c) => c.value) as [string, ...string[]]),
   title: z.string().trim().min(5, "Titre trop court (5 caractères minimum).").max(80),
   body: z.string().trim().min(10, "Décrivez votre besoin en quelques mots (10 caractères minimum).").max(1500),
@@ -44,7 +45,9 @@ export async function createClassifiedAction(_: ActionResult | null, form: FormD
       images.push(srv.storage.from("media").getPublicUrl(path).data.publicUrl);
     }
   }
-  const { data, error } = await sb.rpc("create_classified", { p_kind: d.kind, p_category: d.category, p_title: d.title, p_body: d.body,
+  const rental = d.kind === "loue" || d.kind === "cherche_location";
+  const kind = d.kind === "loue" ? "offre" : d.kind === "cherche_location" ? "demande" : d.kind;
+  const { data, error } = await sb.rpc("create_classified_v2", { p_kind: kind, p_rent_unit: rental ? d.rent_unit : null, p_category: d.category, p_title: d.title, p_body: d.body,
     p_region: d.region, p_city: d.city, p_budget: d.budget, p_phone: d.phone, p_images: images });
   if (error) return { ok: false, error: friendlyError(error) };
   const r = data as { id: string; status: string };

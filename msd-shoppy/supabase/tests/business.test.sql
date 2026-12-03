@@ -825,3 +825,30 @@ select pg_temp.ok(pg_temp.fails($$select public.create_classified('offre', 'serv
 select pg_temp.ok((public.create_classified('offre', 'services', 'Ménage avec photo', 'Service de ménage à domicile, photo jointe.', 'Dakar', '', null, '771234567',
   array['https://exemple.supabase.co/storage/v1/object/public/media/classifieds/00000000-0000-0000-0000-00000000000c/0a1b2c3d-1111-2222-3333-444455556666.webp']) ->> 'status') = 'published', 'photo du dossier de l''auteur acceptée');
 reset role;
+-- ── Migration 33 : location.
+reset role;
+select set_config('request.jwt.claims', '', false);
+update public.products set rent_enabled = true, rent_price = 5000, rent_unit = 'jour', rent_deposit = 20000 where slug = 'robe-wax-elegante-coupe-droite';
+select pg_temp.ok(pg_temp.fails($$update public.products set rent_enabled = true, rent_price = null where slug = 'robe-wax-elegante-coupe-droite'$$, 'products_rent_complete'), 'location sans prix refusée');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select set_config('test.rent', public.request_rental((select id from public.products where slug = 'robe-wax-elegante-coupe-droite'),
+  (now() at time zone 'Africa/Dakar')::date + 1, (now() at time zone 'Africa/Dakar')::date + 3, 2, '77 123 45 67', 'Pour un mariage')::text, false);
+select pg_temp.ok((select units = 3 and estimated_total = 3 * 5000 * 2 and deposit = 20000 and status = 'pending' from public.rental_requests where id = current_setting('test.rent')::uuid),
+  'demande de location : prix et caution calculés par la base (3 jours × 2)');
+select pg_temp.ok(pg_temp.fails($$select public.request_rental((select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), current_date + 1, current_date + 2, 1, '771234567', '')$$, 'LOCATION_DEJA_DEMANDEE'), 'une seule demande en attente par produit');
+select pg_temp.ok(pg_temp.fails($$select public.request_rental((select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), current_date - 5, current_date, 1, '771234567', '')$$, 'DATES_INVALIDES'), 'dates passées refusées');
+select pg_temp.ok(pg_temp.fails($$select public.set_rental_status(current_setting('test.rent')::uuid, 'accepted')$$, 'ACTION_INVALIDE'), 'le demandeur ne peut pas accepter sa propre demande');
+select pg_temp.ok(pg_temp.fails($$insert into public.rental_requests (product_id, shop_id, requester_id, start_date, end_date, units, unit, unit_price, estimated_total, phone) values ((select id from public.products limit 1), (select id from public.shops limit 1), auth.uid(), current_date, current_date, 1, 'jour', 1, 1, '771234567')$$, 'permission'), 'aucune demande écrite directement (prix toujours calculé par la base)');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.set_rental_status(current_setting('test.rent')::uuid, 'accepted');
+select pg_temp.ok((select status = 'accepted' from public.rental_requests where id = current_setting('test.rent')::uuid), 'le loueur accepte la demande');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select count(*) = 0 from public.rental_requests), 'un tiers ne voit pas les demandes de location');
+reset role;
+update public.products set sale_enabled = false where slug = 'robe-wax-elegante-coupe-droite';
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.place_orders(jsonb_build_array(jsonb_build_object('product_id', (select id from public.products where slug = 'robe-wax-elegante-coupe-droite'), 'quantity', 1)), '{"recipient_name":"Coumba","phone":"770000000","region":"Dakar","city":"Dakar"}'::jsonb)$$, 'VENTE_DESACTIVEE'), 'produit « location uniquement » : achat refusé');
+select set_config('test.cl2', public.create_classified_v2('offre', 'materiel', 'Je loue une sono', 'Sono complète pour cérémonies, livraison possible à Dakar.', 'Dakar', '', 15000, '771234567', '{}', 'jour') ->> 'id', false);
+reset role;
+select pg_temp.ok((select count(*) = 1 from public.search_classifieds_v2(null, null, null, null, 20, 0, true) where id = current_setting('test.cl2')::uuid), 'annonce « à louer » trouvée avec le filtre location');
+update public.products set sale_enabled = true, rent_enabled = false where slug = 'robe-wax-elegante-coupe-droite';

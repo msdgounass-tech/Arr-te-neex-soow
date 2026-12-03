@@ -4,7 +4,7 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Category, Domain, Product, ProductCardData, ProductImage, ProductVariant, Region, Review, Shop, Trust, DeliveryZone } from "@/lib/types";
 
-const CARD_SELECT = "id, slug, title, price, compare_at_price, availability, shop:shops!inner(id, slug, name, city, is_demo), images:product_images(id, product_id, url, width, height, position)";
+const CARD_SELECT = "id, slug, title, price, compare_at_price, availability, sale_enabled, rent_enabled, rent_price, rent_unit, shop:shops!inner(id, slug, name, city, is_demo), images:product_images(id, product_id, url, width, height, position)";
 
 type RawCard = Omit<ProductCardData, "image"> & { images: ProductImage[] | null; shop: ProductCardData["shop"] | ProductCardData["shop"][] };
 function toCard(r: RawCard): ProductCardData {
@@ -115,4 +115,14 @@ export async function getTrustMap(shopIds: string[]): Promise<Record<string, Tru
   const sb = supabasePublic();
   const entries = await Promise.all([...new Set(shopIds)].map(async (id) => [id, (await sb.rpc("get_shop_trust", { p_shop: id })).data as Trust] as const));
   return Object.fromEntries(entries.filter(([, t]) => t));
+}
+
+/** Produits proposés à la location (boutiques publiques), les plus récents d'abord. */
+export async function getRentalProducts(limit = 24, q?: string): Promise<ProductCardData[]> {
+  if (!isSupabaseConfigured) return [];
+  let query = supabasePublic().from("products").select("id, shop:shops!inner(id)").eq("rent_enabled", true).eq("status", "published")
+    .order("published_at", { ascending: false }).limit(limit);
+  if (q?.trim()) query = query.ilike("search_text", `%${q.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[%_]/g, "")}%`);
+  const { data } = await query;
+  return getProductCardsByIds(((data ?? []) as { id: string }[]).map((r) => r.id));
 }

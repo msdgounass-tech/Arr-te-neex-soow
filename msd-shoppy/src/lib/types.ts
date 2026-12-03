@@ -25,8 +25,10 @@ export interface Product {
   id: string; shop_id: string; slug: string; title: string; description: string; price: number; compare_at_price: number | null;
   category_id: number | null; sku: string | null; status: ProductStatus; availability: Availability; stock: number | null;
   quality_score: number; published_at: string | null; created_at: string; updated_at: string;
+  sale_enabled?: boolean; rent_enabled?: boolean; rent_price?: number | null; rent_unit?: RentUnit | null; rent_deposit?: number | null;
 }
-export type ProductCardData = Pick<Product, "id" | "slug" | "title" | "price" | "compare_at_price" | "availability"> & {
+export type RentUnit = "jour" | "semaine" | "mois";
+export type ProductCardData = Pick<Product, "id" | "slug" | "title" | "price" | "compare_at_price" | "availability" | "sale_enabled" | "rent_enabled" | "rent_price" | "rent_unit"> & {
   image: ProductImage | null;
   shop: Pick<Shop, "id" | "slug" | "name" | "city" | "is_demo">;
 };

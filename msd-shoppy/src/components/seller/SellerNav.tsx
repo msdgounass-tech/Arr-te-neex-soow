@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 
 export const SELLER_LINKS = [
-  ["/vendeur", "Tableau de bord", "grid"], ["/vendeur/commandes", "Commandes", "package"], ["/vendeur/produits", "Produits", "tag"],
+  ["/vendeur", "Tableau de bord", "grid"], ["/vendeur/commandes", "Commandes", "package"], ["/vendeur/locations", "Locations", "clock"], ["/vendeur/produits", "Produits", "tag"],
   ["/vendeur/boutique", "Ma boutique", "store"], ["/vendeur/livraison", "Livraison", "truck"], ["/vendeur/ia", "Shoppy AI", "sparkles"], ["/vendeur/statistiques", "Statistiques", "chart"],
   ["/vendeur/confiance", "Confiance et qualité", "shield"], ["/vendeur/promouvoir", "Promotion", "share"], ["/vendeur/coupons", "Coupons", "tag"], ["/vendeur/reclamations", "Réclamations", "flag"], ["/messages", "Messages", "message"], ["/vendeur/absence", "Mode absence", "clock"], ["/vendeur/parrainage", "Parrainage", "user"], ["/vendeur/assistant", "Assistant", "bulb"], ["/vendeur/formation", "Formation", "badge"],
   ["/vendeur/abonnement", "Abonnement", "wallet"],

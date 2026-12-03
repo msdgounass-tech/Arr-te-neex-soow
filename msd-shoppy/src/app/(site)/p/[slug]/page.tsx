@@ -18,6 +18,7 @@ import { CompareButton } from "@/components/product/Compare";
 import { SITE } from "@/lib/site";
 import { RecordView } from "@/components/product/RecordView";
 import { DemoGate } from "@/components/product/DemoGate";
+import { RentalBox } from "@/components/product/RentalBox";
 
 export const revalidate = 60;
 
@@ -82,14 +83,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           {shop.is_demo && <p className="mt-2 inline-flex rounded-full bg-mist px-3 py-1 text-xs font-semibold text-slate">Produit de démonstration</p>}
           <div className="mt-2"><TrustMini trust={trust} shopSlug={shop.slug} /></div>
+          {product.rent_enabled && product.rent_price && product.rent_unit && !shop.is_demo && (
+            <div className="mt-5"><RentalBox productId={product.id} price={product.rent_price} unit={product.rent_unit} deposit={product.rent_deposit ?? null} signedIn={false} path={`/p/${product.slug}`} /></div>)}
           {shop.is_demo ? (
             // Boutique fictive : numéros non affichés (ils pourraient appartenir à de vraies personnes), commande réservée à la démo.
             <div className="mt-5"><DemoGate>
-              <BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} />
+              {product.rent_enabled && product.rent_price && product.rent_unit && <div className="mb-3"><RentalBox productId={product.id} price={product.rent_price} unit={product.rent_unit} deposit={product.rent_deposit ?? null} signedIn path={`/p/${product.slug}`} /></div>}
+              {product.sale_enabled !== false && <BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} />}
               <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-3 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
             </DemoGate></div>
           ) : (<>
-            <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>
+            {product.sale_enabled !== false && <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>}
             <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
             <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-2 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
           </>)}

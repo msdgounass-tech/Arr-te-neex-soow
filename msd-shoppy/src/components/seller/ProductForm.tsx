@@ -25,6 +25,8 @@ export function ProductForm({ product, images: initialImages, variants: initialV
     title: product?.title ?? "", description: product?.description ?? "", price: product ? String(product.price) : "",
     compare_at_price: product?.compare_at_price ? String(product.compare_at_price) : "", category_id: product?.category_id ? String(product.category_id) : "",
     sku: product?.sku ?? "", availability: product?.availability ?? "in_stock", stock: product?.stock != null ? String(product.stock) : "",
+    sale_enabled: product?.sale_enabled === false ? "" : "on", rent_enabled: product?.rent_enabled ? "on" : "",
+    rent_price: product?.rent_price ? String(product.rent_price) : "", rent_unit: product?.rent_unit ?? "jour", rent_deposit: product?.rent_deposit != null ? String(product.rent_deposit) : "",
   });
   const [images, setImages] = useState(initialImages);
   const [variants, setVariants] = useState<V[]>(initialVariants.map(toV));
@@ -169,6 +171,21 @@ export function ProductForm({ product, images: initialImages, variants: initialV
               <option value="in_stock">En stock</option><option value="on_order">Sur commande</option><option value="out_of_stock">Rupture de stock</option></select></div>
           </div>
           {variants.length === 0 && <div><label className="label" htmlFor="stock">Quantité en stock (facultatif)</label><input id="stock" inputMode="numeric" className="field" value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value.replace(/\D/g, "") })} placeholder="Laisser vide si non suivi" /></div>}
+        </section>
+
+        <section className="card space-y-3 p-5">
+          <h2 className="font-semibold">Vente et location</h2>
+          <p className="text-sm text-slate">Voitures, sono, tentes, robes de cérémonie, bagages, outils… Proposez ce produit à la location, en plus ou à la place de la vente.</p>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={f.sale_enabled === "on"} onChange={(e) => setF({ ...f, sale_enabled: e.target.checked ? "on" : "" })} /> <span className="font-medium">À vendre</span></label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={f.rent_enabled === "on"} onChange={(e) => setF({ ...f, rent_enabled: e.target.checked ? "on" : "" })} /> <span className="font-medium">À louer</span></label>
+          {f.rent_enabled === "on" && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div><label className="label" htmlFor="rent_price">Prix de location (FCFA)</label><input id="rent_price" inputMode="numeric" className="field" value={f.rent_price} onChange={(e) => setF({ ...f, rent_price: e.target.value.replace(/\D/g, "") })} {...inv("rent_price")} />{err("rent_price")}</div>
+              <div><label className="label" htmlFor="rent_unit">Par</label><select id="rent_unit" className="field" value={f.rent_unit} onChange={set("rent_unit")}><option value="jour">jour</option><option value="semaine">semaine</option><option value="mois">mois</option></select></div>
+              <div><label className="label" htmlFor="rent_deposit">Caution (facultatif)</label><input id="rent_deposit" inputMode="numeric" className="field" value={f.rent_deposit} onChange={(e) => setF({ ...f, rent_deposit: e.target.value.replace(/\D/g, "") })} /></div>
+            </div>)}
+          {f.sale_enabled !== "on" && f.rent_enabled !== "on" && <p role="alert" className="text-sm text-danger">Cochez au moins « À vendre » ou « À louer ».</p>}
+          {f.sale_enabled !== "on" && <p className="hint">Location uniquement : le bouton « Commander » est remplacé par une demande de location avec dates.</p>}
         </section>
 
         <section className="card space-y-3 p-5">

@@ -17,16 +17,21 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
           ) : (
             <div className="grid h-full place-items-center text-slate"><Icon name="image" size={32} /></div>
           )}
+          {p.rent_enabled && <span className="absolute bottom-2 left-2 z-[1] rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">{p.sale_enabled === false ? "À louer" : "Vente ou location"}</span>}
           {discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-orange-strong px-2.5 py-1 text-xs font-bold text-white shadow-sm">−{discount} %</span>}
           {p.availability === "out_of_stock" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-ink/85 py-1 text-center text-xs font-semibold text-white">Rupture de stock</span>}
           {p.availability === "on_order" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold text-ink shadow-sm">Sur commande</span>}
         </div>
         <div className="px-2.5 pb-2.5 pt-2">
           <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-snug">{p.title}</h3>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.price)}</span>
-            {discount > 0 && <s className="text-xs text-slate">{formatPrice(p.compare_at_price)}</s>}
-          </p>
+          {p.sale_enabled === false && p.rent_enabled ? (
+            <p className="mt-1"><span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.rent_price)}</span><span className="text-xs text-slate"> / {p.rent_unit}</span></p>
+          ) : (
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.price)}</span>
+              {discount > 0 && <s className="text-xs text-slate">{formatPrice(p.compare_at_price)}</s>}
+            </p>)}
+          {p.rent_enabled && p.sale_enabled !== false && <p className="text-[11px] font-semibold text-ink">ou à louer {formatPrice(p.rent_price)} / {p.rent_unit}</p>}
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate">
             <span className="truncate">{p.shop.name}</span>
             {p.shop.is_demo && <span className="shrink-0 rounded bg-mist px-1 text-[10px] font-semibold text-slate">Démo</span>}

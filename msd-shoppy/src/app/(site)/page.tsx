@@ -39,7 +39,7 @@ export default async function HomePage() {
       : Promise.resolve({ data: [] }),
     isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
   ]);
-  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds", { p_limit: 8 }) : { data: [] };
+  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds_v2", { p_limit: 8 }) : { data: [] };
   const classifieds = (cls ?? []) as Classified[];
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items].map((p) => p.shop.id));
   // Tri par ce qui marche le plus (consultations, paniers, commandes sur 30 jours) ; « Tendance » reste en tête.
@@ -81,7 +81,7 @@ export default async function HomePage() {
         <div className="flex items-end justify-between gap-3">
           <div><h2 id="pa-title" className="text-lg font-bold">Petites annonces</h2>
             <p className="text-sm text-slate">Chauffeurs, services, emplois, logements… près de chez vous.</p></div>
-          <Link href="/petites-annonces" className="text-sm font-semibold text-orange-text">Tout voir</Link>
+          <span className="flex shrink-0 gap-3"><Link href="/location" className="text-sm font-semibold text-orange-text">Location</Link><Link href="/petites-annonces" className="text-sm font-semibold text-orange-text">Tout voir</Link></span>
         </div>
         <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
           {classifieds.map((c) => <li key={c.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[19%]"><ClassifiedCard c={c} /></li>)}

@@ -35,6 +35,11 @@ export function SearchHub({ trending, niches }: { trending: string[]; niches: { 
         <PhotoSearchButton onBusy={setBusy} size={22} className="absolute right-2 top-1/2 h-11 w-11 -translate-y-1/2" />
       </form>
 
+      <Link href="/location" className="press flex items-center gap-3 rounded-2xl border border-line p-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-soft text-orange-text"><Icon name="clock" size={20} /></span>
+        <span className="min-w-0 flex-1"><b className="block text-sm">Location</b><span className="text-xs text-slate">Voitures, sono, tentes, tenues, matériel…</span></span>
+        <Icon name="chevron-right" size={18} className="text-slate" />
+      </Link>
       <Link href="/petites-annonces" className="press flex items-center gap-3 rounded-2xl border border-line p-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-soft text-orange-text"><Icon name="list" size={20} /></span>
         <span className="min-w-0 flex-1"><b className="block text-sm">Petites annonces</b><span className="text-xs text-slate">Chauffeurs, services, emplois, logements…</span></span>

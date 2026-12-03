@@ -4,7 +4,7 @@ import { signOutAction } from "@/app/actions/account";
 
 export const ACCOUNT_LINKS = [
   ["/compte/profil", "Informations personnelles", "user"], ["/compte/commandes", "Mes commandes", "package"],
-  ["/compte/annonces", "Mes petites annonces", "list"], ["/favoris", "Favoris", "heart"], ["/compte/adresses", "Adresses", "map-pin"], ["/notifications", "Notifications", "bell"],
+  ["/compte/annonces", "Mes petites annonces", "list"], ["/compte/locations", "Mes locations", "clock"], ["/favoris", "Favoris", "heart"], ["/compte/adresses", "Adresses", "map-pin"], ["/notifications", "Notifications", "bell"],
   ["/compte/parametres", "Paramètres", "settings"], ["/compte/securite", "Sécurité du compte", "lock"], ["/aide", "Aide et assistance", "help"],
 ] as const;
 

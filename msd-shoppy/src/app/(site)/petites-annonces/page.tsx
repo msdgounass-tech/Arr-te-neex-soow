@@ -16,14 +16,15 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const cat = CL_CATEGORIES.some((c) => c.value === sp.categorie) ? sp.categorie! : null;
   const kind = sp.type === "demande" || sp.type === "offre" ? sp.type : null;
+  const rental = sp.type === "location" ? true : null;
   const page = Math.max(1, Number(sp.page) || 1);
   const [regions, res] = await Promise.all([getRegions(), isSupabaseConfigured
-    ? supabasePublic().rpc("search_classifieds", { p_q: sp.q?.slice(0, 80) || null, p_category: cat, p_region: sp.region || null, p_kind: kind, p_limit: PER, p_offset: (page - 1) * PER })
+    ? supabasePublic().rpc("search_classifieds_v2", { p_q: sp.q?.slice(0, 80) || null, p_category: cat, p_region: sp.region || null, p_kind: kind, p_limit: PER, p_offset: (page - 1) * PER, p_rental: rental })
     : Promise.resolve({ data: [] })]);
   const rows = ((res as { data: unknown }).data ?? []) as (Classified & { total_count: number })[];
   const total = rows[0]?.total_count ?? 0;
   const link = (extra: Partial<SP>) => {
-    const u = new URLSearchParams(); const all = { q: sp.q, categorie: cat ?? undefined, region: sp.region, type: kind ?? undefined, ...extra };
+    const u = new URLSearchParams(); const all = { q: sp.q, categorie: cat ?? undefined, region: sp.region, type: kind ?? (rental ? "location" : undefined), ...extra };
     for (const [k, v] of Object.entries(all)) if (v) u.set(k, String(v));
     return `/petites-annonces${u.size ? `?${u}` : ""}`;
   };
@@ -41,7 +42,7 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
         <label className="sr-only" htmlFor="cl-region">Région</label>
         <select id="cl-region" name="region" defaultValue={sp.region ?? ""} className="field"><option value="">Toutes les régions</option>{regions.map((r) => <option key={r.id} value={r.name}>{r.name}</option>)}</select>
         <label className="sr-only" htmlFor="cl-type">Type</label>
-        <select id="cl-type" name="type" defaultValue={kind ?? ""} className="field"><option value="">Demandes et offres</option><option value="demande">{CL_KINDS.demande}</option><option value="offre">{CL_KINDS.offre}</option></select>
+        <select id="cl-type" name="type" defaultValue={kind ?? (rental ? "location" : "")} className="field"><option value="">Tout</option><option value="demande">{CL_KINDS.demande}</option><option value="offre">{CL_KINDS.offre}</option><option value="location">Location</option></select>
         {cat && <input type="hidden" name="categorie" value={cat} />}
         <button type="submit" className="btn btn-secondary press"><Icon name="search" size={18} /> Rechercher</button>
       </form>

@@ -3,10 +3,14 @@ import { useActionState, useState, useTransition } from "react";
 import { createClassifiedAction } from "@/app/actions/classifieds";
 import { compressImage } from "@/lib/compress";
 import { Icon } from "@/components/ui/Icon";
-import { CL_CATEGORIES, CL_KINDS } from "@/lib/classifieds";
+import { CL_CATEGORIES } from "@/lib/classifieds";
 
 /** Formulaire de publication : demande (« je cherche ») ou offre (« je propose »), avec 3 photos facultatives. */
+const KIND_LABEL = { demande: ["Je cherche", "un service, une personne, un emploi…"], offre: ["Je propose", "mes services, un emploi, mon savoir-faire…"],
+  loue: ["Je loue", "voiture, sono, tente, bagages, matériel…"], cherche_location: ["Je cherche à louer", "un objet, un véhicule, du matériel…"] } as const;
+
 export function ClassifiedForm({ regions }: { regions: string[] }) {
+  const [kind, setKind] = useState<keyof typeof KIND_LABEL>("demande");
   const [state, formAction] = useActionState(createClassifiedAction, null);
   const [pending, start] = useTransition();
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
@@ -32,10 +36,10 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
     <form onSubmit={submit} className="card space-y-4 p-5" noValidate>
       <fieldset><legend className="label">Vous…</legend>
         <div className="grid grid-cols-2 gap-2">
-          {(["demande", "offre"] as const).map((k, i) => (
+          {(["demande", "offre", "loue", "cherche_location"] as const).map((k, i) => (
             <label key={k} className="press flex cursor-pointer flex-col rounded-xl border border-line p-3 has-[:checked]:border-orange-strong has-[:checked]:bg-orange-soft">
-              <span className="flex items-center gap-2"><input type="radio" name="kind" value={k} defaultChecked={i === 0} /><span className="font-semibold">{CL_KINDS[k]}</span></span>
-              <span className="text-xs text-slate">{k === "demande" ? "un service, une personne, un logement…" : "mes services, mon savoir-faire…"}</span>
+              <span className="flex items-center gap-2"><input type="radio" name="kind" value={k} defaultChecked={i === 0} onChange={() => setKind(k)} /><span className="font-semibold">{KIND_LABEL[k][0]}</span></span>
+              <span className="text-xs text-slate">{KIND_LABEL[k][1]}</span>
             </label>))}
         </div>
       </fieldset>
@@ -69,7 +73,9 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
         <div><label className="label" htmlFor="city">Ville ou quartier</label><input id="city" name="city" maxLength={60} className="field" /></div>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className="label" htmlFor="budget">Budget ou tarif (FCFA, facultatif)</label><input id="budget" name="budget" inputMode="numeric" maxLength={9} className="field" /></div>
+        <div><label className="label" htmlFor="budget">{kind === "loue" || kind === "cherche_location" ? "Prix de location (FCFA, facultatif)" : "Budget ou tarif (FCFA, facultatif)"}</label>
+          <div className="flex gap-2"><input id="budget" name="budget" inputMode="numeric" maxLength={9} className="field" />
+            {(kind === "loue" || kind === "cherche_location") && <select name="rent_unit" aria-label="Par" className="field w-28 shrink-0" defaultValue="jour"><option value="jour">/ jour</option><option value="semaine">/ semaine</option><option value="mois">/ mois</option></select>}</div></div>
         <div><label className="label" htmlFor="phone">Votre numéro (WhatsApp ou appel)</label><input id="phone" name="phone" type="tel" required placeholder="77 123 45 67" className="field" /></div>
       </div>
       <p className="hint">Votre numéro n'est jamais affiché en clair : seuls les membres connectés peuvent le voir, annonce par annonce. L'annonce reste en ligne 30 jours.</p>

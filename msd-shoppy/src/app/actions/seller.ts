@@ -120,7 +120,15 @@ const productSchema = z.object({
   sku: z.string().trim().max(60).transform((v) => v || null),
   availability: z.enum(["in_stock", "out_of_stock", "on_order"]),
   stock: z.union([z.literal(""), z.coerce.number().int().min(0)]).transform((v) => (v === "" ? null : v)),
-});
+  sale_enabled: z.string().optional().transform((v) => v === "on"),
+  rent_enabled: z.string().optional().transform((v) => v === "on"),
+  rent_price: z.union([z.literal(""), z.coerce.number().int().positive().max(100_000_000)]).optional().transform((v) => (v === "" || v == null ? null : v)),
+  rent_unit: z.enum(["jour", "semaine", "mois"]).optional().default("jour"),
+  rent_deposit: z.union([z.literal(""), z.coerce.number().int().min(0).max(100_000_000)]).optional().transform((v) => (v === "" || v == null ? null : v)),
+}).superRefine((v, ctx) => {
+  if (!v.sale_enabled && !v.rent_enabled) ctx.addIssue({ code: "custom", path: ["rent_enabled"], message: "Cochez au moins « À vendre » ou « À louer »." });
+  if (v.rent_enabled && !v.rent_price) ctx.addIssue({ code: "custom", path: ["rent_price"], message: "Indiquez le prix de location." });
+}).transform((v) => ({ ...v, rent_unit: v.rent_enabled ? v.rent_unit : null, rent_price: v.rent_enabled ? v.rent_price : null, rent_deposit: v.rent_enabled ? v.rent_deposit : null }));
 const variantSchema = z.object({
   id: z.string().optional(), size: z.string().trim().max(40).optional(), color: z.string().trim().max(40).optional(), model: z.string().trim().max(60).optional(),
   sku: z.string().trim().max(60).optional(), price: z.number().int().positive().nullable().optional(), stock: z.number().int().min(0).nullable().optional(),
