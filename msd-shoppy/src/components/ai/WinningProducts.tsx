@@ -46,11 +46,11 @@ export async function WinningProducts({ domainId, limit = 12 }: { domainId: numb
             </Link>
             <div className="mt-auto space-y-1.5 border-t border-line p-2.5">
               <Link href={`/p/${p.slug}`} className="btn btn-sm btn-primary press w-full">Voir le produit</Link>
-              <div className="flex flex-wrap gap-1" aria-label={`Rechercher « ${p.title} » ailleurs`}>
-                <a className="chip press px-2 py-0.5 text-[11px]" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?tbm=isch&q=${enc(p.title)}`}>Images</a>
-                <a className="chip press px-2 py-0.5 text-[11px]" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?tbm=shop&gl=sn&q=${enc(p.title)}`}>Prix en ligne</a>
-                <a className="chip press px-2 py-0.5 text-[11px]" target="_blank" rel="noopener noreferrer" href={`https://trends.google.com/trends/explore?geo=SN&q=${enc(p.title.split(" ").slice(0, 3).join(" "))}`}>Tendance</a>
-                <a className="chip press px-2 py-0.5 text-[11px]" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=SN&q=${enc(p.title.split(" ").slice(0, 3).join(" "))}&search_type=keyword_unordered`}>Pubs Facebook</a>
+              <div className="grid grid-cols-2 gap-1" aria-label={`Rechercher « ${p.title} » ailleurs`}>
+                <a className="press truncate rounded-lg bg-mist px-1.5 py-1 text-center text-[11px] font-medium text-ink hover:bg-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?tbm=isch&q=${enc(p.title)}`}>Images</a>
+                <a className="press truncate rounded-lg bg-mist px-1.5 py-1 text-center text-[11px] font-medium text-ink hover:bg-line" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/search?tbm=shop&gl=sn&q=${enc(p.title)}`}>Prix en ligne</a>
+                <a className="press truncate rounded-lg bg-mist px-1.5 py-1 text-center text-[11px] font-medium text-ink hover:bg-line" target="_blank" rel="noopener noreferrer" href={`https://trends.google.com/trends/explore?geo=SN&q=${enc(p.title.split(" ").slice(0, 3).join(" "))}`}>Tendance</a>
+                <a className="press truncate rounded-lg bg-mist px-1.5 py-1 text-center text-[11px] font-medium text-ink hover:bg-line" target="_blank" rel="noopener noreferrer" href={`https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=SN&q=${enc(p.title.split(" ").slice(0, 3).join(" "))}&search_type=keyword_unordered`}>Pubs Facebook</a>
               </div>
             </div>
           </li>))}
