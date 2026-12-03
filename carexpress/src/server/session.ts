@@ -52,20 +52,25 @@ export async function userAgent() {
 }
 
 // ── Gardes (pages) : redirigent vers la connexion ──────────────────────
-export async function requireUserPage(next: string) {
+/** Chemin demandé (posé par le middleware) : sert de destination de retour après connexion. */
+export async function requestPath() {
+  return (await headers()).get("x-cx-path") || null;
+}
+
+export async function requireUserPage(next?: string) {
   const u = await currentUser();
-  if (!u) redirect(`/connexion?suite=${encodeURIComponent(next)}`);
+  if (!u) redirect(`/connexion?suite=${encodeURIComponent((await requestPath()) || next || "/")}`);
   return u;
 }
 
-export async function requireOwnerPage(next: string) {
+export async function requireOwnerPage(next?: string) {
   const u = await requireUserPage(next);
   if (!u.isOwner) redirect("/proprietaire/activer");
   return u;
 }
 
 export async function requireAdminPage(permission?: AdminPermission) {
-  const u = await requireUserPage("/admin");
+  const u = await requireUserPage();
   if (!u.admin) redirect("/");
   if (permission && !u.admin.isSuper && !u.admin.permissions.includes(permission)) redirect("/admin?refus=1");
   return u;

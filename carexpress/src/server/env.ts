@@ -18,7 +18,12 @@ export const env = {
     serviceKey: read("SUPABASE_SERVICE_ROLE_KEY"),
     bucket: read("STORAGE_BUCKET") || "carexpress",
   },
-  wave: { apiKey: read("WAVE_API_KEY"), webhookSecret: read("WAVE_WEBHOOK_SECRET") },
+  wave: {
+    apiKey: read("WAVE_API_KEY"),
+    webhookSecret: read("WAVE_WEBHOOK_SECRET"),
+    /** Surcharge réservée aux tests automatisés (faux prestataire local) : ignorée en production. */
+    apiBase: (process.env.NODE_ENV !== "production" && read("WAVE_API_BASE")) || "https://api.wave.com/v1",
+  },
   orange: {
     baseUrl: (read("ORANGE_MONEY_BASE_URL") || "https://api.orange-sonatel.com").replace(/\/$/, ""),
     clientId: read("ORANGE_MONEY_CLIENT_ID"),
@@ -32,6 +37,8 @@ export const env = {
     privateKey: read("PAYDUNYA_PRIVATE_KEY"),
     token: read("PAYDUNYA_TOKEN"),
     mode: (read("PAYDUNYA_MODE") || "live") as "test" | "live",
+    /** Surcharge réservée aux tests automatisés : ignorée en production. */
+    apiBase: process.env.NODE_ENV !== "production" ? read("PAYDUNYA_API_BASE") : undefined,
   },
   email: { resendKey: read("RESEND_API_KEY"), from: read("EMAIL_FROM") || "CarExpress <no-reply@carexpress.sn>" },
   sms: {

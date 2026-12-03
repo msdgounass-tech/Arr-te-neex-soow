@@ -108,6 +108,15 @@ export async function setWebhookResult(provider: string, eventKey: string, resul
   await db()`update cx.payment_webhooks set result = ${result} where provider = ${provider} and event_key = ${eventKey.slice(0, 200)}`;
 }
 
+/** Notification non traitée (erreur temporaire) : conservée sous une autre clé pour l'historique, la clé d'origine est libérée. */
+export async function releaseWebhook(provider: string, eventKey: string, error: string) {
+  await db()`update cx.payment_webhooks set event_key = ${`failed:${eventKey}:${Date.now()}`.slice(0, 200)}, result = ${`error:${error}`.slice(0, 200)}
+    where provider = ${provider} and event_key = ${eventKey.slice(0, 200)}`;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type BookingRow = Record<string, any>;
+
 // ── Lecture ────────────────────────────────────────────────────────────
 const BOOKING_LIST = (sql: Sql) => sql`
   b.id, b.reference, b.status, b.payment_status, b.payment_plan, b.start_at, b.end_at, b.days, b.with_driver,
@@ -170,6 +179,9 @@ export async function bookingDetail(bookingId: string, viewer: { id: string; rol
     client_phone: viewer.role !== "client" && (confirmed || viewer.role === "admin") ? b.client_phone : viewer.role === "client" ? b.client_phone : null,
     plate_number: viewer.role === "client" && !confirmed ? null : b.plate_number,
     events, payments, refunds, cancellationPreview: preview.p,
+  } as BookingRow & {
+    events: BookingRow[]; payments: BookingRow[]; refunds: BookingRow[];
+    cancellationPreview: { refund_pct: number; refund_amount: number; amount_paid_online: number; retained_amount: number; policy: string; hours_before_start: number } | null;
   };
 }
 
@@ -193,9 +205,14 @@ export const markReturned = (bookingId: string, ownerId: string) => call(() => d
 
 export async function paymentStatus(bookingId: string, clientId: string) {
   await db()`select cx.expire_holds()`;
-  const [b] = await db()`select id, reference, status, payment_status, amount_paid_online, total_amount, hold_expires_at
+  const [b] = await db()`select id, reference, status, payment_status, payment_plan, amount_paid_online, total_amount, hold_expires_at
     from cx.bookings where id = ${bookingId} and client_id = ${clientId}`;
   if (!b) throw new AppError("BOOKING_NOT_FOUND", 404);
   const [p] = await db()`select provider, status, failure_reason from cx.payments where booking_id = ${bookingId} order by created_at desc limit 1`;
-  return { ...b, lastPayment: p || null };
+  return {
+    id: b.id as string, reference: b.reference as string, status: b.status as string, paymentStatus: b.payment_status as string,
+    paymentPlan: b.payment_plan as string, amountPaidOnline: b.amount_paid_online as number, totalAmount: b.total_amount as number,
+    holdExpiresAt: b.hold_expires_at ? (b.hold_expires_at as Date).toISOString() : null,
+    lastPayment: p ? { provider: p.provider as string, status: p.status as string, failureReason: p.failure_reason as string | null } : null,
+  };
 }

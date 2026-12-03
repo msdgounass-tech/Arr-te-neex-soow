@@ -52,3 +52,17 @@ export async function login(page: Page, identifier: string, password = process.e
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/connexion"));
 }
+
+/** Vérifie l'absence de défilement horizontal (mise en page responsive). */
+export async function assertNoOverflow(page: Page, label = page.url()) {
+  const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  if (sw > w + 1) throw new Error(`Débordement horizontal sur ${label} : ${sw}px > ${w}px`);
+}
+
+export function tinyPdfFile(dir: string) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const fs = require("node:fs") as typeof import("node:fs");
+  const p = `${dir}/doc-${Date.now()}.pdf`;
+  fs.writeFileSync(p, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+  return p;
+}

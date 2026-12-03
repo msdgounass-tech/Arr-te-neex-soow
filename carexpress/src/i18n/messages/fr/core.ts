@@ -78,6 +78,8 @@ const core = {
     ALREADY_REVIEWED: "Vous avez déjà laissé un avis pour cette location.",
     PUBLICATION_REQUIREMENTS: "Éléments manquants avant publication.",
     FILE_TOO_LARGE: "Fichier trop volumineux.",
+    FILE_REQUIRED: "Choisissez un fichier.",
+    BIRTHDATE_LOCKED: "La date de naissance ne peut plus être modifiée après validation de votre pièce d'identité. Contactez l'assistance.",
     FILE_TYPE: "Format de fichier non accepté.",
     STORAGE_NOT_CONFIGURED: "Le stockage des fichiers n'est pas configuré.",
     PHOTO_LIMIT: "Nombre maximal de photos atteint.",

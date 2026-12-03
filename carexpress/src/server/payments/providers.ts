@@ -23,11 +23,10 @@ export type CheckoutResult = { providerRef: string; url: string };
 const returnUrl = (bookingId: string, status: string) => `${env.siteUrl}/paiement/retour/${bookingId}?etat=${status}`;
 
 // ── Wave ───────────────────────────────────────────────────────────────
-const WAVE_API = "https://api.wave.com/v1";
 
 export async function waveCheckout(r: CheckoutRequest): Promise<CheckoutResult> {
   if (!env.wave.apiKey) throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
-  const res = await fetch(`${WAVE_API}/checkout/sessions`, {
+  const res = await fetch(`${env.wave.apiBase}/checkout/sessions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env.wave.apiKey}`, "Content-Type": "application/json", "Idempotency-Key": r.paymentId },
     body: JSON.stringify({
@@ -54,7 +53,7 @@ export function verifyWaveSignature(rawBody: string, header: string | null, secr
 }
 
 export async function waveSession(id: string) {
-  const res = await fetch(`${WAVE_API}/checkout/sessions/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${env.wave.apiBase}/checkout/sessions/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${env.wave.apiKey}` },
     cache: "no-store",
   });
@@ -68,7 +67,7 @@ export async function waveSession(id: string) {
 /** Remboursement Wave (API Checkout) — utilisé par l'administration si configuré. */
 export async function waveRefund(sessionId: string) {
   if (!env.wave.apiKey) throw new AppError("PROVIDER_NOT_CONFIGURED", 503);
-  const res = await fetch(`${WAVE_API}/checkout/sessions/${encodeURIComponent(sessionId)}/refund`, {
+  const res = await fetch(`${env.wave.apiBase}/checkout/sessions/${encodeURIComponent(sessionId)}/refund`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env.wave.apiKey}` },
   });
@@ -115,7 +114,7 @@ export function verifyOrangeToken(token: string | null) {
 }
 
 // ── Carte bancaire : PayDunya ──────────────────────────────────────────
-const paydunyaBase = () => (env.paydunya.mode === "test" ? "https://app.paydunya.com/sandbox-api/v1" : "https://app.paydunya.com/api/v1");
+const paydunyaBase = () => env.paydunya.apiBase || (env.paydunya.mode === "test" ? "https://app.paydunya.com/sandbox-api/v1" : "https://app.paydunya.com/api/v1");
 const paydunyaHeaders = () => ({
   "Content-Type": "application/json",
   "PAYDUNYA-MASTER-KEY": env.paydunya.masterKey || "",

@@ -237,6 +237,11 @@ export async function updateProfile(userId: string, p: z.infer<typeof profileSch
     const age = (Date.now() - Date.parse(p.birthDate)) / (365.25 * 86400_000);
     if (age < 18 || age > 100) throw new AppError("INVALID_DATA");
   }
+  // Anti-fraude : la date de naissance ne peut plus changer une fois la pièce d'identité validée.
+  const [cur] = await db()`select to_char(birth_date, 'YYYY-MM-DD') as b,
+    exists (select 1 from cx.documents d where d.user_id = ${userId} and d.type in ('id_card', 'passport') and d.status = 'approved') as idok
+    from cx.users where id = ${userId}`;
+  if (cur?.idok && cur.b && cur.b !== p.birthDate) throw new AppError("BIRTHDATE_LOCKED");
   await db()`update cx.users set full_name = ${p.fullName}, locale = ${p.locale}, city_id = ${p.cityId}, birth_date = ${p.birthDate},
     bio = ${p.bio || null}, company_name = case when is_owner and owner_type <> 'individual' then coalesce(${p.companyName || null}, company_name) else company_name end
     where id = ${userId}`;

@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { interpolate, type Locale, type Messages, type Vars } from "./index";
+import { interpolate, type Locale, type Vars } from "./locales";
+import type { Messages } from "./index";
 
 type Ctx = { locale: Locale; messages: Messages };
 const I18nContext = createContext<Ctx | null>(null);

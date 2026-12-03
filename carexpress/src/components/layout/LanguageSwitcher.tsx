@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { clsx } from "clsx";
-import { LOCALES, LOCALE_LABELS } from "@/i18n";
+import { LOCALES, LOCALE_LABELS } from "@/i18n/locales";
 import { useI18n } from "@/i18n/client";
 import { setLocaleAction } from "@/app/actions";
 import { Icon } from "@/components/ui/Icon";

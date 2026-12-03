@@ -7,12 +7,9 @@ import wo from "./messages/wo";
  * existe en français, l'anglais et le wolof la traduisent. Une clé absente d'une
  * langue retombe sur le français (jamais une clé brute affichée à l'écran).
  */
-export const LOCALES = ["fr", "en", "wo"] as const;
-export type Locale = (typeof LOCALES)[number];
-export const DEFAULT_LOCALE: Locale = "fr";
-export const LOCALE_COOKIE = "cx_locale";
-export const LOCALE_LABELS: Record<Locale, string> = { fr: "Français", en: "English", wo: "Wolof" };
-export const HTML_LANG: Record<Locale, string> = { fr: "fr-SN", en: "en", wo: "wo" };
+import { interpolate, type Locale, type Vars } from "./locales";
+export { interpolate, type Vars } from "./locales";
+export { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE, LOCALE_LABELS, HTML_LANG, isLocale, type Locale } from "./locales";
 
 export type Messages = typeof fr;
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
@@ -20,7 +17,6 @@ export type PartialMessages = DeepPartial<Messages>;
 
 const DICTS: Record<Locale, PartialMessages> = { fr, en, wo };
 
-export const isLocale = (v: unknown): v is Locale => typeof v === "string" && (LOCALES as readonly string[]).includes(v);
 
 function lookup(dict: unknown, key: string): unknown {
   let cur: unknown = dict;
@@ -29,13 +25,6 @@ function lookup(dict: unknown, key: string): unknown {
     else return undefined;
   }
   return cur;
-}
-
-export type Vars = Record<string, string | number | null | undefined>;
-
-export function interpolate(s: string, vars?: Vars) {
-  if (!vars) return s;
-  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? "" : String(vars[k])));
 }
 
 /** Traduit une clé « section.cle » avec repli sur le français. */

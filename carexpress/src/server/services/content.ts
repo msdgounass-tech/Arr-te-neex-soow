@@ -14,6 +14,7 @@ export const publicSettings = cache(async () => {
     depositPercent: Number(d.percent ?? 30),
     depositMin: Number(d.min_amount ?? 0),
     cashEnabled: b.cash_enabled !== false,
+    holdMinutes: Number(b.hold_minutes ?? 30),
     platform: {
       supportEmail: String(p.support_email || ""), supportPhone: String(p.support_phone || ""), supportWhatsapp: String(p.support_whatsapp || ""),
       legalName: String(p.legal_name || ""), ninea: String(p.ninea || ""), rccm: String(p.rccm || ""), address: String(p.address || ""),
