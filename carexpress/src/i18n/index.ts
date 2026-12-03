@@ -59,3 +59,10 @@ function deepMerge(base: unknown, over: unknown): unknown {
   }
   return out;
 }
+
+/** Messages envoyés au navigateur : sans les longs textes des pages de contenu (rendus côté serveur). */
+export function clientMessagesFor(locale: Locale): Messages {
+  const { pages: _omit, ...rest } = messagesFor(locale) as Messages & { pages?: unknown };
+  void _omit;
+  return rest as Messages;
+}

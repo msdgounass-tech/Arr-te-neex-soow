@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Sora } from "next/font/google";
 import "./globals.css";
 import { currentLocale } from "@/server/session";
-import { HTML_LANG, messagesFor, tr } from "@/i18n";
+import { HTML_LANG, clientMessagesFor, tr } from "@/i18n";
 import { I18nProvider } from "@/i18n/client";
 import { env } from "@/server/env";
 
@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={HTML_LANG[locale]} className={`${sora.variable} ${manrope.variable}`}>
       <body className="min-h-dvh bg-white">
-        <I18nProvider locale={locale} messages={messagesFor(locale)}>
+        <I18nProvider locale={locale} messages={clientMessagesFor(locale)}>
           {children}
         </I18nProvider>
       </body>
