@@ -46,7 +46,11 @@ function localPath(path: string) {
 
 function supabaseHeaders(extra: Record<string, string> = {}) {
   if (!env.storage.supabaseUrl || !env.storage.serviceKey) throw new AppError("STORAGE_NOT_CONFIGURED", 503);
-  return { Authorization: `Bearer ${env.storage.serviceKey}`, apikey: env.storage.serviceKey, ...extra };
+  const key = env.storage.serviceKey;
+  // Nouvelle clé secrète Supabase (sb_secret_…) : en-tête apikey seul, la passerelle fournit le jeton.
+  // Ancienne clé service_role (JWT) : apikey + Authorization.
+  if (key.startsWith("sb_")) return { apikey: key, ...extra };
+  return { Authorization: `Bearer ${key}`, apikey: key, ...extra };
 }
 
 export async function putObject(prefix: string, buf: Buffer, mime: string) {
