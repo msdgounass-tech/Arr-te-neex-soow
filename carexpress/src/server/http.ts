@@ -39,8 +39,10 @@ export async function runAction<T>(fn: () => Promise<T>, successMessage?: string
 }
 
 /** Gestionnaire de route API v1 : JSON, erreurs normalisées, limite de débit par IP. */
-export function api<T>(fn: (req: Request) => Promise<T>, opts: { limit?: number; windowSec?: number; bucket?: string } = {}) {
-  return async (req: Request) => {
+type RouteCtx = { params: Promise<Record<string, string>> };
+
+export function api<T>(fn: (req: Request, params: Record<string, string>) => Promise<T>, opts: { limit?: number; windowSec?: number; bucket?: string } = {}) {
+  return async (req: Request, ctx?: RouteCtx) => {
     const locale = await currentLocale();
     try {
       if (opts.limit) {
@@ -48,7 +50,7 @@ export function api<T>(fn: (req: Request) => Promise<T>, opts: { limit?: number;
         const [r] = await db()`select cx.rate_limit_hit(${`${opts.bucket || new URL(req.url).pathname}:${ip}`}, ${opts.limit}, ${opts.windowSec || 60}) as ok`;
         if (!r.ok) throw new AppError("RATE_LIMITED", 429);
       }
-      const data = await fn(req);
+      const data = await fn(req, (await ctx?.params) || {});
       if (data instanceof Response) return data;
       return NextResponse.json({ data }, { headers: { "Cache-Control": "no-store" } });
     } catch (e) {
@@ -73,4 +75,30 @@ export async function readJson(req: Request) {
 export async function rateLimit(bucket: string, limit: number, windowSec: number) {
   const [r] = await db()`select cx.rate_limit_hit(${bucket}, ${limit}, ${windowSec}) as ok`;
   if (!r.ok) throw new AppError("RATE_LIMITED", 429);
+}
+
+/**
+ * Utilisateur d'une requête API v1 : uniquement via « Authorization: Bearer <jeton> ».
+ * Les cookies du site ne sont jamais acceptés ici (aucun risque de requête intersite forgée).
+ */
+export async function apiUser(req: Request) {
+  const h = req.headers.get("authorization") || "";
+  const token = /^Bearer\s+(\S+)$/i.exec(h)?.[1];
+  const { userFromToken } = await import("./services/auth");
+  const u = token ? await userFromToken(token) : null;
+  if (!u) throw new AppError("UNAUTHENTICATED", 401);
+  return u;
+}
+
+export function apiIp(req: Request) {
+  return (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local";
+}
+
+/** Représentation publique de l'utilisateur connecté (API mobile). */
+export function publicUser(u: import("./services/auth").SessionUser) {
+  return {
+    id: u.id, email: u.email, phone: u.phone, fullName: u.fullName, locale: u.locale,
+    emailVerified: u.emailVerified, phoneVerified: u.phoneVerified, isOwner: u.isOwner,
+    ownerType: u.ownerType, companyName: u.companyName, birthDate: u.birthDate, cityId: u.cityId,
+  };
 }
