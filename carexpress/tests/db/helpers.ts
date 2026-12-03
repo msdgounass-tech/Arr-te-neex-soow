@@ -40,7 +40,10 @@ export const tinyJpeg = () =>
   new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9])], "p.jpg", { type: "image/jpeg" });
 export const tinyPdf = () => new File([new TextEncoder().encode("%PDF-1.4\n%test document\n%%EOF")], "d.pdf", { type: "application/pdf" });
 
-export const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+// Origine de temps unique (minute pleine) : départ et retour calculés séparément ne doivent pas
+// différer de quelques millisecondes, sinon une location de 7 jours compterait 8 jours.
+const T0 = Math.ceil(Date.now() / 60_000) * 60_000;
+export const hoursFromNow = (h: number) => new Date(T0 + h * 3600_000).toISOString();
 
 let seq = 0;
 export async function makeUser(opts: { owner?: boolean; verified?: boolean; ownerType?: "individual" | "agency" | "company" } = {}) {
