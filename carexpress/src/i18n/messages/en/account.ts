@@ -1,0 +1,71 @@
+import type { PartialMessages } from "../../index";
+
+const account: PartialMessages = {
+  account: {
+    title: "My account", hello: "Hello {name}", overview: "Overview", bookings: "My bookings", favorites: "Favourites",
+    messages: "Messages", notifications: "Notifications", profile: "Profile", documents: "Documents", support: "Support",
+    security: "Security", upcoming: "Upcoming rentals", noUpcoming: "No upcoming rental.", findCar: "Find a car",
+    verification: "Verifications", contactVerified: "Email and phone", selfDriveReady: "Rental without driver",
+    ready: "Ready", toComplete: "To complete", ownerCta: "Have a vehicle? List it for free.", ownerCtaButton: "Become a partner",
+    unread: "{n} unread",
+  },
+  bookingsPage: {
+    title: "My bookings", empty: "You have no booking yet.",
+    tabs: { active: "Ongoing and upcoming", past: "Past", cancelled: "Cancelled" }, with: "with {owner}",
+  },
+  bookingView: {
+    reference: "Booking {reference}", status: "Status", payment: "Payment", vehicle: "Vehicle", period: "Period",
+    handover: "Handover", pickupAt: "Pickup: {address}", pickupHidden: "The exact pickup address will be visible once confirmed.",
+    deliveryTo: "Delivery: {address}", plate: "Licence plate", owner: "Owner", client: "Renter", contact: "Contact",
+    amounts: "Amounts", rental: "Rental", discount: "Discount", deliveryFee: "Delivery", insuranceFee: "Partner insurance",
+    total: "Total", paidOnline: "Paid online", remaining: "Left to pay", remainingCash: "To pay in cash to the owner",
+    securityDeposit: "Security deposit (at handover)", commission: "CarExpress commission ({rate}%)", ownerNet: "Owner amount",
+    note: "Renter's message", conditions: "Saved conditions", policy: "Cancellation policy", timeline: "History",
+    payments: "Transactions", refunds: "Refunds", noPayments: "No online transaction.", payBalance: "Pay the balance",
+    payNow: "Pay now", cancel: "Cancel the booking", cancelTitle: "Cancel the booking",
+    cancelPreview: "Planned refund: {amount} ({pct}% under the {policy} policy).",
+    cancelNothingPaid: "No online payment: nothing to refund.", cancelReason: "Reason for cancelling",
+    cancelConfirm: "Confirm cancellation", cancelled: "Booking cancelled.", keep: "Keep the booking",
+    messageOwner: "Message the owner", messageClient: "Message the renter", review: "Leave a review",
+    reviewTitle: "Your review of this rental", reviewRating: "Rating", reviewComment: "Comment", reviewSend: "Publish the review",
+    reviewDone: "Thank you for your review.", reviewed: "You have left a review.", incident: "Report an incident",
+    incidentTitle: "Report an incident", incidentType: "Type", incidentDescription: "What happened?",
+    incidentPhotos: "Photos (optional, 5 maximum)", incidentSend: "Send the report",
+    incidentDone: "Incident reported. The CarExpress team and the owner have been notified.", incidents: "Incidents",
+    newBooking: "Booking registered.", cashInfo: "Cash payment: hand {amount} to the owner when you collect the vehicle.",
+    holdInfo: "Payment expected before {time}, otherwise the dates will be released.",
+    refundPending: "Refund being processed by CarExpress.", contactAfterConfirm: "Contact details are shown once the booking is confirmed.",
+  },
+  messagesPage: {
+    title: "Messages", empty: "No conversation.", placeholder: "Your message…", send: "Send", about: "About {vehicle}",
+    you: "You", safety: "For your safety, keep conversations and payments on CarExpress.", select: "Select a conversation.",
+  },
+  notificationsPage: { title: "Notifications", empty: "No notification.", markAll: "Mark all as read" },
+  favoritesPage: { title: "My favourites", empty: "Add cars to your favourites to find them here." },
+  profilePage: {
+    title: "Profile", saved: "Profile saved.", fullName: "Full name", email: "Email", phone: "Phone",
+    contactLocked: "To change your email or phone, please contact support.", city: "City", birthDate: "Date of birth",
+    birthHint: "Required to rent without a driver.", language: "Language", bio: "About you",
+    companyName: "Name of the agency or company", save: "Save", passwordTitle: "Password", currentPassword: "Current password",
+    newPassword: "New password", changePassword: "Change password",
+    passwordChanged: "Password changed. Your other sessions have been signed out.", logoutAll: "Sign out all other devices",
+    loggedOutAll: "Other sessions have been signed out.",
+  },
+  documentsPage: {
+    title: "My documents", subtitle: "Your documents are private: only you and the CarExpress verification team can access them.",
+    upload: "Add a document", type: "Document type", file: "File (JPG, PNG, WebP or PDF, 8 MB maximum)",
+    expiresOn: "Expiry date", issuedOn: "Issue date", issuedHint: "For the licence: the issue date is checked against the required seniority.",
+    send: "Send", sent: "Document sent. It will be checked by the CarExpress team.", empty: "No document yet.",
+    delete: "Delete", view: "View", rejected: "Reason for rejection: {reason}", status: "Status",
+    needForSelfDrive: "To rent without a driver: ID document (national ID card or passport) and driving licence.",
+    needForOwner: "To list: ID document (and trade register / NINEA for agencies and companies).",
+    backToBooking: "Back to the booking",
+  },
+  supportPage: {
+    title: "Support", newTicket: "New request", subject: "Subject", category: "Category", booking: "Related booking (optional)",
+    none: "None", message: "Message", send: "Send", sent: "Request sent. We will reply as soon as possible.",
+    empty: "No request.", reply: "Reply", staff: "CarExpress team", closed: "This request is closed.",
+  },
+};
+
+export default account;
