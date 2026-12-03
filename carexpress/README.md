@@ -144,8 +144,9 @@ Ces points ne peuvent pas être décidés par le code :
 |---|---|
 | Supabase, projet `carexpress` (réf. `eczsbxpjcasvgczfxpzo`, Paris) | Base installée (migrations 0001 à 0007), bucket privé `carexpress` créé |
 | Vercel, projet `carexpress` (équipe msd-tech) | En ligne : https://carexpress-puce.vercel.app, région des fonctions `cdg1` |
-| Variables Vercel déjà saisies | `NEXT_PUBLIC_SITE_URL`, `STORAGE_DRIVER`, `SUPABASE_URL`, `STORAGE_BUCKET`, `PAYDUNYA_MODE`, `ORANGE_MONEY_BASE_URL`, `ORANGE_MONEY_MERCHANT_NAME`, `ORANGE_SMS_SENDER_NAME` |
-| Variables à saisir par le propriétaire | `DATABASE_URL` (Supabase → Connect → *Session pooler*), `SUPABASE_SERVICE_ROLE_KEY` (clé « secret » `sb_secret_…` ou ancienne clé `service_role`), `CRON_SECRET`, puis les clés des prestataires (§4) |
+| Variables Vercel saisies | `NEXT_PUBLIC_SITE_URL`, `STORAGE_DRIVER`, `SUPABASE_URL`, `STORAGE_BUCKET`, `PAYDUNYA_MODE`, `ORANGE_MONEY_BASE_URL`, `ORANGE_MONEY_MERCHANT_NAME`, `ORANGE_SMS_SENDER_NAME`, `DATABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` |
+| Connexion de l'application à la base | Rôle dédié `cx_app` (connexion, `BYPASSRLS`, droits limités aux données du schéma `cx`, sans droit de modifier la structure). `DATABASE_URL` = `postgresql://cx_app.eczsbxpjcasvgczfxpzo:…@aws-1-eu-west-3.pooler.supabase.com:5432/postgres`. Les migrations se lancent avec le rôle `postgres`. Vérifié : `/api/v1/cities` et la page d'accueil lisent la base en production. |
+| Reste à saisir par le propriétaire | `CRON_SECRET` (tâches planifiées), puis les clés des prestataires (§4) |
 | Lien GitHub → Vercel | Non relié : le compte GitHub connecté à Vercel n'a pas accès au dépôt. Le code est envoyé directement à Vercel. |
 
 Premier administrateur : créer un compte normal sur le site, puis lui donner les droits de super-administrateur (`insert into cx.admin_members(user_id, is_super) select id, true from cx.users where email = '…'`), ou utiliser `npm run db:admin`.
