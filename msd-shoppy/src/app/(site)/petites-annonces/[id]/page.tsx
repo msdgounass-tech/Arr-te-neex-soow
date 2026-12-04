@@ -41,6 +41,7 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
           <span className="font-semibold">{clKind(c)}</span><span className="text-slate">· {cat.label}</span>
         </div>
         <h1 className="mt-3 text-xl font-bold md:text-2xl">{c.title}</h1>
+        {c.is_demo && <p className="mt-2 rounded-xl bg-mist px-3 py-2 text-xs text-slate"><b className="text-ink">Annonce de démonstration.</b> Elle montre le fonctionnement des petites annonces : aucun vrai contact n'y est associé.</p>}
         {c.images?.length ? (
           <div className={`mt-4 grid gap-2 ${c.images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {c.images.map((u, i) => (
@@ -55,7 +56,7 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
         {c.budget ? <p className="mt-3 text-lg font-bold">{c.rent_unit ? "Location : " : c.kind === "demande" ? "Budget : " : "Tarif : "}{formatPrice(c.budget)}{c.rent_unit ? ` / ${c.rent_unit}` : ""}</p> : null}
         <p className="mt-4 whitespace-pre-line leading-relaxed">{c.body}</p>
         <div className="mt-6">{mine ? <Link href="/compte/annonces" className="btn btn-secondary press w-full">Gérer mon annonce</Link>
-          : c.status === "published" && !expired ? <ContactReveal id={c.id} title={c.title} signedIn={Boolean(user)} /> : null}</div>
+          : c.is_demo ? null : c.status === "published" && !expired ? <ContactReveal id={c.id} title={c.title} signedIn={Boolean(user)} /> : null}</div>
       </article>
       <div className="mt-4 rounded-2xl bg-mist p-4 text-sm text-slate">
         <p className="flex items-center gap-2 font-semibold text-ink"><Icon name="shield" size={16} /> Conseils de sécurité</p>

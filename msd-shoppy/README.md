@@ -87,3 +87,16 @@ Les formules (`subscription_plans`) sont vides : aucun tarif n'est fixé tant qu
 ## Déploiement (non effectué)
 
 Vercel : importer le dépôt avec **Root Directory = `msd-shoppy`**, ajouter les variables de `.env.example`. L'offre Hobby de Vercel interdit l'usage commercial : passer à Pro avant l'ouverture publique.
+
+## Vitrine de démonstration et assistant d'administration (migration 36)
+
+**Vitrine de démonstration** — `refresh_demo_showcase()` (tâche planifiée `shoppy-vitrine-demo`, toutes les heures) ne touche que les boutiques `is_demo` et les comptes `@demo.msdshoppy.sn` :
+ventes flash, produits « À la une », campagnes sponsorisées de Moussa Tech (formule Business de démonstration, sans paiement enregistré) et 8 petites annonces de démonstration.
+Les annonces de démonstration portent `classifieds.is_demo` (badge « Démo », classées après les vraies) ; `classified_contact` refuse de révéler leur numéro (`ANNONCE_DEMO`).
+
+**Assistant Shoppy AI** (`/admin/assistant`) — l'administrateur discute avec l'IA, qui consulte toute l'administration et prépare les actions :
+- `src/lib/admin-agent/tools.ts` : outils de lecture (vue d'ensemble, boutiques, paiements, annonces à vérifier, petites annonces, identités, commandes, réclamations, signalements, utilisateurs, produits, Shoppy AI, formules, bannières) et outils d'action (paiements, abonnements, badge, identités, produits, annonces, petites annonces, réclamations, signalements, modules IA, droits des formules, bannières) ;
+- `src/lib/admin-agent/run.ts` : boucle d'outils (modèle `SHOPPY_ADMIN_AI_MODEL`, par défaut `claude-opus-5-5`) ;
+- les lectures s'exécutent avec la session de l'administrateur (RLS + `admin_guard`) ; e-mails masqués, téléphones jamais transmis au modèle ;
+- **aucune action n'est exécutée sans confirmation** : l'IA l'enregistre `proposed` dans `admin_agent_actions`, l'administrateur la confirme (ou « Tout confirmer ») ; l'exécution passe par les mêmes fonctions `admin_*` que les pages ;
+- conversations, jetons et coût estimé dans `admin_agent_conversations` (chaque administrateur ne voit que les siennes).

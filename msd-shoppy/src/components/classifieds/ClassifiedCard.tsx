@@ -19,6 +19,7 @@ export function ClassifiedCard({ c }: { c: Classified }) {
         {img ? <FadeImage src={img} alt={c.title} fill sizes="(min-width: 1024px) 24vw, (min-width: 640px) 33vw, 50vw" className="card-zoom object-cover" />
           : <div className="grid h-full place-items-center text-orange-text" aria-hidden="true"><Icon name={cat.icon} size={40} /></div>}
         <span className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-sm ${c.rent_unit ? "bg-orange-strong text-white" : c.kind === "demande" ? "bg-ink text-white" : "bg-white text-ink"}`}>{clKind(c)}</span>
+        {c.is_demo && <span className="absolute right-2 top-2 rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-semibold text-slate shadow-sm">Démo</span>}
         {(c.images?.length ?? 0) > 1 && <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-ink/75 px-2 py-0.5 text-[11px] font-semibold text-white"><Icon name="image" size={12} />{c.images!.length}</span>}
       </div>
       <div className="flex flex-1 flex-col p-3">

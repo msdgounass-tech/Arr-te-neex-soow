@@ -1,5 +1,6 @@
 const MESSAGES: Record<string, string> = {
   // Outils des formules (migration 35)
+  ANNONCE_DEMO: "Annonce de démonstration : elle illustre le fonctionnement du site, il n'y a pas de vrai contact derrière.",
   FORMULE_INSUFFISANTE: "Cet outil n'est pas inclus dans votre formule. Passez à la formule supérieure pour l'utiliser.",
   PROPRIETAIRE_UNIQUEMENT: "Action réservée au propriétaire de la boutique.",
   REMISE_INVALIDE: "La remise flash doit être comprise entre 5 % et 70 %.",

@@ -19,7 +19,7 @@ export default async function ClassifiedsPage({ searchParams }: { searchParams: 
   const rental = sp.type === "location" ? true : null;
   const page = Math.max(1, Number(sp.page) || 1);
   const [regions, res] = await Promise.all([getRegions(), isSupabaseConfigured
-    ? supabasePublic().rpc("search_classifieds_v2", { p_q: sp.q?.slice(0, 80) || null, p_category: cat, p_region: sp.region || null, p_kind: kind, p_limit: PER, p_offset: (page - 1) * PER, p_rental: rental })
+    ? supabasePublic().rpc("search_classifieds_v3", { p_q: sp.q?.slice(0, 80) || null, p_category: cat, p_region: sp.region || null, p_kind: kind, p_limit: PER, p_offset: (page - 1) * PER, p_rental: rental })
     : Promise.resolve({ data: [] })]);
   const rows = ((res as { data: unknown }).data ?? []) as (Classified & { total_count: number })[];
   const total = rows[0]?.total_count ?? 0;

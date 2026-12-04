@@ -18,5 +18,5 @@ export const clKind = (c: { kind: "demande" | "offre"; rent_unit?: string | null
 export const clCategory = (v: string) => CL_CATEGORIES.find((c) => c.value === v) ?? CL_CATEGORIES[CL_CATEGORIES.length - 1];
 
 export interface Classified { id: string; user_id?: string; kind: "demande" | "offre"; category: string; title: string; body: string; region: string; city: string;
-  budget: number | null; images?: string[]; rent_unit?: string | null; status?: string; flags?: string[]; expires_at?: string; created_at: string }
-export const CL_COLUMNS = "id, user_id, kind, category, title, body, region, city, budget, images, rent_unit, status, flags, expires_at, created_at";
+  budget: number | null; images?: string[]; rent_unit?: string | null; status?: string; flags?: string[]; expires_at?: string; created_at: string; is_demo?: boolean }
+export const CL_COLUMNS = "id, user_id, kind, category, title, body, region, city, budget, images, rent_unit, status, flags, expires_at, created_at, is_demo";

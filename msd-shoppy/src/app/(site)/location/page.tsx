@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Location", description: "Louez voitu
 export default async function RentalHubPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
   const [products, cls] = await Promise.all([getRentalProducts(24, q),
-    isSupabaseConfigured ? supabasePublic().rpc("search_classifieds_v2", { p_q: q?.slice(0, 80) || null, p_limit: 12, p_rental: true }) : Promise.resolve({ data: [] })]);
+    isSupabaseConfigured ? supabasePublic().rpc("search_classifieds_v3", { p_q: q?.slice(0, 80) || null, p_limit: 12, p_rental: true }) : Promise.resolve({ data: [] })]);
   const ads = ((cls as { data: unknown }).data ?? []) as Classified[];
   const trust = await getTrustMap(products.map((p) => p.shop.id));
   return (

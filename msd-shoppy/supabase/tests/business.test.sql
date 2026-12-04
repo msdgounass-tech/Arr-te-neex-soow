@@ -961,3 +961,27 @@ select pg_temp.ok((select count(*) = 0 from public.shop_staff_list()), 'employé
 select public.invite_staff('employe.e@test.sn');
 select pg_temp.ok((select count(*) = 1 and bool_and(status = 'invited') from public.shop_staff_list()), 'employé retiré : peut être réinvité');
 reset role;
+
+-- ───────── Migration 36 : vitrine de démonstration et assistant d'administration ─────────
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000c1', 'cheikh.client@demo.msdshoppy.sn', now(), '{"full_name":"Cheikh (démo)"}')
+on conflict do nothing;
+select set_config('test.prix_robe', (select price::text from public.products where id = current_setting('test.robe')::uuid), false);
+select set_config('test.flash_robe', coalesce((select flash_ends_at::text from public.products where id = current_setting('test.robe')::uuid), ''), false);
+select public.refresh_demo_showcase();
+select pg_temp.ok((select count(*) >= 5 and bool_and(is_demo) from public.classifieds where user_id = '00000000-0000-0000-0000-0000000000c1'), 'annonces de démonstration créées et marquées « démo »');
+select public.refresh_demo_showcase();
+select pg_temp.ok((select count(*) = (select count(distinct title) from public.classifieds where user_id = '00000000-0000-0000-0000-0000000000c1') from public.classifieds where user_id = '00000000-0000-0000-0000-0000000000c1'), 'renouvellement de la vitrine sans doublon');
+select pg_temp.ok((select price::text = current_setting('test.prix_robe') and coalesce(flash_ends_at::text, '') = current_setting('test.flash_robe') from public.products where id = current_setting('test.robe')::uuid), 'la vitrine de démonstration ne touche jamais une vraie boutique');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(pg_temp.fails($$select public.classified_contact((select id from public.classifieds where is_demo limit 1))$$, 'ANNONCE_DEMO'), 'annonce de démonstration : aucun numéro communiqué');
+select pg_temp.ok((select count(*) >= 5 from public.search_classifieds_v3()), 'annonces de démonstration visibles dans la recherche');
+-- Assistant d'administration : réservé aux administrateurs, chacun ses conversations.
+select pg_temp.ok(pg_temp.fails($$insert into public.admin_agent_conversations (admin_id) values (auth.uid())$$, null), 'un non-administrateur ne peut pas ouvrir de conversation avec l''assistant');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+with x as (insert into public.admin_agent_conversations (admin_id) values (auth.uid()) returning id) select set_config('test.conv', id::text, false) from x;
+insert into public.admin_agent_actions (conversation_id, admin_id, tool, summary) values (current_setting('test.conv')::uuid, auth.uid(), 'set_product_status', 'Masquer un produit');
+select pg_temp.ok((select count(*) = 1 from public.admin_agent_actions where status = 'proposed'), 'administrateur : action proposée enregistrée');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok((select count(*) = 0 from public.admin_agent_conversations) and (select count(*) = 0 from public.admin_agent_actions), 'conversations de l''assistant invisibles des autres comptes');
+reset role;
