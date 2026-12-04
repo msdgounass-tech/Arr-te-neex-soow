@@ -9,14 +9,14 @@ export const metadata = { title: "Vue d'ensemble" };
 
 export default async function AdminHome() {
   const sb = await supabaseServer();
-  const [{ data }, { data: orders }, { data: ai }] = await Promise.all([
+  const [{ data }, { data: ai }, { data: orders }] = await Promise.all([
     sb.rpc("admin_overview"),
     sb.rpc("admin_ai_overview"),
     sb.from("orders").select("id, number, status, total, created_at, shop:shops(name)").order("created_at", { ascending: false }).limit(8),
   ]);
   const budget = (ai as { budget?: { used_pct: number | null; alert_pct: number } } | null)?.budget;
   const o = (data ?? {}) as Record<string, number>;
-  const recent = (orders ?? []) as unknown as (Pick<Order, "id" | "number" | "status" | "total" | "created_at"> & { shop: { name: string } | null })[];
+  const recent = (Array.isArray(orders) ? orders : []) as unknown as (Pick<Order, "id" | "number" | "status" | "total" | "created_at"> & { shop: { name: string } | null })[];
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold md:text-3xl">Vue d'ensemble</h1>
