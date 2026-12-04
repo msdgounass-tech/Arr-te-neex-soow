@@ -13,8 +13,6 @@ const MY_KEY = 'ns-my-orders';
 // Retour d'une connexion Google/Apple ou d'un lien reçu par e-mail (lu avant que Supabase n'efface l'adresse)
 const AUTH_RET = (() => { const h = location.hash + location.search; return { any: /access_token=|error_description=|[?&]code=/.test(h), recovery: /type=recovery/.test(h), err: (h.match(/error_description=([^&]+)/) || [])[1] }; })();
 const SITE_BASE = () => location.origin + location.pathname;
-const G_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>';
-const A_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.5-1-2.4-4.1zM13.9 5.1c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>';
 const S = {
   api: null,
   cat: null,            // { settings, products, closedDates, closedSlots }
@@ -105,7 +103,7 @@ function productCard(p) {
           </div>
           <span class="line-total">${f.compare_price > f.price ? `<s>${money(f.compare_price * sel.qty)}</s>` : ''}${money(f.price * sel.qty)}</span>
         </div>
-        <button class="btn" type="button" data-action="add" data-pid="${p.id}" ${out ? 'disabled' : ''}>${out ? 'Épuisé' : 'Ajouter à ma commande'}</button>
+        <button class="btn" type="button" data-action="add" data-pid="${p.id}" ${out ? 'disabled' : ''}>${out ? 'Épuisé' : `${icon('plus')} Ajouter`}</button>
       </div>
     </div>
   </article>`;
@@ -132,43 +130,32 @@ function statusEyebrow() {
 // Vues
 // ---------------------------------------------------------------------------
 function viewHome() {
-  const s = settings(); const pop = products().filter((p) => p.popular).slice(0, 6);
-  const imgs = products().filter((p) => p.image_url);
+  const s = settings();
+  const list = [...products()].sort((x, y) => (y.popular ? 1 : 0) - (x.popular ? 1 : 0)).slice(0, 8);
   return `<div class="view">
   <section><div class="wrap">
-    <div class="hero-card">
-      <img class="logo-hero" src="assets/img/logo-hero.webp" alt="Arrêt nekh soow" width="130" height="130" fetchpriority="high">
+    <div class="hero-card hero-sm">
+      <img class="logo-hero" src="assets/img/logo-hero.webp" alt="Arrêt nekh soow" width="96" height="96" fetchpriority="high">
       <h1 class="split">${esc(s.shop_name).split(' ').map((w, i) => `<span style="animation-delay:${0.25 + i * 0.12}s">${w}</span>`).join(' ')}</h1>
       <p>${esc(s.tagline)}</p>
       ${heroChip()}
-      <a class="btn btn-gold" href="#/menu">COMMANDER MAINTENANT</a>
     </div>
+  </div></section>
+
+  <section class="section sec-prods"><div class="wrap">
+    <div class="sec-head"><div><h2>Nos produits</h2><p>Préparés le jour même, servis bien frais.</p></div>${products().length > list.length ? `<a class="link-arrow" href="#/menu">Tout voir ${icon('arrow')}</a>` : ''}</div>
+    <div class="products">${list.map(productCard).join('') || '<p class="empty">La carte arrive bientôt.</p>'}</div>
+  </div></section>
+
+  <section class="section"><div class="wrap">
     ${s.queue_enabled && !S.api.offline ? `<a class="card q-promo reveal" href="#/guichet">${icon('users')}<div><b>Vous êtes à la boutique ?</b><small>Prenez votre ticket et suivez votre tour sans faire la queue</small></div>${icon('arrow')}</a>` : ''}
-  </div></section>
-
-  <section class="section"><div class="wrap">
-    <div class="sec-head"><div><h2>Nos produits populaires</h2><p>Préparés le jour même, servis bien frais.</p></div><a class="link-arrow" href="#/menu">Toute la carte ${icon('arrow')}</a></div>
-    <div class="products">${pop.map(productCard).join('') || '<p class="empty">La carte arrive bientôt.</p>'}</div>
-  </div></section>
-
-  <section class="section"><div class="wrap">
-    <div class="sec-head"><h2>Comment ça marche ?</h2></div>
-    <ol class="steps">
-      <li class="reveal"><h3>Choisissez vos produits</h3><p>Soow, thiakry, ngallakh… en petit ou en grand format.</p></li>
-      <li class="reveal"><h3>Réservez votre heure</h3><p>Aujourd’hui ou les jours suivants, selon les créneaux disponibles.</p></li>
-      <li class="reveal"><h3>Récupérez sans attendre</h3><p>Votre commande est prête à votre arrivée. Vous payez sur place.</p></li>
+    <ol class="mini-steps reveal">
+      <li>${icon('basket')}<span>Choisissez</span></li>
+      <li>${icon('clock')}<span>Réservez l’heure</span></li>
+      <li>${icon('check-circle')}<span>Récupérez et payez sur place</span></li>
     </ol>
-    <p style="margin-top:16px"><a class="btn btn-block btn-lg" href="#/menu">COMMANDER MAINTENANT</a></p>
+    ${infoCards()}
   </div></section>
-
-  <section class="section"><div class="wrap">
-    <div class="story reveal">
-      ${imgs[2] ? `<img src="${esc(imgs[2].image_url)}" alt="" loading="lazy">` : '<div></div>'}
-      <div class="txt"><span class="eyebrow" style="justify-self:start">Notre histoire</span><h2>Des recettes de famille, préparées avec soin.</h2><p>${esc(s.story)}</p><p class="sig">— L’équipe ${esc(s.shop_name)}</p></div>
-    </div>
-  </div></section>
-
-  <section class="section"><div class="wrap">${infoCards()}</div></section>
   </div>`;
 }
 
@@ -517,26 +504,8 @@ async function viewAccount() {
   }
   if (!S.user) {
     const tab = S.authTab || 'login';
-    if (!S.providers) S.providers = await S.api.authProviders?.().catch(() => ({})) || {};
-    const alt = `<div class="auth-alt">
-          <button class="btn-alt" type="button" data-action="oauth" data-p="google">${G_LOGO}<span>Continuer avec Google</span></button>
-          <button class="btn-alt" type="button" data-action="oauth" data-p="apple">${A_LOGO}<span>Continuer avec Apple (iCloud)</span></button>
-          <button class="btn-alt" type="button" data-action="auth-phone">${icon('phone')}<span>Continuer avec mon numéro</span></button>
-        </div>
-        <div class="auth-or"><span>ou avec votre e-mail</span></div>`;
-    if (['phone', 'forgot', 'sent', 'confirm'].includes(tab)) {
-      const body = tab === 'phone' ? (S.otpPhone ? `<form id="otp-form" class="auth-form" novalidate>
-          <h2 class="auth-h">${icon('lock')} Code de confirmation</h2>
-          <p class="hint">Saisissez le code à 6 chiffres envoyé par SMS au <b>+221 ${esc(fmtPhone(S.otpPhone))}</b>.</p>
-          <label class="field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required class="otp-in"></label>
-          <button class="btn btn-block btn-lg" type="submit">Valider</button>
-          <button class="link" type="button" data-action="otp-change">Changer de numéro</button>
-        </form>` : `<form id="phone-form" class="auth-form" novalidate>
-          <h2 class="auth-h">${icon('phone')} Connexion avec mon numéro</h2>
-          <p class="hint">Vous recevez un code par SMS. Pas besoin de mot de passe.</p>
-          <div class="field"><span>Téléphone</span><div class="input-group"><span>+221</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="77 123 45 67" required aria-label="Téléphone"></div></div>
-          <button class="btn btn-block btn-lg" type="submit">Recevoir le code</button>
-        </form>`) : tab === 'forgot' ? `<form id="forgot-form" class="auth-form" novalidate>
+    if (['forgot', 'sent', 'confirm'].includes(tab)) {
+      const body = tab === 'forgot' ? `<form id="forgot-form" class="auth-form" novalidate>
           <h2 class="auth-h">${icon('lock')} Mot de passe oublié</h2>
           <p class="hint">Indiquez l’e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.</p>
           <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required value="${esc(S.lastEmail || '')}"></label>
@@ -560,7 +529,6 @@ async function viewAccount() {
           <button type="button" role="tab" data-action="auth-tab" data-t="signup" aria-selected="${tab === 'signup'}">Créer un compte</button>
           <span class="seg-ink ${tab}"></span>
         </div>
-        ${alt}
         ${tab === 'login' ? `<form id="login-form" class="auth-form" novalidate>
           <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
           <label class="field"><span>Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
@@ -614,20 +582,12 @@ async function authExtra(form) {
     if (form.id === 'forgot-form') {
       const email = String(fd.get('email') || '').trim(); if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('NS_EMAIL: Adresse e-mail invalide');
       await S.api.customerReset(email, SITE_BASE()); S.lastEmail = email; S.authTab = 'sent'; viewAccount();
-    } else if (form.id === 'phone-form') {
-      const ph = normalizePhone(fd.get('phone')); if (!ph) throw new Error('NS_TEL: Numéro de téléphone sénégalais invalide');
-      await S.api.phoneSendCode(ph); S.otpPhone = ph; viewAccount(); toast('Code envoyé par SMS', 'success');
-    } else if (form.id === 'otp-form') {
-      const code = String(fd.get('code') || '').replace(/\D/g, ''); if (code.length !== 6) throw new Error('NS_CODE: Le code contient 6 chiffres');
-      await S.api.phoneVerify(S.otpPhone, code); S.otpPhone = null; S.authTab = 'login';
-      S.user = await S.api.customer(); renderAccountTab(); toast('Vous êtes connecté(e)', 'success');
-      if (cart.length) location.hash = '#/commande'; else render();
     } else if (form.id === 'newpass-form') {
       const p1 = String(fd.get('p1') || ''); if (p1.length < 6) throw new Error('NS_MDP: Mot de passe : 6 caractères minimum');
       if (p1 !== fd.get('p2')) throw new Error('NS_MDP: Les deux mots de passe sont différents');
       await S.api.changePassword(p1); toast('Mot de passe modifié', 'success'); location.hash = '#/compte';
     }
-  } catch (e) { toast(/token|expired|invalid/i.test(e?.message || '') && form.id === 'otp-form' ? 'Code incorrect ou expiré' : /rate limit|seconds/i.test(e?.message || '') ? 'Trop de demandes. Réessayez dans quelques minutes.' : errMsg(e), 'error', 4500); }
+  } catch (e) { toast(/rate limit|seconds/i.test(e?.message || '') ? 'Trop de demandes. Réessayez dans quelques minutes.' : errMsg(e), 'error', 4500); }
   finally { b.classList.remove('is-loading'); }
 }
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0];
@@ -868,13 +828,8 @@ document.addEventListener('click', async (e) => {
     case 'queue-new': store.del(TICKET_KEY); render(); break;
     case 'loyal-change': S.loyalPhone = null; store.del('ns-loyal-phone'); viewLoyalty(); break;
     case 'remove-promo': S.co.promo = null; $('#promo-box').innerHTML = promoBox(); renderTotals(); break;
-    case 'auth-tab': S.authTab = d.t; S.otpPhone = null; viewAccount(); break;
+    case 'auth-tab': S.authTab = d.t; viewAccount(); break;
     case 'auth-forgot': S.lastEmail = $('#login-form')?.email.value.trim() || S.lastEmail; S.authTab = 'forgot'; if (route().name === 'compte') viewAccount(); else location.hash = '#/compte'; break;
-    case 'auth-phone': if (!S.providers?.phone) { toast('La connexion par numéro sera bientôt disponible. Utilisez votre e-mail.', 'info', 4000); break; } S.authTab = 'phone'; viewAccount(); break;
-    case 'otp-change': S.otpPhone = null; viewAccount(); break;
-    case 'oauth':
-      if (!S.providers?.[d.p]) { toast(`La connexion avec ${d.p === 'google' ? 'Google' : 'Apple'} sera bientôt disponible. Utilisez votre e-mail.`, 'info', 4000); break; }
-      t.classList.add('is-loading'); try { await S.api.oauth(d.p, SITE_BASE()); } catch (err) { t.classList.remove('is-loading'); toast(errMsg(err), 'error'); } break;
     case 'logout': await S.api.customerSignOut(); S.user = null; S.authTab = 'login'; renderAccountTab(); toast('Vous êtes déconnecté(e)', 'info'); render(); break;
     default:
   }
@@ -883,7 +838,7 @@ document.addEventListener('submit', async (e) => {
   const f = e.target;
   if (f.id === 'co-form') { e.preventDefault(); submitOrder(f); }
   if (f.id === 'login-form' || f.id === 'signup-form') { e.preventDefault(); authSubmit(f); }
-  if (['forgot-form', 'phone-form', 'otp-form', 'newpass-form'].includes(f.id)) { e.preventDefault(); authExtra(f); }
+  if (['forgot-form', 'newpass-form'].includes(f.id)) { e.preventDefault(); authExtra(f); }
   if (f.id === 'queue-form') { e.preventDefault(); takeTicket(f); }
   if (f.id === 'loyal-form') { e.preventDefault(); const ph = String(new FormData(f).get('phone') || ''); if (!normalizePhone(ph)) return toast('Numéro invalide : 9 chiffres', 'error'); S.loyalPhone = normalizePhone(ph); store.set('ns-loyal-phone', S.loyalPhone); viewLoyalty(); }
   if (f.id === 'profile-form') {
