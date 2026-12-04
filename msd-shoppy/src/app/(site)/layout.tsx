@@ -6,6 +6,7 @@ import { SetupNotice } from "@/components/ui/bits";
 import { getUser } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { readLang } from "@/lib/i18n";
+import { HydrationBoundary } from "@/components/layout/HydrationBoundary";
 import { isDemoMode, isSupabaseConfigured } from "@/lib/env";
 import Link from "next/link";
 import { NavProgress } from "@/components/layout/NavProgress";
@@ -36,7 +37,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           Démo : boutiques fictives · <Link href="/demo" className="font-semibold text-white underline-offset-2 hover:underline">Essayer</Link>
         </p>
       )}
-      <main id="contenu" className="pb-24 md:pb-0">{children}</main>
+      <main id="contenu" className="pb-24 md:pb-0"><HydrationBoundary>{children}</HydrationBoundary></main>
       <Footer />
       <BottomNav />
       <NavProgress />
