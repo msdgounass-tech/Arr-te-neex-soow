@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 
 const ITEMS = [
   { href: "/", label: "Accueil", key: "nav_home", icon: "home" },
-  { href: "/favoris", label: "Favoris", key: "nav_favorites", icon: "heart" },
+  { href: "/ventes-flash", label: "Flash", key: "nav_flash", icon: "bolt" },
   { href: "/vendre", label: "Vendre", key: "nav_sell", icon: "store" },
   { href: "/panier", label: "Panier", key: "nav_cart", icon: "cart" },
   { href: "/compte", label: "Compte", key: "nav_account", icon: "user" },
@@ -36,7 +36,7 @@ export function BottomNav() {
               <Link href={it.href} aria-current={active ? "page" : undefined}
                 className={`press group relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] [-webkit-tap-highlight-color:transparent] ${active ? "font-semibold text-orange-text" : "font-medium text-slate"}`}>
                 <span className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-150 group-active:bg-orange-soft ${active ? "bg-orange-soft/70" : ""}`}>
-                  <Icon name={it.icon} size={23} filled={active && it.icon === "heart"} strokeWidth={active ? 2.2 : 1.8} />
+                  <Icon name={it.icon} size={23} filled={active && it.icon === "bolt"} strokeWidth={active ? 2.2 : 1.8} />
                   {it.icon === "cart" && count > 0 && <span className="absolute right-2 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-orange-strong px-1 text-[10px] font-bold text-white">{count > 99 ? "99+" : count}</span>}
                 </span>
                 {lang !== "fr" && it.key ? t(lang, it.key as Key) : it.label}

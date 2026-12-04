@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireShop } from "@/lib/auth";
+import { requireShopOwner } from "@/lib/auth";
 import { getCategories, getDomains, getRegions } from "@/lib/queries";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ShopEditForm } from "@/components/seller/ShopEditForm";
@@ -8,7 +8,7 @@ import { PageTitle } from "@/components/ui/bits";
 export const metadata = { title: "Ma boutique" };
 
 export default async function ShopSettingsPage() {
-  const { shop, canManage } = await requireShop();
+  const { shop, canManage } = await requireShopOwner();
   const sb = await supabaseServer();
   const [domains, categories, regions, { data: specs }] = await Promise.all([getDomains(), getCategories(), getRegions(),
     sb.from("shop_specialties").select("category_id").eq("shop_id", shop.id)]);

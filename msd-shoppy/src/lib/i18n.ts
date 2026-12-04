@@ -8,6 +8,7 @@ export const DICT = {
   nav_home: { fr: "Accueil", wo: "Kër gi", en: "Home", ff: "Galle" },
   nav_explore: { fr: "Explorer", wo: "Seet", en: "Explore", ff: "Yiylo" },
   nav_sell: { fr: "Vendre", wo: "Jaay", en: "Sell", ff: "Yeeyde" },
+  nav_flash: { fr: "Flash", wo: "Flash", en: "Flash deals", ff: "Flash" },
   nav_favorites: { fr: "Favoris", wo: "Li ma bëgg", en: "Saved", ff: "Ko njiɗ-mi" },
   nav_account: { fr: "Compte", wo: "Sama kont", en: "Account", ff: "Konte am" },
   nav_cart: { fr: "Panier", wo: "Panye", en: "Cart", ff: "Panye" },

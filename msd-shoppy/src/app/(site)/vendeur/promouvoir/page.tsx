@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { requireShop } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -37,7 +38,7 @@ export default async function PromotePage() {
           })}</ul>
         )}
       </section>
-      <p className="rounded-2xl bg-mist p-4 text-sm text-slate">Codes promotionnels, réductions et mise en avant payante arriveront dans une prochaine version. Vous pouvez déjà afficher un ancien prix barré sur chaque produit.</p>
+      <p className="rounded-2xl bg-mist p-4 text-sm text-slate">Pour aller plus loin : <Link href="/vendeur/ventes-flash" className="link">ventes flash</Link>, <Link href="/vendeur/coupons" className="link">coupons</Link>, <Link href="/vendeur/croissance" className="link">mise en avant et relances</Link> et <Link href="/vendeur/campagnes" className="link">campagnes sponsorisées</Link>, selon votre formule.</p>
     </div>
   );
 }

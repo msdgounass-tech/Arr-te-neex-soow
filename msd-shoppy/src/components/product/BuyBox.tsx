@@ -8,10 +8,13 @@ import { toast } from "@/components/ui/toast";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/lib/i18n";
 import { track } from "@/lib/track";
+import { flashUnit } from "@/lib/flash";
+import { FlashCountdown } from "./FlashCountdown";
 
 const variantLabel = (v: ProductVariant) => [v.size, v.color, v.model].filter(Boolean).join(" · ");
 
-export function BuyBox({ product, variants, shop, image }: { product: Product; variants: ProductVariant[]; shop: Shop; image: string | null }) {
+/** `flash` : vente flash en cours, décidé par la page serveur (pas de calcul d'heure pendant l'hydratation). */
+export function BuyBox({ product, variants, shop, image, flash = false }: { product: Product; variants: ProductVariant[]; shop: Shop; image: string | null; flash?: boolean }) {
   const router = useRouter();
   const [variantId, setVariantId] = useState<string | null>(variants.length === 1 ? variants[0].id : null);
   const [qty, setQty] = useState(1);
@@ -21,7 +24,9 @@ export function BuyBox({ product, variants, shop, image }: { product: Product; v
   useEffect(() => { track(shop.id, "product_view", product.id); }, [shop.id, product.id]);
 
   const variant = variants.find((v) => v.id === variantId) ?? null;
-  const price = variant?.price ?? product.price;
+  const basePrice = variant?.price ?? product.price;
+  // Prix affiché ; le montant facturé est recalculé par la base à la commande.
+  const price = flash ? flashUnit(basePrice, product, new Date(product.flash_starts_at ?? 0).getTime() + 1) : basePrice;
   const stock = variant ? variant.stock : product.stock;
   const out = product.availability === "out_of_stock" || (stock != null && stock <= 0);
   const groups = useMemo(() => ({ size: [...new Set(variants.map((v) => v.size).filter(Boolean))], color: [...new Set(variants.map((v) => v.color).filter(Boolean))] }), [variants]);
@@ -38,9 +43,16 @@ export function BuyBox({ product, variants, shop, image }: { product: Product; v
 
   return (
     <div className="space-y-4">
+      {flash && product.flash_ends_at && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-gradient-to-r from-[#e2470f] to-orange-strong px-4 py-2.5 text-white shadow-[0_10px_24px_-14px_rgb(226_71_15/0.8)]">
+          <span className="inline-flex items-center gap-1.5 font-bold"><Icon name="bolt" size={16} filled /> Vente flash −{product.flash_percent} %</span>
+          <FlashCountdown endsAt={product.flash_ends_at} className="text-sm font-semibold text-white/90" />
+        </div>
+      )}
       <p className="flex items-baseline gap-3">
-        <span className="font-display text-3xl font-bold">{formatPrice(price)}</span>
-        {product.compare_at_price && product.compare_at_price > price && <s className="text-slate">{formatPrice(product.compare_at_price)}</s>}
+        <span className={`font-display text-3xl font-bold ${flash ? "text-orange-text" : ""}`}>{formatPrice(price)}</span>
+        {flash ? <s className="text-slate">{formatPrice(basePrice)}</s>
+          : product.compare_at_price && product.compare_at_price > price && <s className="text-slate">{formatPrice(product.compare_at_price)}</s>}
       </p>
       <p className="flex items-center gap-2 text-sm">
         {out ? <span className="font-semibold text-danger">Rupture de stock</span>

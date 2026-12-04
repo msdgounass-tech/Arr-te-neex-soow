@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { nicheTaps, tapNiche } from "@/lib/interests";
 
-export type NicheTile = { key: string; label: string; image: string; href: string };
+export type NicheTile = { key: string; label: string; image: string; href: string; pin?: number };
 
 /**
  * Catégories de l'accueil : ordre de départ = activité réelle de la plateforme (calculé par le serveur),
@@ -14,7 +14,8 @@ export function NicheGrid({ items }: { items: NicheTile[] }) {
   useEffect(() => {
     const taps = nicheTaps();
     if (!Object.keys(taps).length) return;
-    setList([...items].map((n, i) => ({ n, i })).sort((a, b) => (taps[b.n.key] ?? 0) - (taps[a.n.key] ?? 0) || a.i - b.i).map((x) => x.n));
+    // Les cases épinglées (Tendance, puis À la recherche d'emploi) gardent leur place ; le reste suit les habitudes du visiteur.
+    setList([...items].map((n, i) => ({ n, i })).sort((a, b) => (a.n.pin ?? 99) - (b.n.pin ?? 99) || (taps[b.n.key] ?? 0) - (taps[a.n.key] ?? 0) || a.i - b.i).map((x) => x.n));
   }, [items]);
   return (
     <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-10">

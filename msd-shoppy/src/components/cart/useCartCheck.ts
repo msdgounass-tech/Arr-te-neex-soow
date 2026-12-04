@@ -1,4 +1,5 @@
 "use client";
+import { flashUnit } from "@/lib/flash";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { cart, type CartLine } from "@/lib/store/cart";
@@ -14,9 +15,9 @@ export function useCartCheck(lines: CartLine[]) {
     let alive = true;
     (async () => {
       const ids = [...new Set(lines.map((l) => l.productId))];
-      const { data } = await supabaseBrowser().from("products").select("id, title, price, status, availability, stock, variants:product_variants(id, price, stock, active)").in("id", ids);
+      const { data } = await supabaseBrowser().from("products").select("id, title, price, status, availability, stock, flash_percent, flash_starts_at, flash_ends_at, variants:product_variants(id, price, stock, active)").in("id", ids);
       if (!alive) return;
-      type Row = { id: string; price: number; status: string; availability: string; stock: number | null; variants: { id: string; price: number | null; stock: number | null; active: boolean }[] };
+      type Row = { id: string; price: number; status: string; availability: string; stock: number | null; flash_percent: number | null; flash_starts_at: string | null; flash_ends_at: string | null; variants: { id: string; price: number | null; stock: number | null; active: boolean }[] };
       const byId = new Map(((data ?? []) as unknown as Row[]).map((p) => [p.id, p]));
       const next: Record<string, string> = {};
       for (const l of lines) {
@@ -26,7 +27,7 @@ export function useCartCheck(lines: CartLine[]) {
         if (p.availability === "out_of_stock") { next[k] = "Rupture de stock."; continue; }
         const v = l.variantId ? p.variants.find((x) => x.id === l.variantId && x.active) : null;
         if (l.variantId && !v) { next[k] = "Cette option n'est plus disponible."; continue; }
-        const price = v?.price ?? p.price;
+        const price = flashUnit(v?.price ?? p.price, p); // remise flash en cours comprise (recalculée par la base à la commande)
         const stock = v ? v.stock : p.stock;
         if (price !== l.price || stock !== l.maxQuantity) {
           cart.add({ ...l, quantity: 0, price, maxQuantity: stock });

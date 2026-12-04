@@ -12,18 +12,31 @@ import { useCaptcha } from "@/components/ui/Captcha";
 type Mode = "signin" | "signup" | "forgot" | "reset";
 
 const safeNext = (n: string | null) => (n && /^\/(?![\/\\])/.test(n) ? n : "/compte"); // chemin interne uniquement (pas « // » ni « /\\ »)
-/** Après connexion : page demandée, sinon administration, espace vendeur ou compte (choisi ici, sans détour par le serveur). */
-async function goAfterLogin(next: string | null, userId?: string) {
-  if (next && safeNext(next) !== "/compte") { window.location.assign(safeNext(next)); return; }
-  let dest = "/compte";
-  if (userId) {
-    const sb = supabaseBrowser();
-    const [{ data: prof }, { data: shop }] = await Promise.all([
-      sb.from("profiles").select("is_platform_admin").eq("id", userId).maybeSingle(),
-      sb.from("shops").select("id").eq("owner_id", userId).maybeSingle()]);
-    dest = prof?.is_platform_admin ? "/admin" : shop ? "/vendeur" : "/compte";
-  }
-  window.location.assign(dest);
+/** La session est-elle bien écrite dans les cookies (lue par le serveur à la page suivante) ? */
+function sessionCookieReady() { return /(?:^|; )sb-[^=]+-auth-token(?:\.0)?=/.test(document.cookie); }
+
+/**
+ * Après connexion : on attend que le cookie de session soit écrit, puis le serveur choisit la destination
+ * (page demandée, administration, espace vendeur ou compte) en une seule redirection. `replace` retire la page
+ * de connexion de l'historique : le bouton « retour » ne ramène pas au formulaire.
+ */
+export async function goAfterLogin(next: string | null) {
+  for (let i = 0; i < 30 && !sessionCookieReady(); i++) await new Promise((r) => setTimeout(r, 100));
+  const suite = next && safeNext(next) !== "/compte" ? `?suite=${encodeURIComponent(safeNext(next))}` : "";
+  window.location.replace(`/auth/destination${suite}`);
+}
+
+/** Écran affiché entre la connexion réussie et l'ouverture de la page suivante (le chargement peut prendre quelques secondes). */
+export function SignedInOverlay({ label = "Connexion réussie" }: { label?: string }) {
+  return (
+    <div role="status" aria-live="polite" className="fixed inset-0 z-[60] grid place-items-center bg-white/95 backdrop-blur-sm">
+      <div className="flex flex-col items-center px-6 text-center">
+        <span className="h-12 w-12 animate-spin rounded-full border-4 border-orange-soft border-t-orange-strong" aria-hidden="true" />
+        <p className="mt-5 text-lg font-bold">{label}</p>
+        <p className="mt-1 text-sm text-slate">Ouverture de votre espace…</p>
+      </div>
+    </div>
+  );
 }
 
 export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
@@ -31,6 +44,7 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [done, setDone] = useState(false);
   const captcha = useCaptcha();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -52,14 +66,15 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
       if (mode === "signin") {
         const { data, error } = await sb.auth.signInWithPassword({ email, password, options: { captchaToken } });
         if (error) throw error;
-        toast("Vous êtes connecté.");
-        await goAfterLogin(next, data.user?.id);
+        if (!data.session) throw new Error("Connexion impossible, réessayez.");
+        setDone(true); // le formulaire ne revient pas à l'état initial pendant l'ouverture de la page suivante
+        await goAfterLogin(next);
         return;
       } else if (mode === "signup") {
         const { data, error } = await sb.auth.signUp({ email, password, options: { captchaToken,
           data: { full_name: fullName, terms_accepted_at: new Date().toISOString(), terms_version: "2026-11-29" }, emailRedirectTo: `${window.location.origin}/auth/callback?suite=${encodeURIComponent(safeNext(next))}` } });
         if (error) throw error;
-        if (data.session) { toast("Compte créé. Bienvenue sur Shoppy by MSD."); await goAfterLogin(next, data.user?.id); return; }
+        if (data.session) { setDone(true); await goAfterLogin(next); return; }
         else setSent(true);
       } else if (mode === "forgot") {
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?suite=/nouveau-mot-de-passe`, captchaToken });
@@ -78,6 +93,8 @@ export function AuthForm({ mode, next }: { mode: Mode; next: string | null }) {
       captcha.reset();
     }
   }
+
+  if (done) return <SignedInOverlay label={mode === "signup" ? "Compte créé, bienvenue !" : "Connexion réussie"} />;
 
   if (sent) {
     return (

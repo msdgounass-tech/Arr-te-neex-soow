@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireShop } from "@/lib/auth";
+import { requireShopOwner } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TrustPanel, BADGES } from "@/components/shop/Trust";
 import { PageTitle, Pill } from "@/components/ui/bits";
@@ -11,7 +11,7 @@ import type { Trust } from "@/lib/types";
 export const metadata = { title: "Confiance et qualité" };
 
 export default async function TrustPage() {
-  const { shop } = await requireShop();
+  const { shop } = await requireShopOwner();
   const sb = await supabaseServer();
   const [{ data: trust }, { data: products }] = await Promise.all([
     sb.rpc("get_shop_trust", { p_shop: shop.id }),

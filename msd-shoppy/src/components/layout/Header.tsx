@@ -6,7 +6,7 @@ import { LangSwitcher } from "./LangSwitcher";
 import { Icon } from "@/components/ui/Icon";
 import type { Lang } from "@/lib/i18n";
 
-/** En-tête épuré : logo, recherche (ordinateur), langue, notifications, panier. */
+/** En-tête épuré : logo, recherche (ordinateur), langue, notifications, messages, favoris, panier. */
 export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: number; lang: Lang }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/95 backdrop-blur-sm">
@@ -27,6 +27,11 @@ export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: 
           <Link href="/messages" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Messages">
             <Icon name="message" size={22} />
           </Link>
+          <Link href="/favoris" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Favoris">
+            <Icon name="heart" size={22} />
+          </Link>
+          <Link href="/ventes-flash" className="press hidden h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">
+            <Icon name="bolt" size={18} filled />Ventes flash</Link>
           <span className="hidden md:block"><CartLink /></span>
           <Link href="/compte" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold hover:bg-mist md:flex">Compte</Link>
           <Link href="/vendre" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">Vendre</Link>

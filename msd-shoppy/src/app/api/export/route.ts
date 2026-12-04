@@ -27,7 +27,8 @@ export async function GET(req: Request) {
       ...s.products.map((p) => [p.title, p.price, p.status, p.stock, p.unit_cost, p.views, p.views_prev, p.favorites, p.orders, p.units, p.revenue])]);
   } else {
     const since = new Date(Date.now() - days * 86400000).toISOString();
-    const { data: shop } = await sb.from("shops").select("id").eq("owner_id", user.id).single();
+    const { data: sid } = await sb.rpc("my_shop_id");
+    const shop = sid ? { id: sid as string } : null;
     const { data } = await sb.from("orders").select("number, created_at, status, subtotal, delivery_fee, total, region, city, delivery_method, payment_method")
       .eq("shop_id", shop!.id).gte("created_at", since).order("created_at", { ascending: false }).limit(5000);
     body = csv([["N°", "Date", "Statut", "Sous-total (F)", "Livraison (F)", "Total (F)", "Région", "Ville", "Mode", "Paiement"],

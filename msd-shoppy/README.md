@@ -19,6 +19,21 @@ Dépendances de production : 8 paquets (`next`, `react`, `react-dom`, `@supabase
 
 **Vendeurs** — parcours « Vendre » intelligent, création de boutique en 3 étapes avec essai de 7 jours, tableau de bord (chiffres réels uniquement), produits (photos compressées, réordonnables, variantes taille/couleur/modèle avec prix et stock, référence, disponibilité, brouillon/publication/masquage/suppression, score de qualité en direct), commandes (confirmer, refuser avec motif, préparer, expédier, livrer, terminer, historique, contact du client), boutique (identité, couverture, spécialités, coordonnées publiques, politique de retour, fermeture temporaire), livraison (zones, modes, frais, délais), statistiques 7/30/90 jours, confiance et qualité, promotion (partage, « Promouvoir sur Facebook »), assistant (8 étapes, guides, démonstrations, ignorer/reprendre), abonnement (statut, déclaration de paiement, historique).
 
+## Outils des formules (migration 35)
+
+| Outil | Starter | Pro | Business | Où |
+|---|---|---|---|---|
+| Ventes flash (produits simultanés) | 3 | 10 | 30 | `/vendeur/ventes-flash`, page publique `/ventes-flash` (barre du bas « Flash ») |
+| Mise en avant « À la une » (simultanés) | — | 3 | 10 | `/vendeur/croissance`, rail de l'accueil |
+| Relance des clients intéressés (par mois) | — | 8 | 30 | `/vendeur/croissance` |
+| Employés | — | — | 5 | `/vendeur/equipe`, invitations dans `/compte/equipe` |
+| Campagnes sponsorisées (simultanées) | — | — | 3 | `/vendeur/campagnes`, rail « Sponsorisé » de l'accueil |
+
+Plafonds lus dans `plan_features` (modifiables par l'administration) ; toutes les règles sont appliquées en base
+(remise 5–70 %, durée 1 h–7 j, prix bloqué pendant la vente, pas de vente flash après une hausse de prix de moins de 7 jours,
+48 h entre deux ventes flash d'un produit, relance uniquement aux clients ayant mis le produit en favori et accepté les offres,
+employés limités aux pages hors abonnement/paiement/vérification). Tests : section « migration 35 » de `supabase/tests/business.test.sql`.
+
 ## Sécurité — ce que garantit la base
 
 - RLS sur toutes les tables. Un vendeur ne voit que ses produits, commandes et statistiques ; un client que ses commandes, adresses et favoris.

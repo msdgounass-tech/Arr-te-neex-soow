@@ -11,6 +11,7 @@ import { ProductGrid } from "@/components/product/ProductCard";
 import { TrustMini } from "@/components/shop/Trust";
 import { ShopAvatar } from "@/components/shop/ShopCard";
 import { Icon } from "@/components/ui/Icon";
+import { flashActive, flashUnit } from "@/lib/flash";
 import { formatPrice } from "@/lib/format";
 import { ReviewSummary } from "@/components/shop/ReviewSummary";
 import { AskProduct } from "@/components/product/AskProduct";
@@ -60,7 +61,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     "@context": "https://schema.org", "@type": "Product", name: product.title, description: product.description || undefined,
     image: images.map((i) => i.url), sku: product.sku || undefined, category: category?.name,
     brand: { "@type": "Brand", name: shop.name },
-    offers: { "@type": "Offer", url, priceCurrency: "XOF", price: product.price,
+    offers: { "@type": "Offer", url, priceCurrency: "XOF", price: flashActive(product) ? flashUnit(product.price, product) : product.price,
       availability: product.availability === "out_of_stock" ? "https://schema.org/OutOfStock" : product.availability === "on_order" ? "https://schema.org/PreOrder" : "https://schema.org/InStock",
       seller: { "@type": "Organization", name: shop.name } },
     ...(trust && trust.reviews_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: trust.average_rating, reviewCount: trust.reviews_count } } : {}),
@@ -89,11 +90,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             // Boutique fictive : numéros non affichés (ils pourraient appartenir à de vraies personnes), commande réservée à la démo.
             <div className="mt-5"><DemoGate>
               {product.rent_enabled && product.rent_price && product.rent_unit && <div className="mb-3"><RentalBox productId={product.id} price={product.rent_price} unit={product.rent_unit} deposit={product.rent_deposit ?? null} signedIn path={`/p/${product.slug}`} /></div>}
-              {product.sale_enabled !== false && <BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} />}
+              {product.sale_enabled !== false && <BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} flash={flashActive(product)} />}
               <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-3 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
             </DemoGate></div>
           ) : (<>
-            {product.sale_enabled !== false && <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} /></div>}
+            {product.sale_enabled !== false && <div className="mt-5"><BuyBox product={product} variants={variants} shop={shop} image={images[0]?.url ?? null} flash={flashActive(product)} /></div>}
             <div className="mt-3"><ContactButtons shopId={shop.id} productId={product.id} phone={shop.public_phone} whatsapp={shop.public_whatsapp} message={waMessage} /></div>
             <Link href={`/messages/ecrire?b=${shop.id}&p=${product.id}`} className="btn btn-secondary press mt-2 w-full"><Icon name="message" size={18} /> Écrire au vendeur</Link>
           </>)}

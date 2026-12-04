@@ -4,9 +4,14 @@ import { formatPrice } from "@/lib/format";
 import { FadeImage } from "@/components/motion/FadeImage";
 import { FavoriteButton } from "./FavoriteButton";
 import { Icon } from "@/components/ui/Icon";
+import { flashActive, flashUnit } from "@/lib/flash";
 
 export function ProductCard({ p, trust, priority = false }: { p: ProductCardData; trust?: Trust; priority?: boolean }) {
-  const discount = p.compare_at_price && p.compare_at_price > p.price ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0;
+  const flash = flashActive(p);
+  const price = flash ? flashUnit(p.price, p) : p.price;
+  // Prix barré : prix normal pendant une vente flash, sinon l'ancien prix indiqué par le vendeur.
+  const before = flash ? p.price : p.compare_at_price;
+  const discount = before && before > price ? Math.round((1 - price / before) * 100) : 0;
   return (
     <article className="card-interactive group overflow-hidden rounded-2xl border border-line/80 bg-white">
       <Link href={`/p/${p.slug}`} className="block">
@@ -18,7 +23,10 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
             <div className="grid h-full place-items-center text-slate"><Icon name="image" size={32} /></div>
           )}
           {p.rent_enabled && <span className="absolute bottom-2 left-2 z-[1] rounded-full bg-ink px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">{p.sale_enabled === false ? "À louer" : "Vente ou location"}</span>}
-          {discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-orange-strong px-2.5 py-1 text-xs font-bold text-white shadow-sm">−{discount} %</span>}
+          {flash ? (
+            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#e2470f] to-orange-strong px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+              <Icon name="bolt" size={12} filled /> Flash −{p.flash_percent} %</span>
+          ) : discount > 0 && <span className="absolute left-2 top-2 rounded-full bg-orange-strong px-2.5 py-1 text-xs font-bold text-white shadow-sm">−{discount} %</span>}
           {p.availability === "out_of_stock" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-ink/85 py-1 text-center text-xs font-semibold text-white">Rupture de stock</span>}
           {p.availability === "on_order" && <span className="absolute inset-x-2 bottom-2 rounded-full bg-white/95 py-1 text-center text-xs font-semibold text-ink shadow-sm">Sur commande</span>}
         </div>
@@ -28,8 +36,8 @@ export function ProductCard({ p, trust, priority = false }: { p: ProductCardData
             <p className="mt-1"><span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.rent_price)}</span><span className="text-xs text-slate"> / {p.rent_unit}</span></p>
           ) : (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(p.price)}</span>
-              {discount > 0 && <s className="text-xs text-slate">{formatPrice(p.compare_at_price)}</s>}
+              <span className="font-display text-[1.05rem] font-bold tracking-tight text-orange-text">{formatPrice(price)}</span>
+              {discount > 0 && <s className="text-xs text-slate">{formatPrice(before)}</s>}
             </p>)}
           {p.rent_enabled && p.sale_enabled !== false && <p className="text-[11px] font-semibold text-ink">ou à louer {formatPrice(p.rent_price)} / {p.rent_unit}</p>}
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate">

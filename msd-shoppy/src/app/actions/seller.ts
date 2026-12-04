@@ -13,7 +13,8 @@ async function ctx() {
   const sb = await supabaseServer();
   const { data } = await sb.auth.getUser();
   const user = data.user;
-  const { data: shop } = user ? await sb.from("shops").select("id, slug, owner_id").eq("owner_id", user.id).maybeSingle() : { data: null };
+  const { data: sid } = user ? await sb.rpc("my_shop_id") : { data: null }; // propriétaire ou employé
+  const { data: shop } = sid ? await sb.from("shops").select("id, slug, owner_id").eq("id", sid as string).maybeSingle() : { data: null };
   return { sb, user, shop: shop as { id: string; slug: string; owner_id: string } | null };
 }
 
@@ -83,8 +84,9 @@ export async function createShopAction(_: ActionResult<{ slug: string }> | null,
 export async function updateShopAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   const parsed = shopSchema.safeParse(readShopForm(form));
   if (!parsed.success) return { ok: false, error: "Vérifiez les informations de la boutique.", fields: fieldErrors(parsed.error) };
-  const { sb, shop } = await ctx();
+  const { sb, shop, user } = await ctx();
   if (!shop) return { ok: false, error: "Boutique introuvable." };
+  if (shop.owner_id !== user?.id) return { ok: false, error: friendlyError("PROPRIETAIRE_UNIQUEMENT") };
   const { data: canManage } = await sb.rpc("shop_can_manage", { p_shop: shop.id });
   if (!canManage) return { ok: false, error: friendlyError("ABONNEMENT_INACTIF") };
   const { specialties, ...d } = parsed.data;

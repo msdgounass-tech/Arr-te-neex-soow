@@ -26,9 +26,10 @@ export interface Product {
   category_id: number | null; sku: string | null; status: ProductStatus; availability: Availability; stock: number | null;
   quality_score: number; published_at: string | null; created_at: string; updated_at: string;
   sale_enabled?: boolean; rent_enabled?: boolean; rent_price?: number | null; rent_unit?: RentUnit | null; rent_deposit?: number | null;
+  flash_percent?: number | null; flash_starts_at?: string | null; flash_ends_at?: string | null; featured_until?: string | null;
 }
 export type RentUnit = "jour" | "semaine" | "mois";
-export type ProductCardData = Pick<Product, "id" | "slug" | "title" | "price" | "compare_at_price" | "availability" | "sale_enabled" | "rent_enabled" | "rent_price" | "rent_unit"> & {
+export type ProductCardData = Pick<Product, "id" | "slug" | "title" | "price" | "compare_at_price" | "availability" | "sale_enabled" | "rent_enabled" | "rent_price" | "rent_unit" | "flash_percent" | "flash_starts_at" | "flash_ends_at"> & {
   image: ProductImage | null;
   shop: Pick<Shop, "id" | "slug" | "name" | "city" | "is_demo">;
 };

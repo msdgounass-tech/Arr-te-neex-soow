@@ -4,13 +4,14 @@ import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { Category, Domain, Product, ProductCardData, ProductImage, ProductVariant, Region, Review, Shop, Trust, DeliveryZone } from "@/lib/types";
 
-const CARD_SELECT = "id, slug, title, price, compare_at_price, availability, sale_enabled, rent_enabled, rent_price, rent_unit, shop:shops!inner(id, slug, name, city, is_demo), images:product_images(id, product_id, url, width, height, position)";
+const CARD_SELECT = "id, slug, title, price, compare_at_price, availability, sale_enabled, rent_enabled, rent_price, rent_unit, flash_percent, flash_starts_at, flash_ends_at, shop:shops!inner(id, slug, name, city, is_demo), images:product_images(id, product_id, url, width, height, position)";
 
 type RawCard = Omit<ProductCardData, "image"> & { images: ProductImage[] | null; shop: ProductCardData["shop"] | ProductCardData["shop"][] };
 function toCard(r: RawCard): ProductCardData {
   const images = (r.images ?? []).slice().sort((a, b) => a.position - b.position);
   const shop = Array.isArray(r.shop) ? r.shop[0] : r.shop;
-  return { id: r.id, slug: r.slug, title: r.title, price: r.price, compare_at_price: r.compare_at_price, availability: r.availability, image: images[0] ?? null, shop };
+  const { images: _i, shop: _s, ...rest } = r;
+  return { ...rest, image: images[0] ?? null, shop };
 }
 
 export const getDomains = cache(async (): Promise<Domain[]> => {
@@ -118,6 +119,23 @@ export async function getTrustMap(shopIds: string[]): Promise<Record<string, Tru
 }
 
 /** Produits proposés à la location (boutiques publiques), les plus récents d'abord. */
+/** Produits en vente flash en cours (boutiques publiques), ceux qui se terminent le plus tôt d'abord. */
+export async function getFlashProducts(limit = 48): Promise<ProductCardData[]> {
+  if (!isSupabaseConfigured) return [];
+  const now = new Date().toISOString();
+  const { data } = await supabasePublic().from("products").select("id").eq("status", "published").not("flash_percent", "is", null)
+    .lte("flash_starts_at", now).gt("flash_ends_at", now).order("flash_ends_at").limit(limit);
+  return getProductCardsByIds(((data ?? []) as { id: string }[]).map((r) => r.id));
+}
+
+/** Produits « À la une » (mise en avant en cours), ordre aléatoire à chaque régénération. */
+export async function getFeaturedProducts(limit = 10): Promise<ProductCardData[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data } = await supabasePublic().from("products").select("id").eq("status", "published").gt("featured_until", new Date().toISOString()).limit(40);
+  const ids = ((data ?? []) as { id: string }[]).map((r) => r.id).sort(() => Math.random() - 0.5).slice(0, limit);
+  return getProductCardsByIds(ids);
+}
+
 export async function getRentalProducts(limit = 24, q?: string): Promise<ProductCardData[]> {
   if (!isSupabaseConfigured) return [];
   let query = supabasePublic().from("products").select("id, shop:shops!inner(id)").eq("rent_enabled", true).eq("status", "published")

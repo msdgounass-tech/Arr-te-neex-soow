@@ -50,18 +50,22 @@ export function effectiveStatus(s: Subscription | null): SubscriptionStatus {
   return "expired";
 }
 
-export interface MyShop { shop: Shop; subscription: Subscription | null; status: SubscriptionStatus; canManage: boolean }
+export interface MyShop { shop: Shop; subscription: Subscription | null; status: SubscriptionStatus; canManage: boolean; isOwner: boolean; plan: string | null }
 
 export const getMyShop = cache(async (): Promise<MyShop | null> => {
   const user = await getUser();
   if (!user) return null;
   const supabase = await supabaseServer();
-  const { data } = await supabase.from("shops").select("*, subscription:subscriptions(*)").eq("owner_id", user.id).maybeSingle();
+  // Propriétaire, ou employé actif d'une boutique Business (my_shop_id gère les deux cas, en base).
+  const { data: sid } = await supabase.rpc("my_shop_id");
+  if (!sid) return null;
+  const { data } = await supabase.from("shops").select("*, subscription:subscriptions(*)").eq("id", sid as string).maybeSingle();
   if (!data) return null;
   const { subscription, ...shop } = data as Shop & { subscription: Subscription | Subscription[] | null };
   const sub = Array.isArray(subscription) ? subscription[0] ?? null : subscription;
   const status = effectiveStatus(sub);
-  return { shop: shop as Shop, subscription: sub, status, canManage: status === "trial" || status === "active" };
+  const plan = status === "trial" ? "pro" : status === "active" ? sub?.plan_code ?? "starter" : null;
+  return { shop: shop as Shop, subscription: sub, status, canManage: status === "trial" || status === "active", isOwner: (shop as Shop).owner_id === user.id, plan };
 });
 
 export async function requireAdmin() {
@@ -78,5 +82,12 @@ export async function requireShop() {
   await requireUser("/vendeur");
   const mine = await getMyShop();
   if (!mine) redirect("/vendre");
+  return mine;
+}
+
+/** Pages réservées au propriétaire (abonnement, employés, réglages) : un employé est renvoyé au tableau de bord. */
+export async function requireShopOwner() {
+  const mine = await requireShop();
+  if (!mine.isOwner) redirect("/vendeur?reserve=proprietaire");
   return mine;
 }

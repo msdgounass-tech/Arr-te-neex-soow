@@ -1,4 +1,4 @@
-import { requireShop } from "@/lib/auth";
+import { requireShopOwner } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageTitle } from "@/components/ui/bits";
 import { ActionForm } from "@/components/account/forms";
@@ -9,7 +9,7 @@ import { SITE } from "@/lib/site";
 export const metadata = { title: "Parrainage" };
 
 export default async function ReferralPage() {
-  const { shop } = await requireShop();
+  const { shop } = await requireShopOwner();
   const sb = await supabaseServer();
   const [{ data: code }, { count: godchildren }, { count: rewarded }] = await Promise.all([sb.rpc("my_referral_code"),
     sb.from("shops").select("id", { count: "exact", head: true }).eq("referred_by", shop.owner_id),

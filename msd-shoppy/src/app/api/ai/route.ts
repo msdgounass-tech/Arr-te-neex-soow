@@ -76,7 +76,8 @@ export async function POST(req: Request) {
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
 async function buildPrompt(sb: Sb, task: TaskName, input: Record<string, unknown>): Promise<string> {
-  const { data: shop } = await sb.from("shops").select("id, name, description, domain_id, city, region").eq("owner_id", (await sb.auth.getUser()).data.user!.id).maybeSingle();
+  const { data: sid } = await sb.rpc("my_shop_id");
+  const { data: shop } = sid ? await sb.from("shops").select("id, name, description, domain_id, city, region").eq("id", sid as string).maybeSingle() : { data: null };
   if (!shop) throw { message: "AUCUNE_BOUTIQUE" };
   const shopLine = `Boutique : ${shop.name} (${shop.city}, ${shop.region}). ${shop.description ? "Présentation : " + String(shop.description).slice(0, 300) : ""}`;
 

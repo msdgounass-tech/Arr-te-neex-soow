@@ -41,7 +41,8 @@ export async function createDraftFromAiAction(input: { title: string; descriptio
   if (!p.success) return { ok: false, error: p.error.issues[0].message };
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  const { data: shop } = user ? await sb.from("shops").select("id").eq("owner_id", user.id).maybeSingle() : { data: null };
+  const { data: sid } = user ? await sb.rpc("my_shop_id") : { data: null };
+  const shop = sid ? { id: sid as string } : null;
   if (!shop) return { ok: false, error: friendlyError({ message: "AUCUNE_BOUTIQUE" }) };
   const { data: cat } = p.data.category ? await sb.from("categories").select("id").eq("slug", p.data.category).maybeSingle() : { data: null };
   const { data, error } = await sb.from("products").insert({ shop_id: shop.id, title: p.data.title, description: p.data.description,
