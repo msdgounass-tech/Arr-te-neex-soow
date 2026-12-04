@@ -1,5 +1,5 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 /**
@@ -8,16 +8,16 @@ import { useEffect, useState } from "react";
  * disparaît dès que la nouvelle page est affichée (12 s au plus).
  */
 export function NavProgress() {
-  const pathname = usePathname(); const search = useSearchParams();
+  const pathname = usePathname();
   const [on, setOn] = useState(false);
-  useEffect(() => { setOn(false); }, [pathname, search]);
+  useEffect(() => { setOn(false); }, [pathname]);
   useEffect(() => {
     const click = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a");
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+      if (url.origin !== location.origin || url.pathname === location.pathname) return; // même page (filtres) : pas de barre
       setOn(true);
     };
     document.addEventListener("click", click, true);

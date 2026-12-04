@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { Logo } from "./Logo";
 import { CartLink } from "./CartLink";
 import { HeaderSearch } from "./HeaderSearch";
@@ -14,7 +13,7 @@ export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: 
       <div className="container-page flex h-16 items-center gap-3">
         <Logo />
         <div className="hidden flex-1 md:block md:max-w-lg">
-          <Suspense fallback={<div className="h-11 rounded-full border border-line" />}><HeaderSearch /></Suspense>
+          <HeaderSearch />
         </div>
         <div className="ml-auto flex items-center gap-1.5">
           <LangSwitcher lang={lang} />

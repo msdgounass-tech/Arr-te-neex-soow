@@ -1,6 +1,6 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState, useEffect } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { compressImage } from "@/lib/compress";
 import { toast } from "@/components/ui/toast";
@@ -49,8 +49,11 @@ export function PhotoSearchButton({ className = "", size = 20, onBusy }: { class
 /** Recherche texte (?q=…) ou par photo. */
 export function HeaderSearch({ large = false, placeholder = "Rechercher un produit, une boutique…" }: { large?: boolean; placeholder?: string }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  // Terme courant lu dans le navigateur (sans useSearchParams, qui obligeait à une zone d'attente Suspense
+  // dont le remplacement tardif provoquait l'erreur d'hydratation React #418).
+  const pathname = usePathname();
+  const [q, setQ] = useState("");
+  useEffect(() => { setQ(new URLSearchParams(window.location.search).get("q") ?? ""); }, [pathname]);
   const [busy, setBusy] = useState(false);
   return (
     <form role="search" action="/explorer" className="relative w-full"

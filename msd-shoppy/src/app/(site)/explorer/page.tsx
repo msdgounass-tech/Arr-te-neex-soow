@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
-import { Suspense } from "react";
 import { headers } from "next/headers";
 import { clientIp, fingerprint } from "@/lib/rate-limit";
 import { HeaderSearch } from "@/components/layout/HeaderSearch";
@@ -98,7 +97,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   return (
     <div className="container-page py-5 md:py-8">
       <h1 className="sr-only">Explorer</h1>
-      <div className="md:hidden"><Suspense><HeaderSearch /></Suspense></div>
+      <div className="md:hidden"><HeaderSearch /></div>
       {raw && <p className="mt-4 text-lg font-semibold md:mt-0">Résultats pour « {query.q ?? raw} »</p>}
       {sp.photo && <p className="mt-1 flex items-center gap-1.5 text-sm text-slate"><Icon name="image" size={16} /> Recherche par photo : {sp.photo.slice(0, 120)}. Modifiez la recherche si besoin.</p>}
       {u && u.chips.length > 0 && (
@@ -106,7 +105,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           {u.chips.map((c) => <span key={c} className="rounded-full bg-orange-soft px-2.5 py-0.5 font-medium text-orange-text">{c}</span>)}
           <Link href={`/explorer?q=${encodeURIComponent(raw!)}&brut=1`} className="link">Chercher le texte exact</Link></p>
       )}
-      <div className="mt-4"><Suspense><ExploreToolbar domains={domains} categories={categories} regions={regions} total={total} view={view} /></Suspense></div>
+      <div className="mt-4"><ExploreToolbar domains={domains} categories={categories} regions={regions} total={total} view={view} params={Object.fromEntries(Object.entries(sp).filter(([, v]) => typeof v === "string" && v)) as Record<string, string>} /></div>
       <div className="mt-5">{content}</div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, useEffect } from "react";
 import type { Category, Domain, Region } from "@/lib/types";
 import { Sheet } from "@/components/ui/Sheet";
 import { Icon } from "@/components/ui/Icon";
@@ -9,13 +9,15 @@ const SORTS = [
   ["relevance", "Pertinence"], ["newest", "Nouveautés"], ["price_asc", "Prix croissant"], ["price_desc", "Prix décroissant"], ["popular", "Popularité"],
 ] as const;
 
-export function ExploreToolbar({ domains, categories, regions, total, view }:
-  { domains: Domain[]; categories: Category[]; regions: Region[]; total: number; view: "produits" | "boutiques" }) {
+export function ExploreToolbar({ domains, categories, regions, total, view, params: current }:
+  { domains: Domain[]; categories: Category[]; regions: Region[]; total: number; view: "produits" | "boutiques"; params: Record<string, string> }) {
+  // Filtres reçus du serveur (pas de useSearchParams : il imposait une zone Suspense, source de l'erreur React #418).
   const router = useRouter();
-  const params = useSearchParams();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
-  const [draft, setDraft] = useState(() => Object.fromEntries(params.entries()) as Record<string, string>);
+  const [draft, setDraft] = useState<Record<string, string>>(current);
+  const key = JSON.stringify(current);
+  useEffect(() => { setDraft(JSON.parse(key)); }, [key]);
 
   const go = (next: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -23,7 +25,6 @@ export function ExploreToolbar({ domains, categories, regions, total, view }:
     p.delete("page");
     start(() => router.push(`/explorer${p.size ? `?${p}` : ""}`, { scroll: false }));
   };
-  const current = Object.fromEntries(params.entries()) as Record<string, string>;
   const activeCount = ["domaine", "categorie", "min", "max", "region", "dispo"].filter((k) => current[k]).length;
   const cats = categories.filter((c) => !draft.domaine || String(c.domain_id) === draft.domaine);
 

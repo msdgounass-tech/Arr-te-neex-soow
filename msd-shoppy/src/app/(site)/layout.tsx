@@ -8,7 +8,6 @@ import { cookies } from "next/headers";
 import { readLang } from "@/lib/i18n";
 import { isDemoMode, isSupabaseConfigured } from "@/lib/env";
 import Link from "next/link";
-import { Suspense } from "react";
 import { NavProgress } from "@/components/layout/NavProgress";
 import { supabaseServer } from "@/lib/supabase/server";
 import { GuestOrderClaimer } from "@/components/order/GuestOrderClaimer";
@@ -40,7 +39,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <main id="contenu" className="pb-24 md:pb-0">{children}</main>
       <Footer />
       <BottomNav />
-      <Suspense fallback={null}><NavProgress /></Suspense>
+      <NavProgress />
     </Providers>
   );
 }
