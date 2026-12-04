@@ -62,14 +62,22 @@ async function createSupabaseApi() {
     // ---------------- Comptes clients (facultatifs, sans e-mail de vérification) ----------------
     async customer() {
       const { data } = await sb.auth.getSession(); const u = data.session?.user; if (!u) return null;
-      return { id: u.id, email: u.email, name: u.user_metadata?.full_name || '', phone: u.user_metadata?.phone || '' };
+      return { id: u.id, email: u.email || '', name: u.user_metadata?.full_name || u.user_metadata?.name || '', phone: u.user_metadata?.phone || (u.phone ? String(u.phone).replace(/^221/, '') : '') };
     },
     async signUp({ email, password, name, phone }) {
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone } } }));
-      if (!r.session) ok(await sb.auth.signInWithPassword({ email, password }));
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { full_name: name, phone }, emailRedirectTo: location.origin + location.pathname } }));
+      if (!r.session) { const e = new Error('NS_CONFIRM'); e.confirm = true; throw e; }
     },
     async customerSignIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); },
     async customerSignOut() { await sb.auth.signOut(); },
+    // Modes de connexion activés dans Supabase (Google, Apple, SMS)
+    async authProviders() {
+      try { const r = await fetch(`${CONFIG.SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: CONFIG.SUPABASE_ANON_KEY } }); const j = await r.json(); const x = j.external || {}; return { google: !!x.google, apple: !!x.apple, phone: !!x.phone }; } catch { return {}; }
+    },
+    async oauth(provider, redirectTo) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo } })); },
+    async phoneSendCode(phone) { ok(await sb.auth.signInWithOtp({ phone: `+221${phone}` })); },
+    async phoneVerify(phone, token) { ok(await sb.auth.verifyOtp({ phone: `+221${phone}`, token, type: 'sms' })); },
+    async customerReset(email, redirectTo) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo })); },
     async updateProfile({ name, phone }) { ok(await sb.auth.updateUser({ data: { full_name: name, phone } })); },
     async myOrders() {
       const { data } = await sb.auth.getSession(); const uid = data.session?.user?.id; if (!uid) return [];

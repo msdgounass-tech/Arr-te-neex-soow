@@ -14,6 +14,7 @@ const A = {
 const ACTIVE = ['nouvelle', 'confirmee', 'preparation', 'prete'];
 const icon = (id) => `<svg aria-hidden="true"><use href="#a-${id}"/></svg>`;
 const today = () => dakarNow().day;
+const RECOVERY = /type=recovery/.test(location.hash);
 const S = () => A.cat.settings;
 const PROMO_SQL_URL = 'https://claude.ai/artifact/GMTEYMGd4udG26pXVqVX5p';
 const waveLink = (amount) => { const l = S().wave_link; return l ? `${l}${l.includes('?') ? '&' : '?'}amount=${Math.round(amount)}` : ''; };
@@ -1114,6 +1115,13 @@ document.addEventListener('input', debounce((e) => {
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
   if (f.id === 'login-form') return login(f);
+  if (f.id === 'newpass-form') {
+    const err = $('#np-err'); const p1 = f.p1.value;
+    if (p1.length < 10) { err.hidden = false; err.textContent = 'Le mot de passe doit faire au moins 10 caractères.'; return; }
+    if (p1 !== f.p2.value) { err.hidden = false; err.textContent = 'Les deux mots de passe sont différents.'; return; }
+    try { await A.api.changePassword(p1); location.reload(); } catch (x) { err.hidden = false; err.textContent = errMsg(x); }
+    return;
+  }
   if (f.id === 'settings') return saveSettings(f);
   if (f.id === 'q-add') { const n = String(new FormData(f).get('name') || '').trim(); if (n.length < 2) return toast('Indiquez le prénom', 'error'); f.reset(); f.querySelector('input').blur(); return queueAct(async () => { const r = await A.api.queueTake(n, null); toast(`Ticket N° ${r.number} pour ${n}`, 'success', 5000); }); }
   if (f.id === 'loyal-search') { const ph = normalizePhone(new FormData(f).get('phone')); if (!ph) return toast('Numéro invalide', 'error'); return lookupLoyal(ph); }
@@ -1187,12 +1195,24 @@ async function boot() {
     $('#login').hidden = false;
     $('#login-form').innerHTML = `<img src="assets/img/logo.webp" alt="" width="84" height="84"><h1>Installation à terminer</h1>
       <p class="hint" style="margin:8px 0 14px">La base de données de la boutique n’est pas encore installée dans Supabase. En attendant, les clients commandent par WhatsApp.</p>
-      <ol style="text-align:left;font-size:14.5px;line-height:1.6;margin:0 0 16px;padding-left:20px"><li>Ouvrez l’éditeur SQL du projet <b>gounass-luxury</b></li><li>Collez le fichier <code>nekh-soow/supabase/installer.sql</code></li><li>Cliquez sur <b>Run</b>, puis rechargez cette page</li></ol>
-      <a class="btn btn-block" href="https://supabase.com/dashboard/project/ejutptsipygbnobkrowt/sql/new" target="_blank" rel="noopener">Ouvrir l’éditeur SQL</a>
+      <ol style="text-align:left;font-size:14.5px;line-height:1.6;margin:0 0 16px;padding-left:20px"><li>Ouvrez l’éditeur SQL du projet <b>arret-nekh-soow</b></li><li>Collez le fichier <code>nekh-soow/supabase/installer.sql</code></li><li>Cliquez sur <b>Run</b>, puis rechargez cette page</li></ol>
+      <a class="btn btn-block" href="https://supabase.com/dashboard/project/fcnevqthimzgpixzqidj/sql/new" target="_blank" rel="noopener">Ouvrir l’éditeur SQL</a>
       <a class="link" href="./">← Retour à la boutique</a>`;
     return;
   }
   const ses = await A.api.session();
+  if (RECOVERY && ses) {
+    history.replaceState(null, '', location.pathname);
+    $('#login').hidden = false;
+    $('#login-form').outerHTML = `<form class="login-card" id="newpass-form" novalidate><img src="assets/img/logo.webp" alt="" width="84" height="84">
+      <h1>Nouveau mot de passe</h1><p class="hint">Choisissez un mot de passe solide (10 caractères minimum).</p>
+      <label class="field"><span>Nouveau mot de passe</span><input name="p1" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label class="field"><span>Confirmer</span><input name="p2" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="err" id="np-err" role="alert" hidden></p>
+      <button class="btn btn-block btn-lg" type="submit">Enregistrer et entrer</button></form>`;
+    $('#newpass-form').p1.focus();
+    return;
+  }
   if (ses && (await A.api.isAdmin().catch(() => false))) await start();
   else { $('#login').hidden = false; $('#login-form').email.focus(); }
   A.api.onAuth((evt) => { if (evt === 'SIGNED_OUT') location.reload(); });
