@@ -699,10 +699,10 @@ function reveal() {
   $$('.reveal:not(.in)').forEach((el) => (observer ? observer.observe(el) : el.classList.add('in')));
 }
 function setNav(name) {
-  const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte', guichet: 'guichet' }[name];
+  const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte', guichet: 'guichet', parametres: 'parametres' }[name];
   $$('[data-nav]').forEach((a) => { const on = a.dataset.nav === key; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
-const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet' };
+const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet', parametres: 'Paramètres' };
 
 function render(scroll = false) {
   if (!S.cat) return; // catalogue pas encore chargé : boot() affichera la page
@@ -715,7 +715,7 @@ function render(scroll = false) {
   else if (r.name === 'fidelite') viewLoyalty();
   else if (r.name === 'guichet') viewQueue();
   else {
-    const fn = { home: viewHome, menu: viewMenu, commande: viewCheckout, 'mes-commandes': viewMyOrders, contact: viewContact, confidentialite: viewPrivacy }[r.name] || viewHome;
+    const fn = { home: viewHome, menu: viewMenu, commande: viewCheckout, 'mes-commandes': viewMyOrders, contact: viewContact, confidentialite: viewPrivacy, parametres: viewSettings }[r.name] || viewHome;
     view.innerHTML = fn();
     if (r.name === 'commande') {
       renderPayOpts(); renderSlotPicker(); refreshPromo();
@@ -771,6 +771,8 @@ document.addEventListener('click', async (e) => {
       try { await S.api.cancelOrder(S.current.tracking_token); toast('Commande annulée', 'success'); viewTrack(S.current.tracking_token, false); } catch (err) { toast(errMsg(err), 'error'); }
       break;
     }
+    case 'forget-all': if (!confirm('Effacer votre panier, vos informations et vos tickets de cet appareil ?')) break;
+      [CART_KEY, ME_KEY, MY_KEY, TICKET_KEY, 'ns-q-me', 'ns-loyal-phone'].forEach(store.del); cart = []; renderCartBadge(); toast('Données effacées de cet appareil', 'success'); render(); break;
     case 'forget': [CART_KEY, ME_KEY, MY_KEY].forEach(store.del); cart = []; renderCartBadge(); toast('Données effacées de cet appareil', 'success'); break;
     case 'reload': location.reload(); break;
     case 'apply-promo': applyPromo(); break;
@@ -815,6 +817,7 @@ document.addEventListener('input', debounce((e) => {
   if (e.target.name === 'address') { S.co.address = e.target.value; setFieldError('#f-addr', ''); }
 }, 50));
 document.addEventListener('change', (e) => {
+  if (e.target.dataset?.action === 'q-sound') { store.set('ns-q-sound', e.target.checked); toast(e.target.checked ? 'Son activé' : 'Son désactivé', 'info'); return; }
   if (e.target.name === 'payment') S.co.payment = e.target.value;
   if (e.target.name === 'mode') setMode(e.target.value);
   if (e.target.name === 'zone') { S.co.zone = e.target.value; updatePick(); }
@@ -893,6 +896,7 @@ function qOrderBox(q) {
 }
 const qWait = (n, min) => (n ? `environ ${n * min} min` : 'aucune attente');
 function qAlert() {
+  if (store.get('ns-q-sound', true) === false) return;
   try { navigator.vibrate?.([300, 120, 300, 120, 500]); } catch { /* ignore */ }
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -982,6 +986,43 @@ async function takeTicket(f) {
   } catch (e) { toast(errMsg(e), 'error'); btn.classList.remove('is-loading'); btn.disabled = false; }
 }
 
+// ---------------------------------------------------------------------------
+// Paramètres : page client, ou back-office direct pour le propriétaire
+// ---------------------------------------------------------------------------
+const OWNER_KEY = 'ns-owner';
+async function updateGear() {
+  let owner = false;
+  try { owner = !!S.user && (await S.api.isAdmin?.()) === true; } catch { owner = false; }
+  if (owner) store.set(OWNER_KEY, 1);
+  owner ||= !!store.get(OWNER_KEY);
+  $$('.nav-admin').forEach((a) => { a.href = owner ? 'admin.html' : '#/parametres'; a.title = owner ? 'Back-office' : 'Paramètres'; a.setAttribute('aria-label', a.title); });
+}
+function viewSettings() {
+  const s = settings(); const me = store.get(ME_KEY, null); const u = S.user;
+  const sound = store.get('ns-q-sound', true);
+  const row = (href, ic, t, sub, ext) => `<a class="card set-row" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ''}>${icon(ic)}<div><b>${t}</b><small>${sub}</small></div>${icon('arrow')}</a>`;
+  return `<div class="view"><div class="wrap account">
+    <div class="page-head"><h1 class="page-title">Paramètres</h1><p>Votre compte, vos préférences et vos données sur cet appareil.</p></div>
+    <h2 class="sec-title">${icon('user')} Mon compte</h2>
+    ${row('#/compte', 'user', u ? `Connecté : ${esc(u.name || u.email)}` : 'Se connecter ou créer un compte', u ? 'Modifier mes informations, me déconnecter' : 'Facultatif : retrouvez vos commandes sur tous vos appareils')}
+    ${s.loyalty_enabled ? row('#/fidelite', 'gift', 'Mes points fidélité', 'Voir mes points et mes cadeaux') : ''}
+    ${row('#/mes-commandes', 'receipt', 'Mes commandes', 'Panier et suivi des commandes')}
+    <h2 class="sec-title">${icon('bell')} Préférences</h2>
+    <div class="card set-card"><label class="switch"><input type="checkbox" data-action="q-sound" ${sound ? 'checked' : ''}> Son et vibration quand mon tour arrive au guichet</label></div>
+    <h2 class="sec-title">${icon('lock')} Mes données</h2>
+    <div class="card set-card">
+      ${me ? `<p>Informations enregistrées pour aller plus vite : <b>${esc(me.name || '')}</b>${me.phone ? ` · ${esc(fmtPhone(me.phone))}` : ''}</p>` : '<p class="hint">Aucune information personnelle enregistrée sur cet appareil.</p>'}
+      <p class="hint">Votre panier, vos tickets du guichet et vos commandes récentes restent seulement sur cet appareil.</p>
+      <button class="btn btn-light btn-sm" type="button" data-action="forget-all">${icon('trash')} Effacer mes données de cet appareil</button>
+    </div>
+    <h2 class="sec-title">${icon('phone')} Aide</h2>
+    ${row(waLink(s.whatsapp, `Bonjour ${s.shop_name}, `), 'wa', 'Nous écrire sur WhatsApp', fmtPhone(s.phone), true)}
+    ${row('#/contact', 'pin', 'Adresse et horaires', esc(s.address))}
+    ${row('#/confidentialite', 'note', 'Confidentialité', 'Comment vos données sont utilisées')}
+    <p class="set-owner"><a href="admin.html">Espace propriétaire</a></p>
+  </div></div>`;
+}
+
 async function boot() {
   playIntro();
   $('#year').textContent = new Date().getFullYear();
@@ -991,7 +1032,7 @@ async function boot() {
   try {
     S.api = await getApi();
     [S.cat, , S.user] = await Promise.all([S.api.getCatalog(), refreshLoad(), S.api.customer().catch(() => null)]);
-    S.api.onAuth?.(async () => { S.user = await S.api.customer().catch(() => null); renderAccountTab(); });
+    S.api.onAuth?.(async () => { S.user = await S.api.customer().catch(() => null); renderAccountTab(); updateGear(); });
   } catch (e) {
     $('#view').innerHTML = `<div class="wrap"><div class="empty" style="padding-top:60px"><div class="big">${icon('wifi-off')}</div><h3>Impossible de charger la boutique</h3><p>${esc(errMsg(e))}</p><p style="margin-top:16px"><button class="btn" type="button" data-action="reload">Réessayer</button></p></div></div>`;
     return;
@@ -1003,7 +1044,7 @@ async function boot() {
   $('#foot-addr').textContent = `${s.address} · ${fmtPhone(s.phone)}`;
   try { if (!sessionStorage.getItem('ns-visit') && S.api.trackVisit) { let v = store.get('ns-visitor'); if (!v) { v = uid(); store.set('ns-visitor', v); } sessionStorage.setItem('ns-visit', '1'); S.api.trackVisit(v).catch(() => {}); } } catch { /* ignore */ }
   $('#wa-float').href = waLink(s.whatsapp, `Bonjour ${s.shop_name}, `);
-  sanitizeCart(); renderCartBadge(); renderAccountTab(); render();
+  sanitizeCart(); renderCartBadge(); renderAccountTab(); render(); updateGear();
   // Rafraîchit le catalogue quand l'onglet redevient visible (prix / stock à jour)
   document.addEventListener('visibilitychange', async () => {
     if (document.visibilityState !== 'visible') return;
