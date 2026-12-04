@@ -4,6 +4,8 @@ import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { AnnouncementCarousel, type Announcement } from "@/components/home/AnnouncementCarousel";
 import { CartReminder } from "@/components/cart/CartReminder";
 import { Icon } from "@/components/ui/Icon";
+import { NicheGrid, type NicheTile } from "@/components/home/NicheGrid";
+import { ForYou } from "@/components/home/ForYou";
 import { getCategories, getDomains, getTrustMap, searchProducts } from "@/lib/queries";
 import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -44,6 +46,10 @@ export default async function HomePage() {
   const niches = NICHES.map((n, i) => ({ ...n, i, href: nicheHref(n, domains, categories) })).filter((n) => n.href)
     .sort((a, b) => scoreOf(b) - scoreOf(a) || a.i - b.i);
   const announcements = (ads ?? []) as Announcement[];
+  // Annonces et location : deux cases parmi les catégories (icônes 3D), placées après les catégories de produits.
+  const tiles: NicheTile[] = [...niches.map((n) => ({ key: n.label, label: n.label, image: n.image, href: n.href! })),
+    { key: "annonces", label: "Annonces", image: "/images/icons3d/mega.webp", href: "/petites-annonces" },
+    { key: "location", label: "Location", image: "/images/icons3d/key.webp", href: "/location" }];
 
   return (
     <>
@@ -51,12 +57,7 @@ export default async function HomePage() {
       <section className="bg-[radial-gradient(130%_100%_at_50%_0%,#f26b1d_0%,#f58a45_38%,#fcd3b6_62%,#ffffff_80%)] pb-2 pt-5 md:pt-8">
         <div className="container-page">
           <h1 className="sr-only">Shoppy by MSD — acheter auprès des boutiques du Sénégal</h1>
-          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} />
-            {/* Accès discret : présent, jamais prioritaire. */}
-            <nav aria-label="Autres services" className="mt-2 flex justify-end gap-4 pr-1 text-[12px] font-medium text-white/90">
-              <Link href="/petites-annonces" className="press inline-flex items-center gap-1 hover:text-white"><Icon name="list" size={13} />Annonces</Link>
-              <Link href="/location" className="press inline-flex items-center gap-1 hover:text-white"><Icon name="clock" size={13} />Location</Link>
-            </nav></div>
+          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
           {announcements.length > 0 && <AnnouncementCarousel items={announcements} />}
         </div>
       </section>
@@ -64,18 +65,9 @@ export default async function HomePage() {
       <CartReminder />
 
       <section aria-label="Catégories" className="container-page mt-5">
-        <ul className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-10">
-          {niches.map((n) => (
-            <li key={n.label}>
-              <Link href={n.href!} className="press group flex flex-col items-center gap-1.5 text-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={n.image} alt="" width={120} height={120} loading="lazy" decoding="async"
-                  className="aspect-square w-full max-w-[4.5rem] rounded-2xl bg-[#f4f6f8] object-cover transition-opacity group-hover:opacity-90" />
-                <span className="line-clamp-2 text-[11.5px] font-medium leading-tight text-ink">{n.label}</span>
-              </Link>
-            </li>))}
-        </ul>
+        <NicheGrid items={tiles} />
       </section>
+      <ForYou nicheHrefs={Object.fromEntries(tiles.map((n) => [n.key, n.href]))} />
 
       {trending.items.length > 0 && <Section title={t(lang, "trending")} href="/explorer?tri=popular"><ProductRail items={trending.items} trust={trust} priority /></Section>}
       {newest.items.length > 0
