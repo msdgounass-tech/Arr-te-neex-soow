@@ -1161,7 +1161,7 @@ async function login(form) {
 }
 async function start() {
   $('#login').hidden = true; $('#app').hidden = false; $('#page').innerHTML = '<div class="spinner"></div>';
-  A.email = await A.api.userEmail();
+  A.email = await A.api.userEmail(); store.set('ns-owner', 1);
   await loadAll(); updateBadges(); soundBtn(); subscribe(); render(true);
   // Déconnexion automatique après 30 minutes sans activité (appareil partagé en boutique)
   let idle = Date.now(); ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => addEventListener(ev, () => { idle = Date.now(); }, { passive: true }));

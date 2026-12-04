@@ -657,3 +657,10 @@ body.intro-on { overflow: hidden; }
 .q-attach { margin: 4px 0 14px; }
 .q-attach .switch { margin-bottom: 8px; }
 .q-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.set-row { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); margin-bottom: 10px; padding: 14px 16px; }
+.set-row > svg { width: 22px; height: 22px; color: var(--vert2); flex: none; }
+.set-row > svg:last-child { width: 16px; color: var(--ink-3); margin-left: auto; }
+.set-row b { display: block; } .set-row small { display: block; color: var(--ink-2); font-size: 13px; }
+.set-card { padding: 14px 16px; margin-bottom: 10px; display: grid; gap: 10px; justify-items: start; }
+.set-owner { text-align: center; margin: 26px 0 6px; font-size: 12.5px; }
+.set-owner a { color: var(--ink-3); }
