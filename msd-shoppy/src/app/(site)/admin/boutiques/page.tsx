@@ -4,6 +4,7 @@ import { effectiveStatus } from "@/lib/auth";
 import { AdminButton } from "@/components/admin/AdminButton";
 import { setSubscriptionAction, setVerifiedAction } from "@/app/actions/admin";
 import { ShopAvatar } from "@/components/shop/ShopCard";
+import { GiftDays } from "@/components/admin/GiftDays";
 import { EmptyState, PageTitle, Pill } from "@/components/ui/bits";
 import { formatDate } from "@/lib/format";
 import type { Shop, Subscription, SubscriptionStatus } from "@/lib/types";
@@ -57,6 +58,7 @@ export default async function ShopsAdmin({ searchParams }: { searchParams: Promi
                 <AdminButton label="Prolonger l'essai 7 j" action={setSubscriptionAction.bind(null, s.id, "extend_trial", 7)} />
                 {s.status !== "suspended" && <AdminButton tone="danger" label="Suspendre" action={setSubscriptionAction.bind(null, s.id, "suspend")} confirmText="Suspendre cette boutique ? Elle devient invisible ; rien n'est supprimé." />}
               </div>
+              <GiftDays shopId={s.id} />
             </li>
           );
         })}</ul>

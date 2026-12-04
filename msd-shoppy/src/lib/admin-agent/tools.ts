@@ -131,6 +131,18 @@ export const READ_TOOLS: Record<string, ReadTool> = {
     def: tool("annonces_accueil", "Bannières d'annonce affichées en haut de l'accueil."),
     run: async (sb) => out(await q(sb.from("home_announcements").select("id, title, subtitle, href, emoji, active, position").order("position"))),
   },
+  messages_envoyes: {
+    def: tool("messages_envoyes", "Messages envoyés ou programmés aux utilisateurs (cloche et notifications du téléphone), et nombre de personnes joignables."),
+    run: async (sb) => out({
+      historique: await q(sb.from("admin_broadcasts").select("id, title, body, href, audience, promotional, push, scheduled_at, status, recipients, push_sent").order("created_at", { ascending: false }).limit(20)),
+      joignables: await q(sb.rpc("admin_broadcast_reach", { p_audience: "all", p_promotional: false })),
+      acceptent_promotions: await q(sb.rpc("admin_broadcast_reach", { p_audience: "all", p_promotional: true })),
+    }),
+  },
+  cadeaux_abonnement: {
+    def: tool("cadeaux_abonnement", "Jours gratuits déjà offerts aux boutiques."),
+    run: async (sb) => out(await q(sb.from("subscription_gifts").select("plan_code, days, note, created_at, shop:shops(name, slug)").order("created_at", { ascending: false }).limit(30))),
+  },
 };
 
 // ───────────────────────── Actions (proposées, exécutées après confirmation) ─────────────────────────
@@ -244,6 +256,30 @@ export const ACTION_TOOLS: Record<string, ActionTool> = {
       return a.active ? "Bannière affichée." : "Bannière masquée.";
     },
     paths: ["/", "/admin/annonces"],
+  },
+  offrir_jours: {
+    def: tool("offrir_jours", "Offrir des jours gratuits d'une formule à une boutique (abonnement actif, aucun paiement enregistré, le vendeur est prévenu).", {
+      label, boutique_id: id("de la boutique"), formule: S("starter, pro ou business", { enum: ["starter", "pro", "business"] }), jours: N("Nombre de jours (1 à 365)"),
+      raison: S("Raison interne (facultatif)") }, ["label", "boutique_id", "formule", "jours"]),
+    schema: z.object({ label: z.string(), boutique_id: uuid, formule: z.enum(["starter", "pro", "business"]), jours: z.number().int().min(1).max(365), raison: z.string().max(200).optional() }),
+    run: async (sb, a) => { await rpc(sb, "admin_gift_days", { p_shop: a.boutique_id, p_plan: a.formule, p_days: a.jours, p_note: a.raison ?? null }); return `${a.jours} jour(s) offert(s).`; },
+    paths: ["/admin/boutiques"],
+  },
+  envoyer_message: {
+    def: tool("envoyer_message", "Envoyer (ou programmer) un message à tous les utilisateurs, aux clients ou aux vendeurs : cloche + notification du téléphone. {prenom} est remplacé par le prénom. Une promotion ne part qu'à ceux qui acceptent les promotions.", {
+      label, titre: S("Titre (3 à 80 caractères)"), message: S("Texte (300 caractères max)"), lien: S("Page ouverte au toucher, commençant par / (facultatif)"),
+      destinataires: S("all, buyers ou sellers", { enum: ["all", "buyers", "sellers"] }), promotion: B("true pour promotion/fête/bon plan, false pour information importante"),
+      programme_le: S("Date et heure d'envoi ISO 8601 en UTC (heure de Dakar), facultatif : sinon envoi immédiat") }, ["label", "titre", "message", "destinataires", "promotion"]),
+    schema: z.object({ label: z.string(), titre: z.string().trim().min(3).max(80), message: z.string().trim().min(3).max(300), lien: z.string().regex(/^\/[^/]/).max(200).optional(),
+      destinataires: z.enum(["all", "buyers", "sellers"]), promotion: z.boolean(), programme_le: z.string().datetime({ offset: true }).optional() }),
+    run: async (sb, a) => {
+      const at = a.programme_le ? new Date(String(a.programme_le)) : null;
+      await rpc(sb, "admin_create_broadcast", { p_title: a.titre, p_body: a.message, p_href: a.lien ?? null, p_audience: a.destinataires, p_promotional: a.promotion,
+        p_push: true, p_scheduled_at: at && at > new Date() ? at.toISOString() : null });
+      if (!(at && at > new Date())) { try { await (await import("@/lib/push")).flushPush(); } catch { /* repris par la tâche planifiée */ } }
+      return at && at > new Date() ? "Message programmé." : "Message envoyé.";
+    },
+    paths: ["/admin/messages", "/notifications"],
   },
 };
 

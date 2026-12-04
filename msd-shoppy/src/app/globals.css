@@ -36,6 +36,8 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 @layer components {
   .container-page { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
   @media (min-width: 768px) { .container-page { padding-inline: 1.5rem; } }
+  /* Grand écran : plus de place pour les grilles et l'administration. */
+  @media (min-width: 1280px) { .container-page { max-width: 80rem; padding-inline: 2rem; } }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem;
     padding: 0 1.25rem; border-radius: 9999px; font-weight: 600; font-size: 0.95rem; white-space: nowrap; }

@@ -28,3 +28,31 @@ export function nicheHref(n: Niche, domains: { id: number; slug: string }[], cat
   if (n.domain) { const d = domains.find((x) => x.slug === n.domain); return d ? `/explorer?domaine=${d.id}` : null; }
   const c = categories.find((x) => x.slug === n.category); return c ? `/explorer?categorie=${c.id}` : null;
 }
+
+export type HomeNiche = { key: string; label: string; image: string; href: string; pin?: number };
+type NicheRow = { key: string; label: string; image_url: string; target_type: "trending" | "domain" | "category" | "link"; target_value: string | null };
+
+/**
+ * Niches de l'accueil, dans l'ordre choisi par l'administration (table home_niches).
+ * Les deux premières restent fixes ; les suivantes s'adaptent aux habitudes de chaque visiteur.
+ * Sans base (ou table vide), la liste par défaut ci-dessus est utilisée.
+ */
+export async function getHomeNiches(domains: { id: number; slug: string }[], categories: { id: number; slug: string }[]): Promise<HomeNiche[]> {
+  const { isSupabaseConfigured } = await import("@/lib/env");
+  let rows: NicheRow[] = [];
+  if (isSupabaseConfigured) {
+    const { supabasePublic } = await import("@/lib/supabase/public");
+    const { data } = await supabasePublic().from("home_niches").select("key, label, image_url, target_type, target_value").eq("active", true).order("position").order("label");
+    rows = (data ?? []) as NicheRow[];
+  }
+  const list: HomeNiche[] = rows.length
+    ? rows.map((r) => {
+        const href = r.target_type === "trending" ? "/explorer?tri=popular"
+          : r.target_type === "link" ? r.target_value
+          : r.target_type === "domain" ? ((d) => (d ? `/explorer?domaine=${d.id}` : null))(domains.find((x) => x.slug === r.target_value))
+          : ((c) => (c ? `/explorer?categorie=${c.id}` : null))(categories.find((x) => x.slug === r.target_value));
+        return href ? { key: r.key, label: r.label, image: r.image_url, href } : null;
+      }).filter((n): n is HomeNiche => n !== null)
+    : NICHES.map((n) => ({ key: n.label, label: n.label, image: n.image, href: nicheHref(n, domains, categories) ?? "" })).filter((n) => n.href);
+  return list.map((n, i) => (i < 2 ? { ...n, pin: i + 1 } : n));
+}

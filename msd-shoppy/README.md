@@ -105,3 +105,13 @@ Les annonces de démonstration portent `classifieds.is_demo` (badge « Démo »,
 - **Petites annonces** : 5 publications gratuites par mois civil (heure de Dakar) et par compte (`create_classified`, `create_classified_v2` → `ANNONCES_LIMITE_MOIS`) ; toujours 10 en ligne au plus. `my_classifieds_left()` pour l'affichage.
 - **Ventes flash** : 5 lancements par mois et par boutique, quelle que soit la formule (`flash_sale_launches`, `shop_flash_left()`, `QUOTA_VENTES_FLASH_MOIS`). Modifier une vente en cours ne compte pas ; un arrêt anticipé ne rend pas le lancement.
 - Compte : « Profil et adresses » et « Paramètres, langue et sécurité » regroupent les anciennes pages (les anciennes adresses redirigent) ; la langue se choisit en haut de « Compte », dans les paramètres et en pied de page.
+
+## Contrôle de l'administration et messages (migration 38)
+- **Messages aux utilisateurs** (`/admin/messages`) : titre, texte (avec `{prenom}`), page ouverte, destinataires (tous, clients, vendeurs), type (promotion : seulement ceux qui acceptent ; information : tous), envoi immédiat ou programmé (heure de Dakar). Le message arrive dans la cloche (`notifications`) et, si la personne a touché « Activer » sur son téléphone, en notification du téléphone (Web Push).
+  - Base : `admin_broadcasts`, `admin_create_broadcast`, `deliver_broadcast`, `run_scheduled_broadcasts` (tâche `shoppy-messages-programmes`, toutes les 5 minutes), `push_subscriptions`, `push_claim`/`push_report` (réservés au serveur : en-tête `x-shoppy-push-key`, empreinte `push_key_hash`).
+  - Serveur : `src/lib/push.ts`, route `/api/push/envoi` (appelée par la base via pg_net pour les messages programmés), variables `VAPID_PRIVATE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `PUSH_KEY`.
+  - Téléphone : bouton dans Notifications et Paramètres ; sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil.
+- **Jours offerts** (`/admin/boutiques`) : `admin_gift_days` active N jours d'une formule, tracés dans `subscription_gifts` (aucun paiement enregistré).
+- **Accueil du site** (`/admin/accueil`) : niches (`home_niches`) : nom, image (déposée dans `media/site/`), destination, ordre, visibilité.
+- Petites annonces : l'administrateur n'a pas de plafond mensuel.
+- Assistant Shoppy AI : outils `offrir_jours`, `envoyer_message`, `messages_envoyes`, `cadeaux_abonnement`.

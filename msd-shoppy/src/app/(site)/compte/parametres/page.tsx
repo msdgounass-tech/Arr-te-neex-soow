@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getProfile, requireUser } from "@/lib/auth";
 import { PageTitle } from "@/components/ui/bits";
 import { PromoToggle } from "@/components/account/PromoToggle";
+import { PushToggle } from "@/components/account/PushToggle";
 import { SoundToggle } from "@/components/layout/SoundToggle";
 import { LangSwitcher } from "@/components/layout/LangSwitcher";
 import { ChangeEmail, ChangePassword, SignOutEverywhere } from "@/components/account/SecurityForms";
@@ -21,7 +22,7 @@ export default async function SettingsPage() {
       <PageTitle title="Paramètres et sécurité" back="/compte" />
       <section className="card divide-y divide-line">
         <div className="flex items-center justify-between gap-3 p-5"><div><h2 className="font-semibold">Langue</h2><p className="text-sm text-slate">Langue d'affichage du site.</p></div><LangSwitcher lang={readLang(jar.get("lang")?.value)} /></div>
-        <div className="space-y-2 p-5"><h2 className="font-semibold">Notifications</h2><PromoToggle initial={profile?.notify_promotions ?? true} /></div>
+        <div className="space-y-3 p-5"><h2 className="font-semibold">Notifications</h2><PushToggle /><PromoToggle initial={profile?.notify_promotions ?? true} /></div>
         <div className="p-5"><h2 className="font-semibold">Ambiance sonore</h2><p className="mb-2 mt-1 text-sm text-slate">Musique d'ambiance légère, toujours désactivée au démarrage.</p><SoundToggle className="-ml-3" /></div>
       </section>
 

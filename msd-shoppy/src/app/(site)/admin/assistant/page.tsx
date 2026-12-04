@@ -16,7 +16,7 @@ const TOOL_LABEL: Record<string, string> = {
   vue_ensemble: "Vue d'ensemble", lister_boutiques: "Boutiques", lister_paiements: "Paiements", annonces_a_verifier: "Annonces à vérifier",
   lister_petites_annonces: "Petites annonces", verifications_identite: "Identités", lister_commandes: "Commandes", lister_reclamations: "Réclamations",
   lister_signalements: "Signalements", chercher_utilisateurs: "Utilisateurs", chercher_produits: "Produits", shoppy_ai_usage: "Shoppy AI",
-  droits_formules: "Formules", annonces_accueil: "Bannières",
+  droits_formules: "Formules", annonces_accueil: "Bannières", messages_envoyes: "Messages", cadeaux_abonnement: "Jours offerts",
 };
 
 /** Transforme l'historique brut (format de l'API) en bulles lisibles. */

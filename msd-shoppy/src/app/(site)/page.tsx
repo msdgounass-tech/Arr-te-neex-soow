@@ -11,7 +11,7 @@ import { SponsoredTracker } from "@/components/home/SponsoredRail";
 import { ProductCard } from "@/components/product/ProductCard";
 import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
-import { NICHES, nicheHref } from "@/lib/niches";
+import { getHomeNiches } from "@/lib/niches";
 import type { Trust } from "@/lib/types";
 import { cookies } from "next/headers";
 import { readLang, t } from "@/lib/i18n";
@@ -34,13 +34,12 @@ function Section({ title, href, children, icon, note }: { title: string; href?: 
 
 export default async function HomePage() {
   const lang = readLang((await cookies()).get("lang")?.value);
-  const [domains, categories, trending, newest, { data: ads }, { data: activity }, flash, featured, { data: spons }] = await Promise.all([
+  const [domains, categories, trending, newest, { data: ads }, flash, featured, { data: spons }] = await Promise.all([
     getDomains(), getCategories(),
     searchProducts({ sort: "popular", perPage: 10, available: true }),
     searchProducts({ sort: "newest", perPage: 12 }),
     isSupabaseConfigured ? supabasePublic().from("home_announcements").select("id, title, subtitle, href, emoji").eq("active", true).order("position").limit(6)
       : Promise.resolve({ data: [] }),
-    isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
     getFlashProducts(10), getFeaturedProducts(10),
     isSupabaseConfigured ? supabasePublic().rpc("sponsored_products", { p_category: null, p_limit: 8 }) : Promise.resolve({ data: [] }),
   ]);
@@ -49,15 +48,11 @@ export default async function HomePage() {
   const sponsored = sponsoredRows.map((r) => ({ campaign: r.campaign_id, card: sponsoredCards.find((c) => c.id === r.product_id) }))
     .filter((x): x is { campaign: string; card: (typeof sponsoredCards)[number] } => Boolean(x.card));
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items, ...flash, ...featured, ...sponsoredCards].map((p) => p.shop.id));
-  // « Tendance » en 1er, « À la recherche d'emploi » en 2e (fixes), puis tri par ce qui marche le plus
-  // (consultations, paniers, commandes sur 30 jours).
-  const score = new Map(((activity ?? []) as { kind: string; slug: string; score: number }[]).map((a) => [`${a.kind}:${a.slug}`, Number(a.score)]));
-  const scoreOf = (n: (typeof NICHES)[number]) => n.pin ? Infinity : score.get(n.domain ? `domain:${n.domain}` : `category:${n.category}`) ?? 0;
-  const niches = NICHES.map((n, i) => ({ ...n, i, href: nicheHref(n, domains, categories) })).filter((n) => n.href)
-    .sort((a, b) => (a.pin ?? 99) - (b.pin ?? 99) || scoreOf(b) - scoreOf(a) || a.i - b.i);
+  // Niches : ordre, noms, images et liens choisis dans l'administration (Accueil).
+  const niches = await getHomeNiches(domains, categories);
   const announcements = (ads ?? []) as Announcement[];
   // Annonces et location : deux cases parmi les catégories (icônes 3D), placées après les catégories de produits.
-  const tiles: NicheTile[] = [...niches.map((n) => ({ key: n.label, label: n.label, image: n.image, href: n.href!, pin: n.pin })),
+  const tiles: NicheTile[] = [...niches,
     { key: "annonces", label: "Annonces", image: "/images/icons3d/mega.webp", href: "/petites-annonces" },
     { key: "location", label: "Location", image: "/images/icons3d/key.webp", href: "/location" }];
 

@@ -1007,3 +1007,45 @@ select pg_temp.ok(pg_temp.fails(format($$select public.set_flash_sale(%L, 20, 24
   (select id from public.products p where p.shop_id = current_setting('test.shop_a')::uuid and p.id <> current_setting('test.robe')::uuid and p.status = 'published' and not public.flash_active(p) limit 1)), 'QUOTA_VENTES_FLASH_MOIS'),
   'ventes flash : 6e lancement du mois refusé, quelle que soit la formule');
 reset role;
+
+-- ───────── Migration 38 : contrôle de l'administration et messages aux utilisateurs ─────────
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+do $$ begin
+  for i in 1..6 loop
+    perform public.create_classified('offre', 'services', 'Annonce officielle ' || i, 'Annonce publiée par l''administration de Shoppy.', 'Dakar', '', null, '771234567');
+  end loop;
+end $$;
+select pg_temp.ok(true, 'administrateur : petites annonces sans plafond mensuel');
+-- Jours offerts
+select public.admin_gift_days(current_setting('test.shop_a')::uuid, 'business', 10, 'Partenaire');
+select pg_temp.ok((select status = 'active' and plan_code = 'business' and current_period_end > now() + interval '9 days' from public.subscriptions where shop_id = current_setting('test.shop_a')::uuid),
+  'jours offerts : abonnement Business actif');
+select pg_temp.ok((select count(*) = 1 from public.subscription_gifts where shop_id = current_setting('test.shop_a')::uuid)
+  and not exists (select 1 from public.subscription_payments where reference ilike '%cadeau%'), 'jours offerts : cadeau tracé, aucun faux paiement');
+select pg_temp.ok(pg_temp.fails($$select public.admin_gift_days(current_setting('test.shop_a')::uuid, 'business', 500)$$, 'DUREE_INVALIDE'), 'jours offerts : 365 jours au plus');
+-- Niches de l'accueil
+update public.home_niches set label = 'Voitures' where key = 'vehicules';
+select pg_temp.ok((select label = 'Voitures' from public.home_niches where key = 'vehicules'), 'niches : l''administrateur renomme une niche');
+select pg_temp.ok(pg_temp.fails($$insert into public.home_niches (key, label, image_url, target_type, target_value) values ('piege', 'Piège', '/images/x.webp', 'link', 'https://ailleurs.com')$$, null),
+  'niches : lien externe refusé');
+-- Messages
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select public.save_push_subscription('https://push.example.com/abc123', 'BPk1234567890abcdef', 'auth12345678');
+select pg_temp.ok(pg_temp.fails($$select public.admin_create_broadcast('Promo', 'Texte', null, 'all', true, true)$$, null), 'messages : réservés à l''administration');
+select pg_temp.ok(pg_temp.fails($$select * from public.push_claim()$$, 'ACCES_REFUSE'), 'notifications du téléphone : appareils inaccessibles sans la clé du serveur');
+reset role;
+update public.profiles set notify_promotions = (id <> '00000000-0000-0000-0000-00000000000c') where id in ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-0000000000ad');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000ad');
+select set_config('test.bc', public.admin_create_broadcast('Bonne fête {prenom} !', 'Bonjour {prenom}, des promos vous attendent.', '/ventes-flash', 'all', true, true)::text, false);
+select pg_temp.ok((select status = 'sent' and recipients > 0 and push_status = 'pending' from public.admin_broadcasts where id = current_setting('test.bc')::uuid), 'messages : envoi immédiat dans la cloche');
+select pg_temp.ok((select count(*) = 0 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and title like 'Bonne fête%'), 'messages : promotion non envoyée à qui les refuse');
+select pg_temp.ok((select title = 'Bonne fête Admin !' from public.notifications where user_id = '00000000-0000-0000-0000-0000000000ad' and title like 'Bonne fête%'), 'messages : prénom personnalisé');
+select pg_temp.ok(public.personalize('Bonjour {prenom}, à bientôt', '') = 'Bonjour, à bientôt', 'messages : sans prénom, la phrase reste correcte');
+select set_config('test.bc2', public.admin_create_broadcast('Rappel', 'Votre panier vous attend.', '/panier', 'all', false, true, now() + interval '1 day')::text, false);
+select pg_temp.ok((select status = 'scheduled' from public.admin_broadcasts where id = current_setting('test.bc2')::uuid)
+  and (select count(*) = 0 from public.notifications where title = 'Rappel'), 'messages : programmé, pas encore envoyé');
+reset role;
+update public.admin_broadcasts set scheduled_at = now() - interval '1 minute' where id = current_setting('test.bc2')::uuid;
+select public.run_scheduled_broadcasts();
+select pg_temp.ok((select count(*) > 0 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and title = 'Rappel'), 'messages : rappel programmé livré (message de service, même sans promotions)');
+update public.profiles set notify_promotions = true where id = '00000000-0000-0000-0000-00000000000c';

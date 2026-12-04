@@ -13,3 +13,21 @@ self.addEventListener("fetch", (e) => {
   }
   if (req.mode === "navigate") e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
 });
+
+// Notifications du téléphone envoyées par Shoppy by MSD (messages de l'administration).
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  const url = typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/notifications";
+  e.waitUntil(self.registration.showNotification(d.title || "Shoppy by MSD", {
+    body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url }, lang: "fr",
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/notifications";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ("focus" in c) { c.navigate(url); return c.focus(); } }
+    return self.clients.openWindow(url);
+  }));
+});

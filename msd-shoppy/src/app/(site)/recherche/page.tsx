@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SearchHub } from "@/components/search/SearchHub";
 import { ProductRail } from "@/components/product/ProductCard";
 import { getCategories, getDomains, getTrustMap, searchProducts } from "@/lib/queries";
-import { NICHES, nicheHref } from "@/lib/niches";
+import { getHomeNiches } from "@/lib/niches";
 import { supabasePublic } from "@/lib/supabase/public";
 import { isSupabaseConfigured } from "@/lib/env";
 
@@ -14,7 +14,7 @@ export default async function SearchPage() {
     isSupabaseConfigured ? supabasePublic().rpc("trending_searches", { p_limit: 12 }) : Promise.resolve({ data: [] }),
     searchProducts({ sort: "popular", perPage: 10, available: true }), getDomains(), getCategories(),
   ]);
-  const niches = NICHES.map((n) => ({ label: n.label, image: n.image, href: nicheHref(n, domains, categories) })).filter((n): n is { label: string; image: string; href: string } => Boolean(n.href));
+  const niches = (await getHomeNiches(domains, categories)).map((n) => ({ label: n.label, image: n.image, href: n.href }));
   const terms = ((data ?? []) as { term: string }[]).map((t) => t.term);
   const trust = await getTrustMap(trending.items.map((p) => p.shop.id));
   return (
