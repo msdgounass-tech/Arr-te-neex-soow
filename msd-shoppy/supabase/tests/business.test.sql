@@ -852,3 +852,11 @@ select set_config('test.cl2', public.create_classified_v2('offre', 'materiel', '
 reset role;
 select pg_temp.ok((select count(*) = 1 from public.search_classifieds_v2(null, null, null, null, 20, 0, true) where id = current_setting('test.cl2')::uuid), 'annonce « à louer » trouvée avec le filtre location');
 update public.products set sale_enabled = true, rent_enabled = false where slug = 'robe-wax-elegante-coupe-droite';
+-- ── Migration 34 : Shoppy AI des petites annonces.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select bool_and(public.classified_ai_reserve() > 0) from generate_series(1, 5)), '5 aides IA par jour pour les annonces');
+select pg_temp.ok(pg_temp.fails($$select public.classified_ai_reserve()$$, 'QUOTA_EPUISE'), 'la 6e aide IA du jour est refusée');
+select set_config('request.headers', '{}', false);
+select pg_temp.ok(pg_temp.fails($$select public.classified_ai_reserve()$$, 'INTERDIT'), 'aide IA des annonces impossible hors du site');
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+reset role;

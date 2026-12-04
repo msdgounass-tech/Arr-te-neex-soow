@@ -4,6 +4,7 @@ import { createClassifiedAction } from "@/app/actions/classifieds";
 import { compressImage } from "@/lib/compress";
 import { Icon } from "@/components/ui/Icon";
 import { CL_CATEGORIES } from "@/lib/classifieds";
+import { AiBadge } from "@/components/ai/AiBadge";
 
 /** Formulaire de publication : demande (« je cherche ») ou offre (« je propose »), avec 3 photos facultatives. */
 const KIND_LABEL = { demande: ["Je cherche", "un service, une personne, un emploi…"], offre: ["Je propose", "mes services, un emploi, mon savoir-faire…"],
@@ -11,6 +12,22 @@ const KIND_LABEL = { demande: ["Je cherche", "un service, une personne, un emplo
 
 export function ClassifiedForm({ regions }: { regions: string[] }) {
   const [kind, setKind] = useState<keyof typeof KIND_LABEL>("demande");
+  const [category, setCategory] = useState("transport");
+  const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [unit, setUnit] = useState("jour");
+  // Shoppy AI : quelques mots → type, catégorie, titre, description et liste de ce qu'il manque. L'auteur relit avant de publier.
+  const [notes, setNotes] = useState(""); const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState<string | null>(null); const [missing, setMissing] = useState<string[] | null>(null);
+  async function askAi() {
+    const text = notes.trim() || [title, body].filter(Boolean).join("\n");
+    if (text.length < 5) { setAiErr("Écrivez d'abord quelques mots sur ce que vous cherchez ou proposez."); return; }
+    setAiBusy(true); setAiErr(null);
+    const r = await fetch("/api/ai/annonce", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notes: text }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
+    setAiBusy(false);
+    if (!r || !r.ok || !j?.result) { setAiErr(j?.error ?? "Shoppy AI n'a pas pu répondre. Réessayez."); return; }
+    const d = j.result as { kind: keyof typeof KIND_LABEL; category: string; rent_unit: string | null; title: string; body: string; missing: string[] };
+    setKind(d.kind); setCategory(d.category); setTitle(d.title); setBody(d.body); if (d.rent_unit) setUnit(d.rent_unit); setMissing(d.missing);
+  }
   const [state, formAction] = useActionState(createClassifiedAction, null);
   const [pending, start] = useTransition();
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
@@ -34,21 +51,33 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
   const error = err ?? (state && !state.ok ? state.error : null);
   return (
     <form onSubmit={submit} className="card space-y-4 p-5" noValidate>
+      <section className="ai-surface space-y-2 p-4" aria-label="Rédiger avec Shoppy AI">
+        <AiBadge />
+        <p className="text-sm font-semibold">Dites-le simplement, Shoppy AI rédige l'annonce pour vous.</p>
+        <textarea className="field" rows={2} maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)}
+          placeholder="Ex. je cherche un chauffeur pour samedi à Thiès, mariage, 25 000 F" aria-label="Décrivez votre besoin en quelques mots" />
+        <button type="button" className="btn btn-sm btn-primary press" disabled={aiBusy} onClick={() => void askAi()}>{aiBusy ? "Shoppy AI rédige…" : title || body ? "Améliorer avec Shoppy AI" : "Rédiger avec Shoppy AI"}</button>
+        {aiErr && <p role="alert" className="text-sm text-danger">{aiErr}</p>}
+        {missing && (missing.length ? <div className="rounded-xl bg-white p-3 text-sm"><b>Pour une annonce complète, ajoutez :</b>
+          <ul className="mt-1 list-inside list-disc text-slate">{missing.map((m) => <li key={m}>{m}</li>)}</ul></div>
+          : <p className="text-sm text-success">Annonce complète. Relisez-la puis publiez.</p>)}
+        <p className="text-xs text-slate">Relisez toujours le texte proposé : vous restez responsable de votre annonce. 5 aides par jour.</p>
+      </section>
       <fieldset><legend className="label">Vous…</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["demande", "offre", "loue", "cherche_location"] as const).map((k, i) => (
             <label key={k} className="press flex cursor-pointer flex-col rounded-xl border border-line p-3 has-[:checked]:border-orange-strong has-[:checked]:bg-orange-soft">
-              <span className="flex items-center gap-2"><input type="radio" name="kind" value={k} defaultChecked={i === 0} onChange={() => setKind(k)} /><span className="font-semibold">{KIND_LABEL[k][0]}</span></span>
+              <span className="flex items-center gap-2"><input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} /><span className="font-semibold">{KIND_LABEL[k][0]}</span></span>
               <span className="text-xs text-slate">{KIND_LABEL[k][1]}</span>
             </label>))}
         </div>
       </fieldset>
       <div><label className="label" htmlFor="category">Catégorie</label>
-        <select id="category" name="category" className="field" defaultValue="transport">{CL_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
+        <select id="category" name="category" className="field" value={category} onChange={(e) => setCategory(e.target.value)}>{CL_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
       <div><label className="label" htmlFor="title">Titre</label>
-        <input id="title" name="title" required minLength={5} maxLength={80} placeholder="Ex. Je cherche un chauffeur pour le week-end" className="field" /></div>
+        <input id="title" name="title" required minLength={5} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Je cherche un chauffeur pour le week-end" className="field" /></div>
       <div><label className="label" htmlFor="body">Description</label>
-        <textarea id="body" name="body" required minLength={10} maxLength={1500} rows={5} placeholder="Précisez le besoin : dates, horaires, lieu, expérience demandée…" className="field" /></div>
+        <textarea id="body" name="body" required minLength={10} maxLength={1500} rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Précisez le besoin : dates, horaires, lieu, expérience demandée…" className="field" /></div>
       <div>
         <span className="label">Photos (facultatif, 3 au plus)</span>
         <div className="grid grid-cols-3 gap-2">
@@ -75,7 +104,7 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div><label className="label" htmlFor="budget">{kind === "loue" || kind === "cherche_location" ? "Prix de location (FCFA, facultatif)" : "Budget ou tarif (FCFA, facultatif)"}</label>
           <div className="flex gap-2"><input id="budget" name="budget" inputMode="numeric" maxLength={9} className="field" />
-            {(kind === "loue" || kind === "cherche_location") && <select name="rent_unit" aria-label="Par" className="field w-28 shrink-0" defaultValue="jour"><option value="jour">/ jour</option><option value="semaine">/ semaine</option><option value="mois">/ mois</option></select>}</div></div>
+            {(kind === "loue" || kind === "cherche_location") && <select name="rent_unit" aria-label="Par" className="field w-28 shrink-0" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="jour">/ jour</option><option value="semaine">/ semaine</option><option value="mois">/ mois</option></select>}</div></div>
         <div><label className="label" htmlFor="phone">Votre numéro (WhatsApp ou appel)</label><input id="phone" name="phone" type="tel" required placeholder="77 123 45 67" className="field" /></div>
       </div>
       <p className="hint">Votre numéro n'est jamais affiché en clair : seuls les membres connectés peuvent le voir, annonce par annonce. L'annonce reste en ligne 30 jours.</p>

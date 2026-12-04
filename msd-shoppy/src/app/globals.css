@@ -79,3 +79,11 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 }
+
+/* Icônes 3D du bandeau d'annonces : léger flottement, et petit « rebond » à l'arrivée de chaque annonce.
+   Coupé si l'utilisateur a demandé de réduire les animations. */
+@keyframes icon3d-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+@keyframes icon3d-pop { 0% { transform: scale(0.6) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.08) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.icon3d-pop { animation: icon3d-pop 520ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.icon3d-float { animation: icon3d-float 3.2s ease-in-out 520ms infinite; }
+@media (prefers-reduced-motion: reduce) { .icon3d-pop, .icon3d-float { animation: none; } }

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
+import { icon3d } from "@/lib/icons3d";
 
 export type Announcement = { id: string; title: string; subtitle: string; href: string; emoji: string };
 
@@ -39,8 +40,14 @@ export function AnnouncementCarousel({ items }: { items: Announcement[] }) {
           {items.map((a, k) => (
             <li key={a.id} className="w-full shrink-0" aria-hidden={k !== i} aria-roledescription="annonce" aria-label={`${k + 1} sur ${n}`}>
               <Link href={a.href} tabIndex={k === i ? 0 : -1} className="press flex min-h-[92px] items-center gap-3 bg-white p-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-orange-soft text-orange-text" aria-hidden="true">
-                  {/^[a-z-]+$/.test(a.emoji) ? <Icon name={a.emoji} size={24} /> : <Icon name="bell" size={24} />}</span>
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-soft to-white" aria-hidden="true">
+                  {icon3d(a.emoji) ? (
+                    // La clé relance l'animation d'arrivée à chaque nouvelle annonce affichée.
+                    <span key={k === i ? `on-${i}` : "off"} className={k === i ? "icon3d-pop" : ""}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={icon3d(a.emoji)!} alt="" width={44} height={44} className={`h-11 w-11 drop-shadow-[0_6px_8px_rgba(242,107,29,0.28)] ${k === i ? "icon3d-float" : ""}`} loading={k === 0 ? "eager" : "lazy"} />
+                    </span>
+                  ) : <Icon name={/^[a-z-]+$/.test(a.emoji) ? a.emoji : "bell"} size={24} className="text-orange-text" />}</span>
                 <span className="min-w-0 flex-1"><b className="block text-[15px] leading-snug">{a.title}</b>{a.subtitle && <span className="mt-0.5 block text-xs leading-snug text-slate">{a.subtitle}</span>}</span>
                 <Icon name="chevron-right" size={18} className="shrink-0 text-slate" />
               </Link>

@@ -1,13 +1,14 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageTitle } from "@/components/ui/bits";
 import { Icon } from "@/components/ui/Icon";
+import { icon3d } from "@/lib/icons3d";
 import { ActionForm } from "@/components/account/forms";
 import { AdminButton } from "@/components/admin/AdminButton";
 import { createAnnouncementAction, deleteAnnouncementAction, moveAnnouncementAction, toggleAnnouncementAction, updateAnnouncementAction } from "@/app/actions/announcements";
 
 export const metadata = { title: "Annonces de l'accueil" };
 
-const ICONS = [["tag", "Promo"], ["truck", "Livraison"], ["package", "Commande"], ["image", "Photo"], ["store", "Boutique"], ["star", "Avis"], ["shield", "Confiance"], ["wallet", "Paiement"], ["bell", "Info"], ["sparkles", "Nouveau"], ["message", "Messages"], ["heart", "Favoris"], ["search", "Recherche"], ["phone", "Téléphone"]];
+const ICONS = [["tag", "Promo"], ["truck", "Livraison"], ["package", "Commande"], ["image", "Photo"], ["store", "Boutique"], ["star", "Avis"], ["shield", "Confiance"], ["wallet", "Paiement"], ["bell", "Info"], ["sparkles", "Nouveau"], ["message", "Messages"], ["heart", "Favoris"], ["search", "Recherche"], ["phone", "Téléphone"], ["gift", "Cadeau"], ["mega", "Annonce"], ["fire", "Tendance"], ["key", "Location"], ["job", "Emploi"]];
 
 function Fields({ a }: { a?: { id: string; title: string; subtitle: string; href: string; emoji: string } }) {
   const p = a ? `-${a.id}` : "";
@@ -32,7 +33,9 @@ export default async function AdminAnnouncementsPage() {
       <PageTitle title="Annonces de l'accueil" subtitle="Barre d'annonces de l'accueil : une annonce à la fois, défilement automatique toutes les 4 secondes, dans l'ordre ci-dessous (6 au maximum)." />
       <ul className="space-y-2">{(data ?? []).map((a) => (
         <li key={a.id} className="card flex flex-wrap items-center gap-3 p-4">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange-soft text-orange-text" aria-hidden="true">{/^[a-z-]+$/.test(a.emoji) ? <Icon name={a.emoji} size={20} /> : a.emoji}</span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange-soft text-orange-text" aria-hidden="true">{icon3d(a.emoji)
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={icon3d(a.emoji)!} alt="" width={30} height={30} /> : <Icon name={/^[a-z-]+$/.test(a.emoji) ? a.emoji : "bell"} size={20} />}</span>
           <span className="min-w-0 flex-1"><b className="block">{a.title}</b><span className="text-sm text-slate">{a.subtitle} · {a.href}</span></span>
           <AdminButton tone="secondary" label="Monter" action={moveAnnouncementAction.bind(null, a.id, -1)} />
           <AdminButton tone="secondary" label="Descendre" action={moveAnnouncementAction.bind(null, a.id, 1)} />
