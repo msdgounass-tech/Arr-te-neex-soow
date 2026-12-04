@@ -10,6 +10,11 @@ const CART_KEY = 'ns-cart';
 const ME_KEY = 'ns-me';
 const MY_KEY = 'ns-my-orders';
 
+// Retour d'une connexion Google/Apple ou d'un lien reçu par e-mail (lu avant que Supabase n'efface l'adresse)
+const AUTH_RET = (() => { const h = location.hash + location.search; return { any: /access_token=|error_description=|[?&]code=/.test(h), recovery: /type=recovery/.test(h), err: (h.match(/error_description=([^&]+)/) || [])[1] }; })();
+const SITE_BASE = () => location.origin + location.pathname;
+const G_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>';
+const A_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.2 3-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.5-1-2.4-4.1zM13.9 5.1c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>';
 const S = {
   api: null,
   cat: null,            // { settings, products, closedDates, closedSlots }
@@ -512,6 +517,41 @@ async function viewAccount() {
   }
   if (!S.user) {
     const tab = S.authTab || 'login';
+    if (!S.providers) S.providers = await S.api.authProviders?.().catch(() => ({})) || {};
+    const alt = `<div class="auth-alt">
+          <button class="btn-alt" type="button" data-action="oauth" data-p="google">${G_LOGO}<span>Continuer avec Google</span></button>
+          <button class="btn-alt" type="button" data-action="oauth" data-p="apple">${A_LOGO}<span>Continuer avec Apple (iCloud)</span></button>
+          <button class="btn-alt" type="button" data-action="auth-phone">${icon('phone')}<span>Continuer avec mon numéro</span></button>
+        </div>
+        <div class="auth-or"><span>ou avec votre e-mail</span></div>`;
+    if (['phone', 'forgot', 'sent', 'confirm'].includes(tab)) {
+      const body = tab === 'phone' ? (S.otpPhone ? `<form id="otp-form" class="auth-form" novalidate>
+          <h2 class="auth-h">${icon('lock')} Code de confirmation</h2>
+          <p class="hint">Saisissez le code à 6 chiffres envoyé par SMS au <b>+221 ${esc(fmtPhone(S.otpPhone))}</b>.</p>
+          <label class="field"><span>Code</span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" required class="otp-in"></label>
+          <button class="btn btn-block btn-lg" type="submit">Valider</button>
+          <button class="link" type="button" data-action="otp-change">Changer de numéro</button>
+        </form>` : `<form id="phone-form" class="auth-form" novalidate>
+          <h2 class="auth-h">${icon('phone')} Connexion avec mon numéro</h2>
+          <p class="hint">Vous recevez un code par SMS. Pas besoin de mot de passe.</p>
+          <div class="field"><span>Téléphone</span><div class="input-group"><span>+221</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="77 123 45 67" required aria-label="Téléphone"></div></div>
+          <button class="btn btn-block btn-lg" type="submit">Recevoir le code</button>
+        </form>`) : tab === 'forgot' ? `<form id="forgot-form" class="auth-form" novalidate>
+          <h2 class="auth-h">${icon('lock')} Mot de passe oublié</h2>
+          <p class="hint">Indiquez l’e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+          <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required value="${esc(S.lastEmail || '')}"></label>
+          <button class="btn btn-block btn-lg" type="submit">Recevoir le lien</button>
+        </form>` : `<div class="auth-form auth-sent"><div class="big">${icon('check-circle')}</div>
+          <h2 class="auth-h">${tab === 'confirm' ? 'Confirmez votre e-mail' : 'E-mail envoyé'}</h2>
+          <p class="hint">Ouvrez l’e-mail reçu à <b>${esc(S.lastEmail || '')}</b> et appuyez sur le lien${tab === 'confirm' ? ' pour activer votre compte' : ''}. Pensez à regarder dans les courriers indésirables.</p></div>`;
+      view.innerHTML = `<div class="view"><div class="wrap account">
+        <div class="page-head"><h1 class="page-title">Mon compte</h1></div>
+        <div class="card auth-card">${body}
+          <button class="link auth-back" type="button" data-action="auth-tab" data-t="login">${icon('back')} Retour à la connexion</button></div>
+      </div></div>`;
+      $('#view input')?.focus();
+      return;
+    }
     view.innerHTML = `<div class="view"><div class="wrap account">
       <div class="page-head"><h1 class="page-title">Mon compte</h1><p>Facultatif : vous pouvez commander sans compte. Avec un compte, vos informations sont remplies automatiquement et vous retrouvez vos commandes sur tous vos appareils.</p></div>
       <div class="card auth-card">
@@ -520,17 +560,18 @@ async function viewAccount() {
           <button type="button" role="tab" data-action="auth-tab" data-t="signup" aria-selected="${tab === 'signup'}">Créer un compte</button>
           <span class="seg-ink ${tab}"></span>
         </div>
+        ${alt}
         ${tab === 'login' ? `<form id="login-form" class="auth-form" novalidate>
           <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
           <label class="field"><span>Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
           <button class="btn btn-block btn-lg" type="submit">Se connecter</button>
+          <button class="link auth-forgot" type="button" data-action="auth-forgot">Mot de passe oublié ?</button>
         </form>` : `<form id="signup-form" class="auth-form" novalidate>
           <label class="field"><span>Nom et prénom</span><input name="name" autocomplete="name" required maxlength="80"></label>
           <div class="field"><span>Téléphone</span><div class="input-group"><span>+221</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="77 123 45 67" aria-label="Téléphone"></div></div>
           <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
           <label class="field"><span>Mot de passe <small>(6 caractères minimum)</small></span><input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
           <button class="btn btn-block btn-lg btn-gold" type="submit">Créer mon compte</button>
-          <p class="hint" style="text-align:center;margin-top:10px">Aucun e-mail de vérification : votre compte est actif immédiatement.</p>
         </form>`}
       </div>
       <p style="text-align:center;margin-top:16px"><a class="btn btn-light" href="#/menu">Commander sans compte</a>${S.cat.settings.loyalty_enabled ? ` <a class="btn btn-light" href="#/fidelite">${icon('gift')} Mes points fidélité</a>` : ''}</p>
@@ -538,7 +579,7 @@ async function viewAccount() {
     return;
   }
   view.innerHTML = `<div class="view"><div class="wrap account">
-    <div class="page-head"><h1 class="page-title">Bonjour ${esc(firstName(S.user.name))}</h1><p>${esc(S.user.email)}</p></div>
+    <div class="page-head"><h1 class="page-title">Bonjour ${esc(firstName(S.user.name))}</h1><p>${esc(S.user.email || (S.user.phone ? `+221 ${fmtPhone(S.user.phone)}` : ''))}</p></div>
     <div class="grid-2">
       <div class="card"><h2 style="font-size:19px;margin-bottom:12px">Mes informations</h2>
         <form id="profile-form" novalidate>
@@ -556,6 +597,38 @@ async function viewAccount() {
     $('#acc-orders').innerHTML = list.length ? `<div class="my-orders">${list.map((o) => orderRow(o)).join('')}</div>`
       : `<div class="empty" style="padding:20px"><div class="big">${icon('receipt')}</div><p>Pas encore de commande avec ce compte.</p><p style="margin-top:12px"><a class="btn btn-sm" href="#/menu">Commander</a></p></div>`;
   } catch (e) { $('#acc-orders').innerHTML = `<p class="hint">${esc(errMsg(e))}</p>`; }
+}
+function viewNewPassword() {
+  return `<div class="view"><div class="wrap account"><div class="page-head"><h1 class="page-title">Nouveau mot de passe</h1></div>
+    <div class="card auth-card">${S.user ? `<form id="newpass-form" class="auth-form" novalidate>
+      <p class="hint">Choisissez votre nouveau mot de passe pour <b>${esc(S.user.email)}</b>.</p>
+      <label class="field"><span>Nouveau mot de passe <small>(6 caractères minimum)</small></span><input name="p1" type="password" autocomplete="new-password" minlength="6" required></label>
+      <label class="field"><span>Confirmer</span><input name="p2" type="password" autocomplete="new-password" minlength="6" required></label>
+      <button class="btn btn-block btn-lg" type="submit">Enregistrer</button></form>`
+      : `<div class="auth-form auth-sent"><div class="big">${icon('xc')}</div><p class="hint">Ce lien n’est plus valable. Demandez-en un nouveau.</p>
+      <button class="btn" type="button" data-action="auth-forgot">Mot de passe oublié</button></div>`}</div></div></div>`;
+}
+async function authExtra(form) {
+  const fd = new FormData(form); const b = $('button[type=submit]', form); b.classList.add('is-loading');
+  try {
+    if (form.id === 'forgot-form') {
+      const email = String(fd.get('email') || '').trim(); if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('NS_EMAIL: Adresse e-mail invalide');
+      await S.api.customerReset(email, SITE_BASE()); S.lastEmail = email; S.authTab = 'sent'; viewAccount();
+    } else if (form.id === 'phone-form') {
+      const ph = normalizePhone(fd.get('phone')); if (!ph) throw new Error('NS_TEL: Numéro de téléphone sénégalais invalide');
+      await S.api.phoneSendCode(ph); S.otpPhone = ph; viewAccount(); toast('Code envoyé par SMS', 'success');
+    } else if (form.id === 'otp-form') {
+      const code = String(fd.get('code') || '').replace(/\D/g, ''); if (code.length !== 6) throw new Error('NS_CODE: Le code contient 6 chiffres');
+      await S.api.phoneVerify(S.otpPhone, code); S.otpPhone = null; S.authTab = 'login';
+      S.user = await S.api.customer(); renderAccountTab(); toast('Vous êtes connecté(e)', 'success');
+      if (cart.length) location.hash = '#/commande'; else render();
+    } else if (form.id === 'newpass-form') {
+      const p1 = String(fd.get('p1') || ''); if (p1.length < 6) throw new Error('NS_MDP: Mot de passe : 6 caractères minimum');
+      if (p1 !== fd.get('p2')) throw new Error('NS_MDP: Les deux mots de passe sont différents');
+      await S.api.changePassword(p1); toast('Mot de passe modifié', 'success'); location.hash = '#/compte';
+    }
+  } catch (e) { toast(/token|expired|invalid/i.test(e?.message || '') && form.id === 'otp-form' ? 'Code incorrect ou expiré' : /rate limit|seconds/i.test(e?.message || '') ? 'Trop de demandes. Réessayez dans quelques minutes.' : errMsg(e), 'error', 4500); }
+  finally { b.classList.remove('is-loading'); }
 }
 const firstName = (n) => String(n || '').trim().split(/\s+/)[0];
 const orderRow = (o) => `<a class="my-order" href="#/suivi/${esc(o.tracking_token || o.token)}"><div><b>${esc(o.number)}</b>
@@ -575,11 +648,13 @@ async function authSubmit(form) {
       await S.api.signUp({ email, password, name, phone: phone || '' });
       toast('Compte créé, bienvenue !', 'success');
     } else {
-      await S.api.customerSignIn(email, password); toast('Vous êtes connecté(e)', 'success');
+      S.lastEmail = email; await S.api.customerSignIn(email, password); toast('Vous êtes connecté(e)', 'success');
     }
     S.user = await S.api.customer(); renderAccountTab();
     if (cart.length) location.hash = '#/commande'; else render();
-  } catch (e) { toast(/already registered|already exists/i.test(e?.message) ? 'Un compte existe déjà avec cet e-mail : connectez-vous.' : errMsg(e), 'error', 4500); }
+  } catch (e) {
+    if (e?.confirm) { S.lastEmail = String(fd.get('email') || '').trim(); S.authTab = 'confirm'; viewAccount(); return; }
+    toast(/not confirmed/i.test(e?.message) ? 'Confirmez d’abord votre e-mail : ouvrez le lien reçu.' : /already registered|already exists/i.test(e?.message) ? 'Un compte existe déjà avec cet e-mail : connectez-vous.' : errMsg(e), 'error', 4500); }
   finally { b.classList.remove('is-loading'); }
 }
 function renderAccountTab() { $$('[data-nav="compte"] .tab-lbl').forEach((el) => { el.textContent = S.user ? firstName(S.user.name) || 'Compte' : 'Compte'; }); }
@@ -702,7 +777,7 @@ function setNav(name) {
   const key = { home: 'home', menu: 'menu', 'mes-commandes': 'suivi', suivi: 'suivi', contact: 'contact', compte: 'compte', fidelite: 'compte', guichet: 'guichet', parametres: 'parametres' }[name];
   $$('[data-nav]').forEach((a) => { const on = a.dataset.nav === key; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
-const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet', parametres: 'Paramètres' };
+const TITLES = { home: '', menu: 'La carte', commande: 'Commande', suivi: 'Suivi de commande', 'mes-commandes': 'Ma commande', contact: 'Contact', confidentialite: 'Confidentialité', compte: 'Mon compte', fidelite: 'Fidélité', guichet: 'Guichet', parametres: 'Paramètres', 'nouveau-mdp': 'Nouveau mot de passe' };
 
 function render(scroll = false) {
   if (!S.cat) return; // catalogue pas encore chargé : boot() affichera la page
@@ -715,7 +790,7 @@ function render(scroll = false) {
   else if (r.name === 'fidelite') viewLoyalty();
   else if (r.name === 'guichet') viewQueue();
   else {
-    const fn = { home: viewHome, menu: viewMenu, commande: viewCheckout, 'mes-commandes': viewMyOrders, contact: viewContact, confidentialite: viewPrivacy, parametres: viewSettings }[r.name] || viewHome;
+    const fn = { home: viewHome, menu: viewMenu, commande: viewCheckout, 'mes-commandes': viewMyOrders, contact: viewContact, confidentialite: viewPrivacy, parametres: viewSettings, 'nouveau-mdp': viewNewPassword }[r.name] || viewHome;
     view.innerHTML = fn();
     if (r.name === 'commande') {
       renderPayOpts(); renderSlotPicker(); refreshPromo();
@@ -793,7 +868,13 @@ document.addEventListener('click', async (e) => {
     case 'queue-new': store.del(TICKET_KEY); render(); break;
     case 'loyal-change': S.loyalPhone = null; store.del('ns-loyal-phone'); viewLoyalty(); break;
     case 'remove-promo': S.co.promo = null; $('#promo-box').innerHTML = promoBox(); renderTotals(); break;
-    case 'auth-tab': S.authTab = d.t; viewAccount(); break;
+    case 'auth-tab': S.authTab = d.t; S.otpPhone = null; viewAccount(); break;
+    case 'auth-forgot': S.lastEmail = $('#login-form')?.email.value.trim() || S.lastEmail; S.authTab = 'forgot'; if (route().name === 'compte') viewAccount(); else location.hash = '#/compte'; break;
+    case 'auth-phone': if (!S.providers?.phone) { toast('La connexion par numéro sera bientôt disponible. Utilisez votre e-mail.', 'info', 4000); break; } S.authTab = 'phone'; viewAccount(); break;
+    case 'otp-change': S.otpPhone = null; viewAccount(); break;
+    case 'oauth':
+      if (!S.providers?.[d.p]) { toast(`La connexion avec ${d.p === 'google' ? 'Google' : 'Apple'} sera bientôt disponible. Utilisez votre e-mail.`, 'info', 4000); break; }
+      t.classList.add('is-loading'); try { await S.api.oauth(d.p, SITE_BASE()); } catch (err) { t.classList.remove('is-loading'); toast(errMsg(err), 'error'); } break;
     case 'logout': await S.api.customerSignOut(); S.user = null; S.authTab = 'login'; renderAccountTab(); toast('Vous êtes déconnecté(e)', 'info'); render(); break;
     default:
   }
@@ -802,6 +883,7 @@ document.addEventListener('submit', async (e) => {
   const f = e.target;
   if (f.id === 'co-form') { e.preventDefault(); submitOrder(f); }
   if (f.id === 'login-form' || f.id === 'signup-form') { e.preventDefault(); authSubmit(f); }
+  if (['forgot-form', 'phone-form', 'otp-form', 'newpass-form'].includes(f.id)) { e.preventDefault(); authExtra(f); }
   if (f.id === 'queue-form') { e.preventDefault(); takeTicket(f); }
   if (f.id === 'loyal-form') { e.preventDefault(); const ph = String(new FormData(f).get('phone') || ''); if (!normalizePhone(ph)) return toast('Numéro invalide : 9 chiffres', 'error'); S.loyalPhone = normalizePhone(ph); store.set('ns-loyal-phone', S.loyalPhone); viewLoyalty(); }
   if (f.id === 'profile-form') {
@@ -1032,10 +1114,15 @@ async function boot() {
   try {
     S.api = await getApi();
     [S.cat, , S.user] = await Promise.all([S.api.getCatalog(), refreshLoad(), S.api.customer().catch(() => null)]);
-    S.api.onAuth?.(async () => { S.user = await S.api.customer().catch(() => null); renderAccountTab(); updateGear(); });
+    S.api.onAuth?.(async (evt) => { S.user = await S.api.customer().catch(() => null); renderAccountTab(); updateGear(); if (evt === 'PASSWORD_RECOVERY') location.hash = '#/nouveau-mdp'; });
   } catch (e) {
     $('#view').innerHTML = `<div class="wrap"><div class="empty" style="padding-top:60px"><div class="big">${icon('wifi-off')}</div><h3>Impossible de charger la boutique</h3><p>${esc(errMsg(e))}</p><p style="margin-top:16px"><button class="btn" type="button" data-action="reload">Réessayer</button></p></div></div>`;
     return;
+  }
+  if (AUTH_RET.any) {
+    history.replaceState(null, '', SITE_BASE() + (AUTH_RET.recovery ? '#/nouveau-mdp' : '#/compte'));
+    if (AUTH_RET.err) setTimeout(() => toast(decodeURIComponent(AUTH_RET.err.replace(/\+/g, ' ')), 'error', 5000), 300);
+    else if (S.user && !AUTH_RET.recovery) setTimeout(() => toast('Vous êtes connecté(e)', 'success'), 300);
   }
   const s = settings();
   const ann = $('#announce');
