@@ -1144,10 +1144,17 @@ window.addEventListener('hashchange', () => { if (!$('#modal').hidden) closeModa
 // ---------------------------------------------------------------------------
 // Connexion et démarrage
 // ---------------------------------------------------------------------------
+// Protection de la connexion : pause de plus en plus longue après plusieurs essais ratés
+const LOCK_KEY = 'ns-adm-lock';
 async function login(form) {
-  const err = $('#login-err'); err.hidden = true; const b = $('button[type=submit]', form); b.classList.add('is-loading');
+  const err = $('#login-err'); err.hidden = true; const b = $('button[type=submit]', form);
+  const lk = store.get(LOCK_KEY, { n: 0, until: 0 });
+  if (lk.until > Date.now()) { err.hidden = false; err.textContent = `Trop d’essais. Réessayez dans ${Math.ceil((lk.until - Date.now()) / 1000)} secondes.`; return; }
+  b.classList.add('is-loading');
   try {
-    await A.api.signIn(form.email.value.trim(), form.password.value);
+    try { await A.api.signIn(form.email.value.trim(), form.password.value); }
+    catch (e) { const n = lk.n + 1; store.set(LOCK_KEY, { n, until: n >= 5 ? Date.now() + Math.min(15, 2 ** (n - 5)) * 60000 : 0 }); throw e; }
+    store.del(LOCK_KEY); form.password.value = '';
     if (!(await A.api.isAdmin())) { await A.api.signOut(); throw new Error('NS_AUTH: Ce compte n’a pas accès au back-office.'); }
     await start();
   } catch (e) { err.hidden = false; err.textContent = errMsg(e); } finally { b.classList.remove('is-loading'); }
@@ -1156,6 +1163,9 @@ async function start() {
   $('#login').hidden = true; $('#app').hidden = false; $('#page').innerHTML = '<div class="spinner"></div>';
   A.email = await A.api.userEmail();
   await loadAll(); updateBadges(); soundBtn(); subscribe(); render(true);
+  // Déconnexion automatique après 30 minutes sans activité (appareil partagé en boutique)
+  let idle = Date.now(); ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => addEventListener(ev, () => { idle = Date.now(); }, { passive: true }));
+  setInterval(async () => { if (Date.now() - idle > 30 * 60000) { await A.api.signOut(); location.reload(); } }, 60000);
   // Filet de sécurité : resynchronisation complète toutes les 2 minutes et au retour sur l'onglet
   setInterval(resync, 120000);
   setInterval(() => { if (routeName() === 'guichet' && queueReady() && document.visibilityState === 'visible') loadQueue(); }, 5000);
