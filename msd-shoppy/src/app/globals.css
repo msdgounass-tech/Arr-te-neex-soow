@@ -87,3 +87,11 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 .icon3d-pop { animation: icon3d-pop 520ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .icon3d-float { animation: icon3d-float 3.2s ease-in-out 520ms infinite; }
 @media (prefers-reduced-motion: reduce) { .icon3d-pop, .icon3d-float { animation: none; } }
+
+/* Barre de navigation : fine ligne orange en haut de l'écran pendant le chargement d'une page. */
+.nav-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--color-orange) 30%, #ffb27a 60%, transparent); background-size: 200% 100%;
+  transition: opacity 200ms ease; }
+.nav-progress.is-on { opacity: 1; animation: nav-progress 1.1s linear infinite; }
+@keyframes nav-progress { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .nav-progress.is-on { animation: none; background: var(--color-orange); } }
