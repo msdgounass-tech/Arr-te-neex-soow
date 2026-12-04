@@ -1167,6 +1167,11 @@ async function login(form) {
     await start();
   } catch (e) { err.hidden = false; err.textContent = errMsg(e); } finally { b.classList.remove('is-loading'); }
 }
+addEventListener('ns-auth-lost', async () => {
+  if (A.lost || $('#app').hidden) return; A.lost = true;
+  toast('Votre session a expiré. Reconnectez-vous pour enregistrer.', 'error', 6000);
+  setTimeout(async () => { await A.api.signOut().catch(() => {}); location.reload(); }, 2500);
+});
 async function start() {
   $('#login').hidden = true; $('#app').hidden = false; $('#page').innerHTML = '<div class="spinner"></div>';
   A.email = await A.api.userEmail(); store.set('ns-owner', 1);

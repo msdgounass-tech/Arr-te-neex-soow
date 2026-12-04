@@ -24,7 +24,11 @@ async function createSupabaseApi() {
   const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'ns-auth' },
   });
-  const ok = ({ data, error }) => { if (error) throw error; return data; };
+  // Session perdue (déconnecté ailleurs, jeton expiré) : on prévient la page au lieu d'échouer en silence
+  const ok = ({ data, error, status }) => {
+    if (error) { if (status === 401 || ['42501', 'PGRST301', 'PGRST303'].includes(error.code)) dispatchEvent(new CustomEvent('ns-auth-lost')); throw error; }
+    return data;
+  };
   const sortFormats = (p) => ({ ...p, formats: (p.formats || []).sort((a, b) => a.position - b.position) });
 
   return {
@@ -69,14 +73,7 @@ async function createSupabaseApi() {
       if (!r.session) { const e = new Error('NS_CONFIRM'); e.confirm = true; throw e; }
     },
     async customerSignIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); },
-    async customerSignOut() { await sb.auth.signOut(); },
-    // Modes de connexion activés dans Supabase (Google, Apple, SMS)
-    async authProviders() {
-      try { const r = await fetch(`${CONFIG.SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: CONFIG.SUPABASE_ANON_KEY } }); const j = await r.json(); const x = j.external || {}; return { google: !!x.google, apple: !!x.apple, phone: !!x.phone }; } catch { return {}; }
-    },
-    async oauth(provider, redirectTo) { ok(await sb.auth.signInWithOAuth({ provider, options: { redirectTo } })); },
-    async phoneSendCode(phone) { ok(await sb.auth.signInWithOtp({ phone: `+221${phone}` })); },
-    async phoneVerify(phone, token) { ok(await sb.auth.verifyOtp({ phone: `+221${phone}`, token, type: 'sms' })); },
+    async customerSignOut() { await sb.auth.signOut({ scope: 'local' }); },
     async customerReset(email, redirectTo) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo })); },
     async updateProfile({ name, phone }) { ok(await sb.auth.updateUser({ data: { full_name: name, phone } })); },
     async myOrders() {
@@ -85,9 +82,14 @@ async function createSupabaseApi() {
     },
 
     // ---------------- Authentification ----------------
-    async session() { const { data } = await sb.auth.getSession(); return data.session; },
+    // Vérifie la session auprès du serveur (une session fermée ailleurs n'ouvre plus le back-office)
+    async session() {
+      const { data } = await sb.auth.getSession(); if (!data.session) return null;
+      const u = await sb.auth.getUser(); if (u.error || !u.data.user) { await sb.auth.signOut({ scope: 'local' }).catch(() => {}); return null; }
+      return data.session;
+    },
     async signIn(email, password) { ok(await sb.auth.signInWithPassword({ email, password })); },
-    async signOut() { await sb.auth.signOut(); },
+    async signOut() { await sb.auth.signOut({ scope: 'local' }); },
     async isAdmin() { return ok(await sb.rpc('ns_is_admin')) === true; },
     async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })); },
     async changePassword(password) { ok(await sb.auth.updateUser({ password })); },
