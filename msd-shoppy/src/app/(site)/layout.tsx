@@ -31,8 +31,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <GuestOrderClaimer signedIn={Boolean(user)} />
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (
-        <p className="bg-ink px-4 py-2 text-center text-xs text-white">
-          Mode démo : les boutiques marquées « Démo » sont fictives (commande désactivée). <Link href="/demo" className="font-semibold underline">Essayer avec un compte de démonstration</Link>
+        <p className="truncate bg-ink px-4 py-1 text-center text-[11px] text-white/85">
+          Démo : boutiques fictives · <Link href="/demo" className="font-semibold text-white underline-offset-2 hover:underline">Essayer</Link>
         </p>
       )}
       <main id="contenu" className="pb-24 md:pb-0">{children}</main>

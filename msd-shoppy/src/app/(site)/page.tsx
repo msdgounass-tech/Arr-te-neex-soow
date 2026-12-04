@@ -2,8 +2,6 @@ import Link from "next/link";
 import { ProductGrid, ProductRail } from "@/components/product/ProductCard";
 import { SearchLauncher } from "@/components/search/SearchLauncher";
 import { AnnouncementCarousel, type Announcement } from "@/components/home/AnnouncementCarousel";
-import { ClassifiedCard } from "@/components/classifieds/ClassifiedCard";
-import type { Classified } from "@/lib/classifieds";
 import { CartReminder } from "@/components/cart/CartReminder";
 import { Icon } from "@/components/ui/Icon";
 import { getCategories, getDomains, getTrustMap, searchProducts } from "@/lib/queries";
@@ -39,8 +37,6 @@ export default async function HomePage() {
       : Promise.resolve({ data: [] }),
     isSupabaseConfigured ? supabasePublic().rpc("niche_activity") : Promise.resolve({ data: [] }),
   ]);
-  const { data: cls } = isSupabaseConfigured ? await supabasePublic().rpc("search_classifieds_v2", { p_limit: 8 }) : { data: [] };
-  const classifieds = (cls ?? []) as Classified[];
   const trust: Record<string, Trust> = await getTrustMap([...trending.items, ...newest.items].map((p) => p.shop.id));
   // Tri par ce qui marche le plus (consultations, paniers, commandes sur 30 jours) ; « Tendance » reste en tête.
   const score = new Map(((activity ?? []) as { kind: string; slug: string; score: number }[]).map((a) => [`${a.kind}:${a.slug}`, Number(a.score)]));
@@ -55,7 +51,12 @@ export default async function HomePage() {
       <section className="bg-[radial-gradient(130%_100%_at_50%_0%,#f26b1d_0%,#f58a45_38%,#fcd3b6_62%,#ffffff_80%)] pb-2 pt-5 md:pt-8">
         <div className="container-page">
           <h1 className="sr-only">Shoppy by MSD — acheter auprès des boutiques du Sénégal</h1>
-          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
+          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} />
+            {/* Accès discret : présent, jamais prioritaire. */}
+            <nav aria-label="Autres services" className="mt-2 flex justify-end gap-4 pr-1 text-[12px] font-medium text-white/90">
+              <Link href="/petites-annonces" className="press inline-flex items-center gap-1 hover:text-white"><Icon name="list" size={13} />Annonces</Link>
+              <Link href="/location" className="press inline-flex items-center gap-1 hover:text-white"><Icon name="clock" size={13} />Location</Link>
+            </nav></div>
           {announcements.length > 0 && <AnnouncementCarousel items={announcements} />}
         </div>
       </section>
@@ -73,24 +74,6 @@ export default async function HomePage() {
                 <span className="line-clamp-2 text-[11.5px] font-medium leading-tight text-ink">{n.label}</span>
               </Link>
             </li>))}
-        </ul>
-      </section>
-
-      {/* Petites annonces : demandes et offres de services entre particuliers, en cases avec photos. */}
-      <section aria-labelledby="pa-title" className="container-page mt-8">
-        <div className="flex items-end justify-between gap-3">
-          <div><h2 id="pa-title" className="text-lg font-bold">Petites annonces</h2>
-            <p className="text-sm text-slate">Chauffeurs, services, emplois, logements… près de chez vous.</p></div>
-          <span className="flex shrink-0 gap-3"><Link href="/location" className="text-sm font-semibold text-orange-text">Location</Link><Link href="/petites-annonces" className="text-sm font-semibold text-orange-text">Tout voir</Link></span>
-        </div>
-        <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
-          {classifieds.map((c) => <li key={c.id} className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[19%]"><ClassifiedCard c={c} /></li>)}
-          <li className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[19%]">
-            <Link href="/petites-annonces/nouvelle" className="press flex h-full min-h-[220px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-orange-strong/60 bg-orange-soft p-4 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-orange-strong text-white"><Icon name="plus" size={24} /></span>
-              <b className="text-sm">Publier une annonce</b><span className="text-xs text-slate">Gratuit, avec photos</span>
-            </Link>
-          </li>
         </ul>
       </section>
 
