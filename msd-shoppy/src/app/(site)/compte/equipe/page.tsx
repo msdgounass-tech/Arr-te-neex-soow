@@ -13,7 +13,7 @@ export default async function MyInvitesPage() {
   const { data } = await sb.rpc("my_staff_invites");
   const list = (data ?? []) as { shop_id: string; shop_name: string; shop_slug: string; status: "invited" | "active" }[];
   return (
-    <div className="space-y-6">
+    <div className="container-page max-w-2xl space-y-6 py-6 md:py-10">
       <PageTitle title="Invitations de boutique" subtitle="Les boutiques qui vous invitent à les aider à vendre sur Shoppy by MSD." back="/compte" />
       {list.length ? <ul className="card divide-y divide-line">{list.map((i) => (
         <li key={i.shop_id} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">

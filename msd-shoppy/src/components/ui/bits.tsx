@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 export function EmptyState({ icon = "search", title, text, action }:
   { icon?: string; title: string; text?: string; action?: { href: string; label: string } }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-line px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-3xl px-6 py-12 text-center">
       <span className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name={icon} size={26} /></span>
       <h2 className="text-lg font-semibold">{title}</h2>
       {text ? <p className="mt-1 max-w-sm text-sm text-slate">{text}</p> : null}

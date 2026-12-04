@@ -29,7 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
         Aller au contenu
       </a>
-      <Header signedIn={Boolean(user)} unread={unread} lang={lang} />
+      <Header signedIn={Boolean(user)} unread={unread} />
       <GuestOrderClaimer signedIn={Boolean(user)} />
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (
@@ -38,7 +38,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         </p>
       )}
       <main id="contenu" className="pb-24 md:pb-0"><HydrationBoundary>{children}</HydrationBoundary></main>
-      <Footer />
+      <Footer lang={lang} />
       <BottomNav />
       <NavProgress />
     </Providers>

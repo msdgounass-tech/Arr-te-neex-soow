@@ -43,7 +43,7 @@ export async function saveAddressAction(_: ActionResult | null, form: FormData):
   const { error } = id ? await sb.from("addresses").update(parsed.data).eq("id", id)
     : await sb.from("addresses").insert({ ...parsed.data, user_id: user.id });
   if (error) return { ok: false, error: friendlyError(error) };
-  revalidatePath("/compte/adresses");
+  revalidatePath("/compte/profil");
   return { ok: true, message: "Adresse enregistrée." };
 }
 
@@ -51,7 +51,7 @@ export async function deleteAddressAction(id: string): Promise<ActionResult> {
   const { sb } = await userOrFail();
   const { error } = await sb.from("addresses").delete().eq("id", id);
   if (error) return { ok: false, error: friendlyError(error) };
-  revalidatePath("/compte/adresses");
+  revalidatePath("/compte/profil");
   return { ok: true };
 }
 

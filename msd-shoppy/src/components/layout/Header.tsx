@@ -2,12 +2,10 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { CartLink } from "./CartLink";
 import { HeaderSearch } from "./HeaderSearch";
-import { LangSwitcher } from "./LangSwitcher";
 import { Icon } from "@/components/ui/Icon";
-import type { Lang } from "@/lib/i18n";
 
-/** En-tête épuré : logo, recherche (ordinateur), langue, notifications, messages, favoris, panier. */
-export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: number; lang: Lang }) {
+/** En-tête épuré : logo, recherche (ordinateur), notifications, messages, favoris, panier. */
+export function Header({ signedIn, unread }: { signedIn: boolean; unread: number }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/95 backdrop-blur-sm">
       <div className="container-page flex h-16 items-center gap-3">
@@ -16,7 +14,6 @@ export function Header({ signedIn, unread, lang }: { signedIn: boolean; unread: 
           <HeaderSearch />
         </div>
         <div className="ml-auto flex items-center gap-1.5">
-          <LangSwitcher lang={lang} />
           {signedIn && (
             <Link href="/notifications" className="press relative grid h-10 w-10 place-items-center rounded-full hover:bg-mist"
               aria-label={unread ? `Notifications, ${unread} non lue${unread > 1 ? "s" : ""}` : "Notifications"}>

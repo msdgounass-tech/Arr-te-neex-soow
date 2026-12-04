@@ -17,10 +17,9 @@ export default async function FlashSalesPage() {
     <>
       <section className="relative overflow-hidden bg-gradient-to-br from-[#d9400c] via-orange-strong to-[#f8a25c] text-white">
         <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-        <div className="container-page relative py-7 md:py-10">
+        <div className="container-page relative py-5 md:py-8">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur"><Icon name="bolt" size={14} filled /> Offres limitées dans le temps</span>
           <h1 className="mt-3 font-display text-3xl font-extrabold tracking-tight md:text-4xl">Ventes flash</h1>
-          <p className="mt-1 max-w-xl text-sm text-white/90 md:text-base">Uniquement des produits en vente flash, en ce moment. Le prix remisé est garanti par Shoppy jusqu'à la fin du compte à rebours.</p>
         </div>
       </section>
       <section className="container-page mt-5">
@@ -34,7 +33,7 @@ export default async function FlashSalesPage() {
               </li>))}
           </ul>
         ) : (
-          <div className="flex flex-col items-center rounded-3xl border border-dashed border-line px-6 py-14 text-center">
+          <div className="flex flex-col items-center rounded-3xl px-6 py-14 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name="bolt" size={28} /></span>
             <h2 className="mt-4 font-semibold">Aucune vente flash en ce moment</h2>
             <p className="mt-1 max-w-sm text-sm text-slate">Revenez bientôt : les boutiques lancent régulièrement de nouvelles offres limitées.</p>

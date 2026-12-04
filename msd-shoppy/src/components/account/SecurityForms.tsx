@@ -26,7 +26,7 @@ export function ChangeEmail({ current }: { current: string }) {
   return (
     <form className="space-y-3" onSubmit={async (e) => {
       e.preventDefault(); const email = String(new FormData(e.currentTarget).get("email")).trim();
-      setPending(true); const { error } = await supabaseBrowser().auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?suite=/compte/securite` }); setPending(false);
+      setPending(true); const { error } = await supabaseBrowser().auth.updateUser({ email }, { emailRedirectTo: `${location.origin}/auth/callback?suite=/compte/parametres` }); setPending(false);
       if (error) toast(friendlyError(error), "error"); else toast("Confirmez le changement avec le lien envoyé à la nouvelle adresse.", "info", 6000);
     }}>
       <div><label className="label" htmlFor="em">Adresse e-mail</label><input id="em" name="email" type="email" defaultValue={current} autoComplete="email" className="field" /></div>

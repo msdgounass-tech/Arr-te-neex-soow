@@ -59,8 +59,8 @@ export async function inviteStaffAction(email: string) {
   return call("invite_staff", { p_email: e.data }, ["/vendeur/equipe"], "Invitation envoyée. La personne la retrouvera dans son compte.");
 }
 export async function removeStaffAction(shop: string, user: string) {
-  return call("remove_staff", { p_shop: shop, p_user: user }, ["/vendeur/equipe", "/compte/equipe"], "Accès retiré.");
+  return call("remove_staff", { p_shop: shop, p_user: user }, ["/vendeur/equipe", "/compte/equipe", "/compte"], "Accès retiré.");
 }
 export async function acceptInviteAction(shop: string) {
-  return call("accept_staff_invite", { p_shop: shop }, ["/compte/equipe", "/vendeur"], "Invitation acceptée : vous pouvez gérer la boutique.");
+  return call("accept_staff_invite", { p_shop: shop }, ["/compte/equipe", "/compte", "/vendeur"], "Invitation acceptée : vous pouvez gérer la boutique.");
 }

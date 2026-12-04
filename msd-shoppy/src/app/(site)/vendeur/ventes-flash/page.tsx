@@ -24,12 +24,15 @@ export default async function SellerFlashPage() {
   const rows = (data ?? []) as { id: string; title: string; price: number; flash_percent: number | null; flash_starts_at: string | null; flash_ends_at: string | null }[];
   const active = rows.filter((p) => p.flash_percent && p.flash_ends_at && new Date(p.flash_ends_at).getTime() > now);
   const free = rows.filter((p) => !active.includes(p));
+  const { data: left } = await sb.rpc("shop_flash_left", { p_shop: mine.shop.id });
+  const remaining = typeof left === "number" ? left : 0;
   return (
     <div className="space-y-6">
       <PageTitle title={TITLE} subtitle={SUB} />
-      <Usage used={active.length} quota={gate.quota} label="Ventes flash en cours (simultanées)" />
+      <Usage used={5 - remaining} quota={5} label="Ventes flash lancées ce mois-ci (5 par mois, toutes formules)" />
       <section className="card p-5"><h2 className="mb-3 font-semibold">Lancer une vente flash</h2>
-        {free.length ? <FlashLauncher products={free.map((p) => ({ id: p.id, title: p.title, price: p.price }))} />
+        {remaining <= 0 ? <p className="text-sm text-slate">Vous avez utilisé vos 5 ventes flash de ce mois. Vous pourrez en lancer de nouvelles le 1er du mois prochain ; modifier une vente en cours reste possible.</p>
+          : free.length ? <FlashLauncher products={free.map((p) => ({ id: p.id, title: p.title, price: p.price }))} />
           : <p className="text-sm text-slate">Aucun produit publié et disponible sans vente flash en cours.</p>}
       </section>
       <section className="card p-5"><h2 className="font-semibold">En cours</h2>

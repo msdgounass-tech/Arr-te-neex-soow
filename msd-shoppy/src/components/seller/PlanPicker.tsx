@@ -17,7 +17,7 @@ const BADGE: Record<PlanCode, { icon: string; label: string }> = {
 
 /** Lignes du comparatif détaillé : niveau et plafond lus en base (plan_features). */
 const COMPARE: { feature: string; label: string; unit?: string }[] = [
-  { feature: "flash_sale", label: "Ventes flash", unit: "en même temps" },
+  { feature: "flash_sale", label: "Ventes flash", unit: "par mois" },
   { feature: "featured", label: "Mise en avant « À la une »", unit: "en même temps" },
   { feature: "reengage", label: "Relance des clients intéressés", unit: "par mois" },
   { feature: "coupons", label: "Coupons et codes promo" },

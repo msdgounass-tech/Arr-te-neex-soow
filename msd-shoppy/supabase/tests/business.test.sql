@@ -985,3 +985,25 @@ select pg_temp.ok((select count(*) = 1 from public.admin_agent_actions where sta
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok((select count(*) = 0 from public.admin_agent_conversations) and (select count(*) = 0 from public.admin_agent_actions), 'conversations de l''assistant invisibles des autres comptes');
 reset role;
+
+-- ───────── Migration 37 : plafonds mensuels (petites annonces et ventes flash) ─────────
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  while public.my_classifieds_left() > 0 loop
+    perform public.create_classified('offre', 'services', 'Annonce du mois', 'Annonce de test pour le plafond mensuel.', 'Dakar', '', null, '771234567');
+  end loop;
+end $$;
+select pg_temp.ok(public.my_classifieds_left() = 0, 'petites annonces : compteur mensuel épuisé après 5 publications');
+select pg_temp.ok(pg_temp.fails($$select public.create_classified('offre', 'services', 'Sixième annonce', 'Une annonce de trop ce mois-ci.', 'Dakar', '', null, '771234567')$$, 'ANNONCES_LIMITE_MOIS'), 'petites annonces : 6e publication du mois refusée');
+select pg_temp.ok(pg_temp.fails($$select public.create_classified_v2('offre', 'materiel', 'Sixième location', 'Une annonce de location de trop ce mois-ci.', 'Dakar', '', 5000, '771234567', '{}', 'jour')$$, 'ANNONCES_LIMITE_MOIS'), 'petites annonces (location) : 6e publication du mois refusée');
+reset role;
+select set_config('test.shop_a', (select shop_id::text from public.products where id = current_setting('test.robe')::uuid), false);
+insert into public.flash_sale_launches (shop_id, created_at)
+  select current_setting('test.shop_a')::uuid, now() from generate_series(1, 5 - (select count(*) from public.flash_sale_launches where shop_id = current_setting('test.shop_a')::uuid and created_at >= public.dakar_month_start()));
+insert into public.flash_sale_launches (shop_id, created_at) values (current_setting('test.shop_a')::uuid, public.dakar_month_start() - interval '1 day');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(public.shop_flash_left(current_setting('test.shop_a')::uuid) = 0, 'ventes flash : 5 lancements comptés ce mois-ci (le mois précédent ne compte pas)');
+select pg_temp.ok(pg_temp.fails(format($$select public.set_flash_sale(%L, 20, 24)$$,
+  (select id from public.products p where p.shop_id = current_setting('test.shop_a')::uuid and p.id <> current_setting('test.robe')::uuid and p.status = 'published' and not public.flash_active(p) limit 1)), 'QUOTA_VENTES_FLASH_MOIS'),
+  'ventes flash : 6e lancement du mois refusé, quelle que soit la formule');
+reset role;

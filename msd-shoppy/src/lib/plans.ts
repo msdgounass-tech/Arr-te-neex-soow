@@ -19,13 +19,12 @@ export const PLANS: Record<PlanCode, PlanInfo> = {
       { label: "Favoris, avis clients vérifiés, partage", icon: "star" },
       { label: "Assistant de prise en main et conseils pour vos fiches", icon: "bulb" },
       { label: "Shoppy AI : titres, descriptions et textes publicitaires (quota mensuel limité)", icon: "sparkles" },
-      { label: "Ventes flash : {n} produits en même temps", icon: "bolt", feature: "flash_sale", n: 3, isNew: true },
+      { label: "Ventes flash : {n} par mois, avec compte à rebours", icon: "bolt", feature: "flash_sale", n: 5, isNew: true },
     ],
   },
   pro: {
     code: "pro", tagline: "Pour développer vos ventes", pitch: "Les outils pour attirer plus de clients et vendre plus souvent.", highlight: true, includesPrevious: "starter",
     features: [
-      { label: "Ventes flash : {n} produits en même temps", icon: "bolt", feature: "flash_sale", n: 10, isNew: true },
       { label: "Mise en avant « À la une » sur l'accueil : {n} produits en même temps", icon: "trending", feature: "featured", n: 3, isNew: true },
       { label: "Relance des clients intéressés, avec leur accord : {n} par mois", icon: "bell", feature: "reengage", n: 8, isNew: true },
       { label: "Coupons de réduction et codes promo", icon: "tag" },
@@ -42,7 +41,6 @@ export const PLANS: Record<PlanCode, PlanInfo> = {
     features: [
       { label: "Campagnes sponsorisées incluses : {n} en même temps, affichages et clics mesurés", icon: "megaphone", feature: "sponsored", n: 3, isNew: true },
       { label: "Employés : jusqu'à {n} comptes, rôles propriétaire et employé", icon: "users", feature: "staff", n: 5, isNew: true },
-      { label: "Ventes flash : {n} produits en même temps", icon: "bolt", feature: "flash_sale", n: 30 },
       { label: "Mise en avant : {n} produits · relances : {r} par mois", icon: "trending", feature: "featured", n: 10 },
       { label: "Quotas Shoppy AI étendus et conseiller commercial personnalisé", icon: "sparkles" },
       { label: "Analyses complètes : prévisions, stock avancé, concurrence approfondie", icon: "chart" },

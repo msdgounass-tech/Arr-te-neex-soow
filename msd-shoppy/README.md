@@ -100,3 +100,8 @@ Les annonces de démonstration portent `classifieds.is_demo` (badge « Démo »,
 - les lectures s'exécutent avec la session de l'administrateur (RLS + `admin_guard`) ; e-mails masqués, téléphones jamais transmis au modèle ;
 - **aucune action n'est exécutée sans confirmation** : l'IA l'enregistre `proposed` dans `admin_agent_actions`, l'administrateur la confirme (ou « Tout confirmer ») ; l'exécution passe par les mêmes fonctions `admin_*` que les pages ;
 - conversations, jetons et coût estimé dans `admin_agent_conversations` (chaque administrateur ne voit que les siennes).
+
+## Plafonds mensuels (migration 37)
+- **Petites annonces** : 5 publications gratuites par mois civil (heure de Dakar) et par compte (`create_classified`, `create_classified_v2` → `ANNONCES_LIMITE_MOIS`) ; toujours 10 en ligne au plus. `my_classifieds_left()` pour l'affichage.
+- **Ventes flash** : 5 lancements par mois et par boutique, quelle que soit la formule (`flash_sale_launches`, `shop_flash_left()`, `QUOTA_VENTES_FLASH_MOIS`). Modifier une vente en cours ne compte pas ; un arrêt anticipé ne rend pas le lancement.
+- Compte : « Profil et adresses » et « Paramètres, langue et sécurité » regroupent les anciennes pages (les anciennes adresses redirigent) ; la langue se choisit en haut de « Compte », dans les paramètres et en pied de page.
