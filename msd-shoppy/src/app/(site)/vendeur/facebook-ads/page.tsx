@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireShop } from "@/lib/auth";
-import { SITE } from "@/lib/site";
-import { FacebookPromoKit, type PromoItem } from "@/components/meta/FacebookPromoKit";
+import { promoItems } from "@/lib/promo";
+import { FacebookPromoKit } from "@/components/meta/FacebookPromoKit";
 import { supabaseServer } from "@/lib/supabase/server";
 import { metaConfigured } from "@/lib/meta/graph";
 import { metaChoices } from "@/app/actions/meta";
@@ -29,12 +29,7 @@ export default async function FacebookAdsPage({ searchParams }: { searchParams: 
   const q = await searchParams;
   const sb = await supabaseServer();
   // Kit « Promouvoir sur Facebook » : le vendeur fait lui-même sa publicité sur son compte (aucune configuration Meta requise).
-  const { data: pub } = await sb.from("products").select("id, slug, title, price, images:product_images(url, position)").eq("shop_id", shop.id).eq("status", "published").order("updated_at", { ascending: false }).limit(100);
-  const shopItem: PromoItem = { key: "boutique", kind: "shop", title: shop.name, url: `${SITE.url}/b/${shop.slug}`, image: shop.logo_url ?? shop.cover_url };
-  const prodItems: PromoItem[] = ((pub ?? []) as { id: string; slug: string; title: string; price: number; images: { url: string; position: number }[] }[])
-    .map((p) => ({ key: p.id, kind: "product", title: p.title, price: p.price, url: `${SITE.url}/p/${p.slug}`, image: [...(p.images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null }));
-  const chosen = prodItems.find((p) => p.key === q.produit);
-  const kitItems = chosen ? [chosen, shopItem, ...prodItems.filter((p) => p !== chosen)] : [shopItem, ...prodItems];
+  const kitItems = await promoItems(sb, shop, q.produit);
   // Connexion directe à l'API Meta : option avancée, uniquement si l'application Meta est configurée et pour le propriétaire.
   if (!metaConfigured() || !isOwner) return (
     <div className="space-y-6">

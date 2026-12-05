@@ -24,7 +24,9 @@ export default async function PromotePage() {
       <section className="card p-5">
         <h2 className="font-semibold">Ma boutique</h2>
         <p className="mt-1 text-sm text-slate">/b/{shop.slug}</p>
-        <div className="mt-3 flex flex-wrap gap-2"><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} /><Link href="/vendeur/facebook-ads" className="btn btn-secondary press"><Icon name="facebook" size={18} />Promouvoir sur Facebook Ads</Link></div>
+        <div className="mt-3 flex flex-wrap gap-2"><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} /><Link href="/vendeur/facebook-ads" className="btn btn-secondary press"><Icon name="facebook" size={18} />Facebook</Link>
+          <Link href="/vendeur/instagram-ads" className="btn btn-secondary press"><Icon name="instagram" size={18} />Instagram</Link>
+          <Link href="/vendeur/tiktok-ads" className="btn btn-secondary press"><Icon name="tiktok" size={18} />TikTok</Link></div>
       </section>
       <section>
         <h2 className="mb-3 font-semibold">Mes produits publiés</h2>
@@ -34,7 +36,9 @@ export default async function PromotePage() {
             return (<li key={p.id} className="card flex flex-wrap items-center gap-3 p-3">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-mist">{img && <Image src={img.url} alt="" fill sizes="56px" className="object-cover" />}</div>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{p.title}</p><p className="text-sm text-slate">{formatPrice(p.price)}</p></div>
-              <div className="flex gap-2"><ShareButton url={`/p/${p.slug}`} title={p.title} shopId={shop.id} productId={p.id} compact /><Link href={`/vendeur/facebook-ads?produit=${p.id}`} className="btn btn-secondary press"><Icon name="facebook" size={18} />Facebook Ads</Link></div>
+              <div className="flex gap-2"><ShareButton url={`/p/${p.slug}`} title={p.title} shopId={shop.id} productId={p.id} compact /><Link href={`/vendeur/facebook-ads?produit=${p.id}`} className="press grid h-11 w-11 place-items-center rounded-full border border-line" aria-label="Publicité Facebook" title="Facebook"><Icon name="facebook" size={18} /></Link>
+                <Link href={`/vendeur/instagram-ads?produit=${p.id}`} className="press grid h-11 w-11 place-items-center rounded-full border border-line" aria-label="Publicité Instagram" title="Instagram"><Icon name="instagram" size={18} /></Link>
+                <Link href={`/vendeur/tiktok-ads?produit=${p.id}`} className="press grid h-11 w-11 place-items-center rounded-full border border-line" aria-label="Publicité TikTok" title="TikTok"><Icon name="tiktok" size={18} /></Link></div>
             </li>);
           })}</ul>
         )}

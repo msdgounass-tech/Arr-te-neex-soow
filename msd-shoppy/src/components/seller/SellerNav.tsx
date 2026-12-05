@@ -25,7 +25,7 @@ export const SELLER_GROUPS: readonly Group[] = [
     ["/vendeur/ia/plan", "Plan d'action de la semaine", "check"], ["/vendeur/ia/calendrier", "Calendrier des fêtes", "clock"], ["/vendeur/ia/conseiller", "Poser une question", "message"],
   ] },
   { id: "publicite", label: "Publicité et promotions", icon: "megaphone", items: [
-    ["/vendeur/facebook-ads", "Facebook Ads (promouvoir ma boutique)", "facebook"], ["/vendeur/ia/publicite", "Textes de pub Facebook, Instagram, TikTok", "megaphone"], ["/vendeur/ia/creer", "Textes et photos produits (IA)", "image"],
+    ["/vendeur/facebook-ads", "Facebook Ads (promouvoir ma boutique)", "facebook"], ["/vendeur/instagram-ads", "Instagram (promouvoir ma boutique)", "instagram"], ["/vendeur/tiktok-ads", "TikTok Ads (promouvoir ma boutique)", "tiktok"], ["/vendeur/ia/publicite", "Textes de pub Facebook, Instagram, TikTok", "megaphone"], ["/vendeur/ia/creer", "Textes et photos produits (IA)", "image"],
     ["/vendeur/ventes-flash", "Ventes flash", "bolt"], ["/vendeur/croissance", "Mise en avant et relances", "rocket"], ["/vendeur/campagnes", "Campagnes sponsorisées", "megaphone"],
     ["/vendeur/coupons", "Coupons", "receipt"], ["/vendeur/promouvoir", "Partager (WhatsApp, affiche)", "share"],
     ["/vendeur/ia/fidelisation", "Fidéliser mes clients", "heart"], ["/vendeur/parrainage", "Parrainage", "user"],

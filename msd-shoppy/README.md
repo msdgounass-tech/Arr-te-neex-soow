@@ -155,6 +155,10 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
   boutique ou un produit ; Shoppy prépare le lien (`?src=facebook&campagne=facebook-ads`), un texte modifiable (titre, prix réel, lien) et la photo ;
   « Ouvrir Facebook Ads » copie le lien et ouvre le Gestionnaire de publicités ; « Publier sur ma Page, puis Booster » ouvre le partage Facebook.
   Shoppy ne crée rien et ne paie rien à la place du vendeur.
+- **Instagram et TikTok, même principe** : `/vendeur/instagram-ads` et `/vendeur/tiktok-ads` (composant commun `SocialPromoKit`,
+  données communes `lib/promo.ts`). Texte adapté (« lien dans la bio » + mots-clés), photo enregistrée en JPEG, boutons « Ouvrir Instagram » /
+  « Publicité Instagram (Gestionnaire Meta) » et « Ouvrir TikTok Ads Manager » / « Publier une vidéo sur TikTok », conseils « Booster » /
+  « Promouvoir ». Liens suivis `?src=instagram` / `?src=tiktok` (statistiques). Accès aussi depuis « Partager et promouvoir » (icônes par produit).
 - **Option avancée (dormante)** : si `META_APP_ID` et `META_APP_SECRET` sont un jour définis, le propriétaire peut en plus connecter son compte
   et créer des publicités en pause depuis Shoppy (jeton chiffré, `meta_owner_guard`, `appsecret_proof`, boutiques de démonstration exclues).
   Étapes : `docs/marketplace/LANCEMENT.md` § 1, ligne 11 (facultatif).
