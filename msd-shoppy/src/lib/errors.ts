@@ -64,6 +64,7 @@ const MESSAGES: Record<string, string> = {
   NOTE_INVALIDE: "Choisissez une note de 1 à 5 étoiles.",
   AUCUNE_BOUTIQUE: "Créez d'abord votre boutique.",
   PAIEMENT_DEJA_EN_ATTENTE: "Un paiement est déjà en cours de vérification.",
+  REFERENCE_DEJA_UTILISEE: "Cette référence de transaction a déjà été déclarée. Vérifiez-la sur le reçu Wave ou Orange Money.",
   BOUTIQUE_ACTIVE: "Fermez d'abord votre boutique avant de supprimer votre compte. Contactez l'assistance.",
   COMMANDES_EN_COURS: "Vous avez des commandes en cours. Attendez qu'elles soient terminées ou annulées.",
   DONNEES_PERSONNELLES_RESTANTES: "La suppression n'a pas pu effacer toutes vos données. Réessayez.",

@@ -15,7 +15,7 @@ export function EmptyState({ icon = "search", title, text, action }:
 
 export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 text-orange" aria-label={`${value} sur 5`}>
+    <span role="img" className="inline-flex items-center gap-0.5 text-orange" aria-label={`${value} sur 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Icon key={i} name="star" size={size} filled={i <= Math.round(value)} className={i <= Math.round(value) ? "" : "text-line"} />
       ))}

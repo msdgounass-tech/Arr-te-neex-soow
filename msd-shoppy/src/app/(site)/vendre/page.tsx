@@ -8,7 +8,7 @@ import { ReferralCapture } from "@/components/seller/ReferralCapture";
 import { PlanBenefits } from "@/components/seller/PlanBenefits";
 import { supabasePublic } from "@/lib/supabase/public";
 
-export const metadata: Metadata = { title: "Vendre sur Shoppy by MSD", description: "Petite annonce gratuite, boutique en ligne avec 7 jours d'essai ou vente flash : toutes les façons de vendre au Sénégal sur Shoppy by MSD." };
+export const metadata: Metadata = { title: "Vendre au Sénégal", description: "Petite annonce gratuite, boutique en ligne avec 7 jours d'essai ou vente flash : toutes les façons de vendre au Sénégal sur Shoppy by MSD." };
 
 const POINTS = [
   ["store", "Votre boutique en ligne", "Logo, description, catalogue et coordonnées publiques que vous choisissez."],

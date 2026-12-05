@@ -14,13 +14,13 @@ export function ShopEditForm({ shop, domains, categories, regions, specialties, 
     <form action={action} noValidate className="space-y-5">
       <fieldset disabled={!canManage} className="space-y-5">
         <section className="card space-y-4 p-5"><h2 className="font-semibold">Identité</h2>
-          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="identity" />
+          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="identity" only />
           <ImagePicker name="cover" label="Photo de couverture" current={shop.cover_url} hint="Format paysage, 1600 × 600 pixels conseillés." square={false} /></section>
         <section className="card space-y-4 p-5"><h2 className="font-semibold">Activité et localisation</h2>
-          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="activity" />
+          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="activity" only />
           <div><label className="label" htmlFor="address_public">Adresse affichée (facultatif)</label><input id="address_public" name="address_public" className="field" defaultValue={shop.address_public ?? ""} placeholder="Ex. Marché Sandaga, cantine 12" /></div></section>
         <section className="card space-y-4 p-5"><h2 className="font-semibold">Coordonnées publiques</h2>
-          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="contact" /></section>
+          <ShopFields domains={domains} categories={categories} regions={regions} shop={shop} specialties={specialties} errors={errors} step="contact" only /></section>
         <section className="card space-y-4 p-5"><h2 className="font-semibold">Politique de retour</h2>
           <textarea name="return_policy" rows={3} maxLength={1000} className="field" defaultValue={shop.return_policy ?? ""} aria-label="Politique de retour" placeholder="Ex. Échange possible sous 3 jours si le produit n'a pas été porté." /></section>
         <label className="card flex items-start justify-between gap-4 p-5">

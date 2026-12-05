@@ -15,7 +15,7 @@ export function LangSwitcher({ lang, up = false }: { lang: Lang; up?: boolean })
   const set = (l: string) => { document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`; window.location.reload(); };
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label="Choisir la langue" onClick={() => setOpen(!open)}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`${lang.toUpperCase()} : choisir la langue`} onClick={() => setOpen(!open)}
         className="press flex h-10 items-center gap-1 rounded-full border border-line px-3 text-sm font-semibold hover:bg-mist">
         <Icon name="globe" size={16} />{lang.toUpperCase()}<Icon name="chevron-down" size={14} />
       </button>

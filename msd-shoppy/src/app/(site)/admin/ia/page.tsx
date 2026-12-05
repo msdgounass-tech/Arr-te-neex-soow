@@ -21,13 +21,15 @@ const fcfa = (n: number) => `≈ ${Math.round(Number(n) * FCFA_PER_USD).toLocale
 const unitF = (n: number) => `≈ ${(Number(n) * FCFA_PER_USD).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} F`;
 
 // Inventaire réel des fonctions : génératives (clé du fournisseur requise) ou calculées en base (aucune clé).
-const GENERATIVE: { feature: string; what: string; tasks: string[] }[] = [
+const GENERATIVE: { feature: string; what: string; tasks: string[]; model?: string }[] = [
   { feature: "ai_content", what: "Fiches produits depuis photos (titre, description, catégorie)", tasks: ["product_content"] },
   { feature: "ai_ads", what: "Publicités et pack de la semaine", tasks: ["ad_copy", "weekly_pack"] },
   { feature: "ai_translate", what: "Traduction français · anglais · wolof", tasks: ["translate"] },
   { feature: "ai_chat", what: "Conseiller et réponses aux clients", tasks: ["advisor", "customer_reply"] },
   { feature: "buyer_ask", what: "Questions des acheteurs sur une fiche (500/jour max)", tasks: ["buyer_ask"] },
   { feature: "photo_search", what: "Recherche par photo des acheteurs (500/jour max, cache 7 jours)", tasks: [] },
+  { feature: "classified_ai", what: "Rédaction des petites annonces (5 aides par jour et par compte)", tasks: [] },
+  { feature: "admin_agent", what: "Assistant d'administration (modèle le plus capable : chaque échange compte dans le budget)", tasks: [], model: "claude-opus-5-5" },
 ];
 const COMPUTED = ["sales", "market", "competitors", "pricing", "stock", "action_plan", "export", "coupons"];
 const TASK_LABEL: Record<string, string> = { product_content: "Fiches produits", ad_copy: "Publicités", weekly_pack: "Pack de la semaine", translate: "Traduction",
@@ -88,7 +90,7 @@ export default async function AdminAiPage() {
           <thead className="text-xs text-slate"><tr><th className="py-2">Fonction</th><th>État</th><th>Modèle</th><th>Appels</th><th>Coût moyen</th><th>Total</th></tr></thead>
           <tbody className="divide-y divide-line">{GENERATIVE.map((g) => {
             const on = mod.get(g.feature) ?? true; const f = byFeature.get(g.feature);
-            const models = g.tasks.length ? [...new Set(g.tasks.map((t) => (settings ?? []).find((st) => st.task === t)?.model || (t === "buyer_ask" ? "claude-haiku-5-5" : defaultModel())))] : ["claude-haiku-5-5"];
+            const models = g.tasks.length ? [...new Set(g.tasks.map((t) => (settings ?? []).find((st) => st.task === t)?.model || (t === "buyer_ask" ? "claude-haiku-5-5" : defaultModel())))] : [g.model ?? "claude-haiku-5-5"];
             const state = !aiConfigured() ? ["Clé manquante", "text-warning"] : !on ? ["Désactivé", "text-slate"] : ["Opérationnel", "text-success"];
             return (<tr key={g.feature}><td className="py-2"><b className="block">{FEATURE_LABEL[g.feature] ?? g.feature}</b><span className="text-xs text-slate">{g.what}</span></td>
               <td className={state[1]}>{state[0]}</td><td className="text-xs">{models.map((m) => m.replace("claude-", "")).join(", ")}</td>

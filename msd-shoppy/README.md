@@ -115,3 +115,9 @@ Les annonces de démonstration portent `classifieds.is_demo` (badge « Démo »,
 - **Accueil du site** (`/admin/accueil`) : niches (`home_niches`) : nom, image (déposée dans `media/site/`), destination, ordre, visibilité.
 - Petites annonces : l'administrateur n'a pas de plafond mensuel.
 - Assistant Shoppy AI : outils `offrir_jours`, `envoyer_message`, `messages_envoyes`, `cadeaux_abonnement`.
+
+## Audit de lancement (migration 39)
+Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contrôles, retour arrière).
+- `personalize` : chemin de recherche figé ; longueurs bornées des champs libres des commandes et profils (contraintes `NOT VALID`).
+- Coûts IA : `admin_agent_usage` + `admin_agent_log` ; l'assistant d'administration compte dans `ai_month_spend` et s'arrête au budget (`admin_agent_budget_ok`) ; petites annonces et assistant visibles dans `admin_ai_overview`.
+- Abonnements : `subscription_ref_guard` refuse une référence de transaction déjà déclarée (comparée sans espaces ni casse).

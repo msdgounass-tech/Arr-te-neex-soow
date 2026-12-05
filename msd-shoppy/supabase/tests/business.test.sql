@@ -1049,3 +1049,101 @@ update public.admin_broadcasts set scheduled_at = now() - interval '1 minute' wh
 select public.run_scheduled_broadcasts();
 select pg_temp.ok((select count(*) > 0 from public.notifications where user_id = '00000000-0000-0000-0000-00000000000c' and title = 'Rappel'), 'messages : rappel programmé livré (message de service, même sans promotions)');
 update public.profiles set notify_promotions = true where id = '00000000-0000-0000-0000-00000000000c';
+
+-- ───────────────────────── Migration 39 : durcissements de l'audit ─────────────────────────
+do $$ begin
+  if not exists (select 1 from pg_proc where proname = 'personalize' and pronamespace = 'public'::regnamespace
+                 and exists (select 1 from unnest(coalesce(proconfig, '{}')) c where c like 'search_path=%')) then
+    raise exception 'personalize doit avoir un search_path figé';
+  end if;
+  begin
+    update public.profiles set full_name = repeat('x', 500) where id = (select id from public.profiles limit 1);
+    raise exception 'TEST_ECHEC : nom de 500 caractères accepté';
+  exception when check_violation then null; end;
+  begin
+    perform 1 from pg_constraint where conname = 'orders_free_text_len';
+    if not found then raise exception 'contrainte orders_free_text_len absente'; end if;
+  end;
+  raise notice 'ok - audit : search_path de personalize, longueurs des champs libres bornées';
+end $$;
+-- Coûts de l'assistant d'administration : comptés dans le budget et réservés à l'administration.
+do $$ declare before numeric; begin
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000ad', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  before := public.ai_month_spend();
+  perform public.admin_agent_log('claude-opus-5-5', 1000, 200, 0.5);
+  if public.ai_month_spend() < before + 0.5 then raise exception 'TEST_ECHEC : coût de l''assistant absent du budget'; end if;
+  if not ((public.admin_ai_overview() -> 'by_feature') @> '[{"feature":"admin_agent"}]') then raise exception 'TEST_ECHEC : assistant absent du tableau des coûts'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-00000000000c', 'role', 'authenticated')::text, true);
+  begin perform public.admin_agent_log('x', 1, 1, 1); raise exception 'TEST_ECHEC : un non-admin déclare un coût';
+  exception when others then if sqlerrm not like '%INTERDIT%' then raise; end if; end;
+  raise notice 'ok - IA : coûts de l''assistant d''administration comptés dans le budget';
+end $$;
+
+-- ───────────────────────── Audit : panier multi-vendeurs ─────────────────────────
+-- Deux boutiques dans un même panier : une commande par boutique, chacune avec SES frais de livraison ;
+-- une zone appartenant à une autre boutique est ignorée ; une variante est exigée quand le produit en a.
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-000000000b01', 'mv.un@test.sn', now(), '{"full_name":"Multi Un"}'),
+  ('00000000-0000-0000-0000-000000000b02', 'mv.deux@test.sn', now(), '{"full_name":"Multi Deux"}'),
+  ('00000000-0000-0000-0000-000000000b03', 'mv.client@test.sn', now(), '{"full_name":"Client Multi"}');
+do $$ declare s1 uuid; s2 uuid; p1 uuid; p2 uuid; p3 uuid; z1 uuid; z2 uuid; cat int; r jsonb; o1 public.orders; o2 public.orders; before int;
+begin
+  select id into cat from public.categories where slug = 'vetements-femme';
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000b01', 'role', 'authenticated')::text, true);
+  perform public.create_shop('Boutique Multi Un', 'Test', (select domain_id from public.categories where id = cat), array[cat], 'SN', 'Dakar', 'Dakar', '771111111', '771111111', null);
+  s1 := public.my_shop_id();
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000b02', 'role', 'authenticated')::text, true);
+  perform public.create_shop('Boutique Multi Deux', 'Test', (select domain_id from public.categories where id = cat), array[cat], 'SN', 'Thiès', 'Thiès', '772222222', '772222222', null);
+  s2 := public.my_shop_id();
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.products (shop_id, title, description, price, stock, category_id) values (s1, 'Sac multi un', 'Sac en cuir.', 10000, 10, cat) returning id into p1;
+  insert into public.products (shop_id, title, description, price, stock, category_id) values (s2, 'Chemise multi deux', 'Chemise en lin.', 7000, 10, cat) returning id into p2;
+  insert into public.products (shop_id, title, description, price, stock, category_id) values (s2, 'Basket multi deux', 'Basket toile.', 12000, null, cat) returning id into p3;
+  insert into public.product_images (product_id, url, width, height) select x, 'https://exemple.test/m.webp', 1200, 1200 from unnest(array[p1, p2, p3]) x;
+  update public.products set status = 'published' where id in (p1, p2, p3);
+  insert into public.product_variants (product_id, size, price, stock, active) values (p3, '42', 12500, 3, true);
+  insert into public.shop_delivery_zones (shop_id, name, regions, fee) values (s1, 'Dakar', '{Dakar}', 1500) returning id into z1;
+  insert into public.shop_delivery_zones (shop_id, name, regions, fee) values (s2, 'Thiès', '{Thiès}', 2500) returning id into z2;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000b03', 'role', 'authenticated')::text, true);
+  -- Variante obligatoire pour la basket.
+  begin
+    perform public.place_orders(jsonb_build_array(jsonb_build_object('product_id', p3, 'quantity', 1)),
+      jsonb_build_object('recipient_name', 'Client Multi', 'phone', '770000001', 'region', 'Dakar', 'city', 'Dakar'));
+    raise exception 'TEST_ECHEC : variante non exigée';
+  exception when others then if sqlerrm not like 'VARIANTE_REQUISE%' then raise; end if; end;
+
+  before := (select stock from public.products where id = p1);
+  -- Panier : 2 sacs (boutique 1) + 1 chemise (boutique 2). Le navigateur tente d'imposer la zone de la boutique 2 à la boutique 1.
+  r := public.place_orders(jsonb_build_array(
+      jsonb_build_object('product_id', p1, 'quantity', 2, 'price', 1),
+      jsonb_build_object('product_id', p2, 'quantity', 1)),
+    jsonb_build_object('recipient_name', 'Client Multi', 'phone', '770000001', 'region', 'Dakar', 'city', 'Dakar',
+      'zones', jsonb_build_object(s1::text, z2::text, s2::text, z2::text)));
+  if jsonb_array_length(r) <> 2 then raise exception 'TEST_ECHEC : une commande par boutique attendue (%).', r; end if;
+  select * into o1 from public.orders where shop_id = s1 and buyer_id = '00000000-0000-0000-0000-000000000b03';
+  select * into o2 from public.orders where shop_id = s2 and buyer_id = '00000000-0000-0000-0000-000000000b03';
+  if o1.subtotal <> 20000 or o1.delivery_fee is not null or o1.total <> 20000 then
+    raise exception 'TEST_ECHEC : boutique 1 — zone d''une autre boutique acceptée ou montant faux (sous-total %, frais %, total %)', o1.subtotal, o1.delivery_fee, o1.total; end if;
+  if o2.subtotal <> 7000 or o2.delivery_fee <> 2500 or o2.total <> 9500 then
+    raise exception 'TEST_ECHEC : boutique 2 — frais propres mal appliqués (total %)', o2.total; end if;
+  if (select stock from public.products where id = p1) <> before - 2 then raise exception 'TEST_ECHEC : stock boutique 1'; end if;
+  if (select count(*) from public.notifications n join public.shops s on s.owner_id = n.user_id where s.id in (s1, s2) and n.kind = 'order') <> 2 then
+    raise exception 'TEST_ECHEC : chaque vendeur doit être notifié de SA commande'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  raise notice 'ok - panier multi-vendeurs : une commande et des frais de livraison par boutique, prix relus en base, variante exigée';
+end $$;
+
+-- Abonnements : une référence de transaction déjà déclarée (même écrite autrement) est refusée pour une autre boutique.
+do $$ begin
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000b01', 'role', 'authenticated')::text, true);
+  begin
+    perform public.declare_subscription_payment('wave', ' tx-123 456 ', 'starter');
+    raise exception 'TEST_ECHEC : référence réutilisée acceptée';
+  exception when others then if sqlerrm <> 'REFERENCE_DEJA_UTILISEE' then raise; end if; end;
+  perform public.declare_subscription_payment('wave', 'TX-NOUVELLE-789', 'starter');
+  perform set_config('request.jwt.claims', '', true);
+  raise notice 'ok - abonnement : une référence de transaction ne peut servir qu''une fois';
+end $$;

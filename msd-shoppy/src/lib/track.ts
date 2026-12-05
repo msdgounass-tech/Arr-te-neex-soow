@@ -1,5 +1,5 @@
 "use client";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseLazy } from "@/lib/supabase/lazy";
 import { isSupabaseConfigured } from "@/lib/env";
 import type { EventType } from "@/lib/types";
 
@@ -32,7 +32,7 @@ export function track(shopId: string, type: EventType, productId?: string) {
     const key = `msd-seen:${type}:${productId ?? shopId}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* navigation privée */ }
   }
-  void supabaseBrowser().rpc("track_event", { p_shop: shopId, p_type: type, p_product: productId ?? null, p_source: visitSource(), p_visitor: visitorId() });
+  void supabaseLazy().then((sb) => sb.rpc("track_event", { p_shop: shopId, p_type: type, p_product: productId ?? null, p_source: visitSource(), p_visitor: visitorId() }));
 }
 
 /** Origine et campagne de la visite en cours, transmises avec la commande (mesure des campagnes qui vendent). */

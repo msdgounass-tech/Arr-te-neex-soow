@@ -31,23 +31,29 @@ export function ImagePicker({ name, label, current, hint, square = true }: { nam
 }
 
 /** Champs communs à la création et à la modification d'une boutique. */
-export function ShopFields({ domains, categories, regions, shop, specialties = [], errors = {}, step = "all" }:
-  { domains: Domain[]; categories: Category[]; regions: Region[]; shop?: Shop | null; specialties?: number[]; errors?: Record<string, string>; step?: "identity" | "activity" | "contact" | "all" }) {
+/**
+ * `step` : étape affichée. En assistant (création), les autres étapes restent dans le formulaire, masquées, pour garder
+ * les valeurs saisies. Avec `only`, seule l'étape demandée est rendue : à utiliser quand plusieurs ShopFields partagent
+ * un même formulaire (page de modification), sinon chaque champ serait envoyé plusieurs fois.
+ */
+export function ShopFields({ domains, categories, regions, shop, specialties = [], errors = {}, step = "all", only = false }:
+  { domains: Domain[]; categories: Category[]; regions: Region[]; shop?: Shop | null; specialties?: number[]; errors?: Record<string, string>; step?: "identity" | "activity" | "contact" | "all"; only?: boolean }) {
   const [domainId, setDomainId] = useState<string>(shop ? String(shop.domain_id) : "");
   const [specs, setSpecs] = useState<number[]>(specialties);
   const show = (s: string) => step === "all" || step === s;
+  const rendered = (s: string) => !only || show(s);
   const inv = (k: string) => ({ "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `${k}-e` : undefined });
   const cats = categories.filter((c) => String(c.domain_id) === domainId);
   return (
     <>
-      <div className={show("identity") ? "space-y-4" : "hidden"}>
+      {rendered("identity") && <div className={show("identity") ? "space-y-4" : "hidden"}>
         <div><label className="label" htmlFor="name">Nom de la boutique</label><input id="name" name="name" className="field" maxLength={60} defaultValue={shop?.name} {...inv("name")} /><Err id="name-e" msg={errors.name} /></div>
         <ImagePicker name="logo" label="Logo" current={shop?.logo_url} hint="Carré, 400 × 400 pixels minimum. Facultatif, mais recommandé." />
         <div><label className="label" htmlFor="description">Description</label>
           <textarea id="description" name="description" rows={4} maxLength={2000} className="field" defaultValue={shop?.description} placeholder="Ce que vous vendez, depuis quand, comment vous livrez." />
           <p className="hint">80 caractères ou plus recommandés.</p></div>
-      </div>
-      <div className={show("activity") ? "space-y-4" : "hidden"}>
+      </div>}
+      {rendered("activity") && <div className={show("activity") ? "space-y-4" : "hidden"}>
         <div><label className="label" htmlFor="domain_id">Domaine principal</label>
           <select id="domain_id" name="domain_id" className="field" value={domainId} onChange={(e) => { setDomainId(e.target.value); setSpecs([]); }} {...inv("domain_id")}>
             <option value="">Choisir…</option>{domains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select><Err id="domain_id-e" msg={errors.domain_id} /></div>
@@ -63,13 +69,13 @@ export function ShopFields({ domains, categories, regions, shop, specialties = [
           <div><label className="label" htmlFor="region">Région</label><select id="region" name="region" className="field" defaultValue={shop?.region ?? ""} {...inv("region")}><option value="">Choisir…</option>{regions.map((r) => <option key={r.id}>{r.name}</option>)}</select><Err id="region-e" msg={errors.region} /></div>
           <div><label className="label" htmlFor="city">Ville ou quartier</label><input id="city" name="city" className="field" defaultValue={shop?.city} {...inv("city")} /><Err id="city-e" msg={errors.city} /></div>
         </div>
-      </div>
-      <div className={show("contact") ? "space-y-4" : "hidden"}>
+      </div>}
+      {rendered("contact") && <div className={show("contact") ? "space-y-4" : "hidden"}>
         <p className="rounded-2xl bg-orange-soft p-3 text-sm text-orange-text">Ces coordonnées seront visibles par les acheteurs. Votre numéro personnel n'est jamais affiché automatiquement.</p>
         <div><label className="label" htmlFor="public_whatsapp">Numéro WhatsApp public</label><input id="public_whatsapp" name="public_whatsapp" type="tel" className="field" placeholder="77 123 45 67" defaultValue={shop?.public_whatsapp ?? ""} {...inv("public_whatsapp")} /><Err id="public_whatsapp-e" msg={errors.public_whatsapp} /></div>
         <div><label className="label" htmlFor="public_phone">Numéro d'appel public</label><input id="public_phone" name="public_phone" type="tel" className="field" placeholder="33 800 00 00" defaultValue={shop?.public_phone ?? ""} {...inv("public_phone")} /><Err id="public_phone-e" msg={errors.public_phone} /></div>
         <div><label className="label" htmlFor="public_email">E-mail professionnel (facultatif)</label><input id="public_email" name="public_email" type="email" className="field" defaultValue={shop?.public_email ?? ""} {...inv("public_email")} /><Err id="public_email-e" msg={errors.public_email} /></div>
-      </div>
+      </div>}
     </>
   );
 }

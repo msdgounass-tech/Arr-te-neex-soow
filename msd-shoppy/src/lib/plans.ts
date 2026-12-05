@@ -78,6 +78,8 @@ export const FEATURE_LABEL: Record<string, string> = {
   coupons: "Coupons de réduction",
   buyer_ask: "Assistant des acheteurs (questions sur les fiches)",
   photo_search: "Recherche par photo (acheteurs)",
+  classified_ai: "Petites annonces (aide à la rédaction)",
+  admin_agent: "Assistant d'administration",
   flash_sale: "Ventes flash",
   featured: "Mise en avant de produits",
   reengage: "Relance des clients intéressés",

@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { compressImage } from "@/lib/compress";
 import { toast } from "@/components/ui/toast";
@@ -55,12 +55,14 @@ export function HeaderSearch({ large = false, placeholder = "Rechercher un produ
   const [q, setQ] = useState("");
   useEffect(() => { setQ(new URLSearchParams(window.location.search).get("q") ?? ""); }, [pathname]);
   const [busy, setBusy] = useState(false);
+  // Identifiant unique : la recherche peut apparaître deux fois sur une page (en-tête et Explorer).
+  const fieldId = `search-${useId().replace(/:/g, "")}`;
   return (
     <form role="search" action="/explorer" className="relative w-full"
       onSubmit={(e) => { e.preventDefault(); const t = q.trim(); if (t) saveSearch(t); router.push(`/explorer${t ? `?q=${encodeURIComponent(t)}` : ""}`); }}>
-      <label htmlFor={large ? "search-hero" : "search-header"} className="sr-only">Rechercher</label>
+      <label htmlFor={fieldId} className="sr-only">Rechercher</label>
       <Icon name="search" size={large ? 22 : 18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate" />
-      <input id={large ? "search-hero" : "search-header"} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
+      <input id={fieldId} name="q" type="search" value={q} onChange={(e) => setQ(e.target.value)}
         placeholder={busy ? "Shoppy AI regarde votre photo…" : placeholder} enterKeyHint="search" autoComplete="off" disabled={busy}
         className={`w-full rounded-full border border-line bg-white text-ink placeholder:text-slate focus:border-transparent focus:outline-2 focus:outline-orange-strong ${large ? "h-14 pl-12 pr-40 text-base shadow-sm" : "h-11 pl-11 pr-12 text-sm"}`} />
       <PhotoSearchButton onBusy={setBusy} size={large ? 22 : 18} className={`absolute top-1/2 -translate-y-1/2 ${large ? "right-[7.25rem] h-11 w-11" : "right-1 h-9 w-9"}`} />

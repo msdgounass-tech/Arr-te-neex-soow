@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, supabaseServerGuest } from "@/lib/supabase/server";
 import { friendlyError, type ActionResult } from "@/lib/errors";
 import { imageSize } from "@/lib/image-meta";
 import { flushPush } from "@/lib/push";
@@ -75,7 +75,9 @@ export async function saveNicheAction(_: ActionResult | null, form: FormData): P
     const meta = imageSize(bytes);
     if (!meta) return { ok: false, error: "Image non prise en charge : JPEG, PNG ou WebP." };
     const path = `site/niches/${randomUUID()}.${meta.type === "jpeg" ? "jpg" : meta.type}`;
-    const { error: up } = await sb.storage.from("media").upload(path, bytes, { contentType: `image/${meta.type}`, cacheControl: "31536000", upsert: false });
+    // Les envois vers « media » exigent la clé serveur (règle restrictive media_server_only_insert).
+    const srv = await supabaseServerGuest();
+    const { error: up } = await srv.storage.from("media").upload(path, bytes, { contentType: `image/${meta.type}`, cacheControl: "31536000", upsert: false });
     if (up) return { ok: false, error: "L'envoi de l'image a échoué." };
     image = sb.storage.from("media").getPublicUrl(path).data.publicUrl;
   }

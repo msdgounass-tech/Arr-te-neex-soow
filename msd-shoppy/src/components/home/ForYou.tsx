@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseLazy } from "@/lib/supabase/lazy";
 import { fetchCards } from "@/lib/cards-client";
 import { readSearches, readViews } from "@/lib/search-history";
 import { nicheTaps } from "@/lib/interests";
@@ -27,7 +27,8 @@ export function ForYou({ nicheHrefs }: { nicheHrefs: Record<string, string> }) {
     const topNiche = Object.entries(taps).sort((a, b) => b[1] - a[1])[0]?.[0];
     const nicheUrl = topNiche && nicheHrefs[topNiche] ? new URL(nicheHrefs[topNiche], "https://x").searchParams : null;
     if (!terms.length && !nicheUrl) return;
-    const sb = supabaseBrowser(); const seen = new Set(views.map((v) => v.slug));
+    const seen = new Set(views.map((v) => v.slug));
+    void supabaseLazy().then((sb) => {
     const base = { p_domain: null, p_category: null, p_min_price: null, p_max_price: null, p_region: null, p_available: true, p_shop: null, p_offset: 0 };
     const calls = terms.map((t) => sb.rpc("search_products", { ...base, p_query: t, p_sort: "relevance", p_limit: 8 }));
     if (nicheUrl) calls.push(sb.rpc("search_products", { ...base, p_query: null, p_sort: "popular", p_limit: 8,
@@ -39,6 +40,7 @@ export function ForYou({ nicheHrefs }: { nicheHrefs: Record<string, string> }) {
       for (let i = 0; i < 8; i++) for (const l of lists) if (l[i] && !ids.includes(l[i])) ids.push(l[i]);
       const cards = (await fetchCards(ids.slice(0, 16))).filter((c) => !seen.has(c.slug)).slice(0, 10);
       setItems(cards);
+    });
     });
   }, [nicheHrefs]);
   if (!items || items.length < 2) return null;

@@ -6,7 +6,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getProfile, getUser } from "@/lib/auth";
 import { aiConfigured } from "@/lib/ai/provider";
 import { executeAction } from "@/lib/admin-agent/tools";
-import { note, runAgent, type AgentMessage } from "@/lib/admin-agent/run";
+import { AGENT_MODEL, note, runAgent, type AgentMessage } from "@/lib/admin-agent/run";
 import type { ActionResult } from "@/lib/errors";
 
 // Assistant d'administration : conversation avec Shoppy AI et confirmation des actions qu'il propose.
@@ -44,6 +44,9 @@ export async function sendAgentMessageAction(conversationId: string | null, text
   if (!aiConfigured()) return { ok: false, error: "Shoppy AI n'est pas configuré (clé du fournisseur manquante)." };
   const msg = text.trim().slice(0, 4000);
   if (msg.length < 2) return { ok: false, error: "Écrivez votre demande." };
+  // Le budget IA mensuel (réglé dans /admin/ia) s'applique aussi à l'assistant.
+  const { data: budgetOk } = await s.sb.rpc("admin_agent_budget_ok");
+  if (budgetOk === false) return { ok: false, error: "Budget IA du mois atteint : l'assistant est en pause. Ajustez le budget dans Administration › Shoppy AI." };
 
   let conv: Conv;
   if (conversationId) {
@@ -67,6 +70,8 @@ export async function sendAgentMessageAction(conversationId: string | null, text
     // L'historique n'est pas modifié : la demande peut être renvoyée telle quelle.
     return { ok: false, error: busy ? "Shoppy AI est très sollicité, réessayez dans un instant." : "Shoppy AI n'a pas pu répondre. Réessayez.", data: { id: conv.id } };
   }
+  // Coût enregistré à part pour le budget mensuel et le tableau de bord des coûts IA.
+  await s.sb.rpc("admin_agent_log", { p_model: AGENT_MODEL(), p_in: out.inputTokens, p_out: out.outputTokens, p_cost: out.costUsd });
   if (out.stop === "max_tokens") out.messages = append(out.messages, note("La réponse a été coupée car trop longue."));
   const { error } = await s.sb.from("admin_agent_conversations").update({
     messages: out.messages, updated_at: new Date().toISOString(),
