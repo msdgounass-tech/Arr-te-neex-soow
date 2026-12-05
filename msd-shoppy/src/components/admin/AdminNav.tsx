@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 
 const LINKS = [
-  ["/admin", "Vue d'ensemble", "grid"], ["/admin/assistant", "Assistant Shoppy AI", "sparkles"], ["/admin/paiements", "Paiements", "wallet"], ["/admin/boutiques", "Boutiques", "store"],
+  ["/admin", "Vue d'ensemble", "grid"], ["/admin/statistiques", "Statistiques", "chart"], ["/admin/assistant", "Assistant Shoppy AI", "sparkles"], ["/admin/paiements", "Paiements", "wallet"], ["/admin/boutiques", "Boutiques", "store"],
   ["/admin/produits", "Produits", "tag"], ["/admin/moderation", "Annonces à vérifier", "shield"], ["/admin/petites-annonces", "Petites annonces", "list"], ["/admin/verifications", "Identités", "badge"], ["/admin/commandes", "Commandes", "package"], ["/admin/utilisateurs", "Utilisateurs", "user"],
   ["/admin/signalements", "Signalements", "flag"], ["/admin/reclamations", "Réclamations", "flag"], ["/admin/avis", "Avis", "star"], ["/admin/ia", "Shoppy AI", "sparkles"], ["/admin/demande", "Demande", "chart"], ["/admin/messages", "Messages et notifications", "bell"], ["/admin/accueil", "Accueil du site", "home"], ["/admin/annonces", "Bannières de l'accueil", "megaphone"], ["/admin/formation", "Formation", "bulb"],
 ] as const;

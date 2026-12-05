@@ -21,8 +21,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" suppressHydrationWarning>
       <body className="min-h-dvh">
-        {/* Active les apparitions au défilement si JavaScript s'exécute ; écran d'ouverture une fois par session */}
-        <script dangerouslySetInnerHTML={{ __html: "var d=document.documentElement;d.dataset.js='';try{if(!sessionStorage.getItem('msd-splash')){sessionStorage.setItem('msd-splash','1');d.dataset.splash=''}}catch(e){}" }} />
+        {/* Active les apparitions au défilement uniquement si JavaScript s'exécute */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.js=''" }} />
         {children}
         <RegisterSW />
       </body>

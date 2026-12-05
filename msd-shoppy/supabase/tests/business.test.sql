@@ -1147,3 +1147,40 @@ do $$ begin
   perform set_config('request.jwt.claims', '', true);
   raise notice 'ok - abonnement : une référence de transaction ne peut servir qu''une fois';
 end $$;
+
+-- ───────── Statistiques du site (migration 40) ─────────
+do $$ declare s jsonb; before_v int; before_pv int;
+begin
+  -- Regroupement des chemins et origine
+  if public.site_path_group('/p/robe-wax-123?x=1') <> '/p/*' then raise exception 'chemin produit non regroupé'; end if;
+  if public.site_path_group('/') <> '/' or public.site_path_group('/explorer?q=sac') <> '/explorer' then raise exception 'chemin simple'; end if;
+  if public.site_source(null, 'www.google.sn') <> 'google' or public.site_source(null, '') <> 'direct'
+     or public.site_source('whatsapp', 'www.google.sn') <> 'whatsapp' or public.site_source(null, 'exemple.com') <> 'autre_site' then
+    raise exception 'origine mal classée'; end if;
+  -- Visiteur anonyme : une visite par session, pages vues cumulées, pas de doublon dans les 30 minutes
+  perform set_config('request.jwt.claims', '', true);
+  select count(*) into before_v from public.site_visits;
+  select coalesce(sum(views), 0) into before_pv from public.site_pageviews;
+  perform public.log_visit('/', 'www.google.sn', null, 'mobile', 'test-visiteur-1', true);
+  perform public.log_visit('/explorer', null, null, 'mobile', 'test-visiteur-1', false);
+  perform public.log_visit('/', 'www.google.sn', null, 'mobile', 'test-visiteur-1', true);
+  perform public.log_visit('/admin', null, null, 'mobile', 'test-visiteur-1', false);
+  if (select count(*) from public.site_visits) <> before_v + 1 then raise exception 'visite comptée deux fois'; end if;
+  if (select sum(views) from public.site_pageviews) <> before_pv + 3 then raise exception 'pages vues incorrectes (admin exclu)'; end if;
+  if exists (select 1 from public.site_visits where visitor like '%test-visiteur%') then raise exception 'identifiant non haché'; end if;
+  -- Accès direct aux tables refusé ; statistiques réservées aux administrateurs
+  if has_table_privilege('anon', 'public.site_visits', 'select') or has_table_privilege('authenticated', 'public.site_pageviews', 'select') then
+    raise exception 'tables lisibles par les visiteurs'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-000000000b03', 'role', 'authenticated')::text, true);
+  begin perform public.admin_site_stats(30); raise exception 'non-admin accepté';
+  exception when others then if sqlerrm <> 'INTERDIT' then raise; end if; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000ad', 'role', 'authenticated')::text, true);
+  s := public.admin_site_stats(7);
+  if (s -> 'visits' ->> 'from_search')::int < 1 or jsonb_array_length(s -> 'visits' -> 'daily') <> 7 then raise exception 'statistiques admin incorrectes'; end if;
+  -- Les pages vues de l'administrateur ne sont pas comptées
+  select coalesce(sum(views), 0) into before_pv from public.site_pageviews;
+  perform public.log_visit('/', null, null, 'ordinateur', 'x', true);
+  if (select sum(views) from public.site_pageviews) <> before_pv then raise exception 'visite admin comptée'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  raise notice 'ok - statistiques du site : visites anonymisées, dédoublonnées, réservées à l''administration';
+end $$;

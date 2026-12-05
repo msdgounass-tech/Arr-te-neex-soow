@@ -59,7 +59,7 @@ export function WelcomeTour() {
       if (navigator.webdriver) return; // outils d'audit automatiques
       try { if (localStorage.getItem(KEY)) return; } catch { return; }
     }
-    const wait = document.documentElement.dataset.splash !== undefined ? 2200 : 600;
+    const wait = 600;
     const t = setTimeout(() => {
       const list = STEPS.filter((s) => target(s.id));
       if (list.length) { setI(0); setSteps(list); }

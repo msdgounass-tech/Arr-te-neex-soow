@@ -13,7 +13,7 @@ import { NavProgress } from "@/components/layout/NavProgress";
 import { supabaseServer } from "@/lib/supabase/server";
 import { GuestOrderClaimer } from "@/components/order/GuestOrderClaimer";
 import { WelcomeTour } from "@/components/onboarding/WelcomeTour";
-import { LogoMark } from "@/components/layout/Logo";
+import { SiteTracker } from "@/components/layout/SiteTracker";
 
 async function unreadCount(userId: string | undefined) {
   if (!userId) return 0;
@@ -28,13 +28,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const lang = readLang((await cookies()).get("lang")?.value);
   return (
     <Providers userId={user?.id ?? null}>
-      <div className="app-splash" aria-hidden="true">
-        <div className="flex flex-col items-center gap-3">
-          <span className="splash-logo"><LogoMark size={88} /></span>
-          <span className="splash-name font-display text-2xl font-bold tracking-tight">Shoppy <span className="text-[0.8em] font-semibold text-orange-text">by MSD</span></span>
-          <span className="mt-2 h-1 w-24 overflow-hidden rounded-full bg-orange-soft"><span className="splash-bar block h-full rounded-full bg-orange" /></span>
-        </div>
-      </div>
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
         Aller au contenu
       </a>
@@ -51,6 +44,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <BottomNav />
       <NavProgress />
       <WelcomeTour />
+      <SiteTracker />
     </Providers>
   );
 }

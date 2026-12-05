@@ -122,10 +122,19 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
 - Coûts IA : `admin_agent_usage` + `admin_agent_log` ; l'assistant d'administration compte dans `ai_month_spend` et s'arrête au budget (`admin_agent_budget_ok`) ; petites annonces et assistant visibles dans `admin_ai_overview`.
 - Abonnements : `subscription_ref_guard` refuse une référence de transaction déjà déclarée (comparée sans espaces ni casse).
 
-## Visite guidée et écran d'ouverture
+## Visite guidée
 
 - `src/components/onboarding/WelcomeTour.tsx` : à la première visite de l'accueil (une fois par appareil), six étapes expliquent
   Rechercher, Ventes flash, Favoris, Panier, Compte et Vendre. Le reste de l'écran est assombri et flouté ; seul l'élément expliqué
   reste net, entouré d'orange. Les cibles portent l'attribut `data-tour` (en-tête sur ordinateur, barre du bas sur téléphone).
   Relancer : lien « Visite guidée » du pied de page (`/?visite=1`). Désactivée pour les outils automatiques (`navigator.webdriver`).
-- Écran d'ouverture (`.app-splash`, `src/styles/motion.css`) : une fois par session, environ 2 secondes : logo qui grandit en fondu, nom, barre orange de chargement, puis effacement.
+
+## Statistiques du site (migration 40)
+
+- Administration › **Statistiques** (`/admin/statistiques`, périodes : aujourd'hui, 7, 30, 90 jours, 1 an) : visites, visiteurs différents,
+  pages vues, visites par jour, origine (Google, Bing, WhatsApp, Facebook, Instagram, TikTok, accès direct…), appareils, pages les plus vues,
+  recherches faites sur le site (mots, sans résultat, par photo), comptes, vendeurs, clients ayant commandé, boutiques, produits, commandes,
+  messages, petites annonces, favoris, contacts WhatsApp.
+- Mesure anonyme (`SiteTracker` → `log_visit`) : empreinte hachée, aucune donnée personnelle, administrateurs et robots exclus,
+  une visite par session (30 minutes). Les visites ne sont comptées qu'à partir du déploiement : rien n'est reconstitué.
+- Les affichages dans Google sans clic ne sont visibles que dans Google Search Console (validation du site par le propriétaire).
