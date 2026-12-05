@@ -30,8 +30,9 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <Providers userId={user?.id ?? null}>
       <div className="app-splash" aria-hidden="true">
         <div className="flex flex-col items-center gap-3">
-          <LogoMark size={72} />
-          <span className="font-display text-2xl font-bold tracking-tight">Shoppy <span className="text-[0.8em] font-semibold text-orange-text">by MSD</span></span>
+          <span className="splash-logo"><LogoMark size={88} /></span>
+          <span className="splash-name font-display text-2xl font-bold tracking-tight">Shoppy <span className="text-[0.8em] font-semibold text-orange-text">by MSD</span></span>
+          <span className="mt-2 h-1 w-24 overflow-hidden rounded-full bg-orange-soft"><span className="splash-bar block h-full rounded-full bg-orange" /></span>
         </div>
       </div>
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">

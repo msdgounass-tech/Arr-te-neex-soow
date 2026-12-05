@@ -121,15 +121,21 @@ html[data-js] .fade-img:not([data-loaded="true"]) { opacity: 0; }
 .tour-bubble { transition: opacity var(--dur-base) var(--ease-in-out), transform var(--dur-base) var(--ease-in-out); }
 .tour-bubble { @starting-style { opacity: 0; transform: translateX(12px); } }
 
-/* Ouverture de l'application : logo en fondu (0,96 → 1), puis l'écran s'efface. Une fois par session (script dans app/layout). */
+/* Ouverture de l'application (moment rare, une fois par session ; script dans app/layout) :
+   logo qui grandit en fondu, nom qui monte, fine barre orange qui se remplit, puis l'écran s'efface (≈ 2 s au total). */
 .app-splash { display: none; }
 html[data-splash] .app-splash { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #fff;
-  pointer-events: none; animation: splash-out var(--dur-reveal) var(--ease-out) 650ms forwards; }
-html[data-splash] .app-splash > * { animation: splash-in var(--dur-reveal) var(--ease-out) both; }
-@keyframes splash-in { from { opacity: 0; transform: scale(0.96); } }
+  pointer-events: none; animation: splash-out 400ms var(--ease-out) 1600ms forwards; }
+html[data-splash] .splash-logo { animation: splash-logo 700ms var(--ease-out) both; }
+html[data-splash] .splash-name { animation: splash-name 500ms var(--ease-out) 250ms both; }
+html[data-splash] .splash-bar { transform-origin: left; animation: splash-bar 1100ms var(--ease-in-out) 400ms both; }
+@keyframes splash-logo { from { opacity: 0; transform: scale(0.85); } }
+@keyframes splash-name { from { opacity: 0; transform: translateY(10px); } }
+@keyframes splash-bar { from { transform: scaleX(0.02); } }
 @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
   .tour-bubble { @starting-style { transform: none; } }
-  html[data-splash] .app-splash > * { animation-name: fade; }
+  html[data-splash] .splash-logo, html[data-splash] .splash-name { animation-name: fade; }
+  html[data-splash] .splash-bar { animation: none; }
 }
