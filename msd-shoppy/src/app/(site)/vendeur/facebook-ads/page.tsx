@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { requireShopOwner } from "@/lib/auth";
+import { requireShop } from "@/lib/auth";
+import { SITE } from "@/lib/site";
+import { FacebookPromoKit, type PromoItem } from "@/components/meta/FacebookPromoKit";
 import { supabaseServer } from "@/lib/supabase/server";
 import { metaConfigured } from "@/lib/meta/graph";
 import { metaChoices } from "@/app/actions/meta";
@@ -22,10 +24,29 @@ const STATUS: Record<string, [string, string]> = { paused: ["En pause", "bg-mist
 type Conn = { fb_user_name: string; token_expires_at: string | null; ad_account_id: string | null; ad_account_name: string; currency: string; page_id: string | null; page_name: string };
 type AdRow = { id: string; title: string; campaign_id: string; ad_account_id: string; daily_budget: number; currency: string; days: number; status: string; error: string | null; created_at: string };
 
-export default async function FacebookAdsPage({ searchParams }: { searchParams: Promise<{ connecte?: string; erreur?: string; changer?: string }> }) {
-  const { shop, canManage } = await requireShopOwner();
+export default async function FacebookAdsPage({ searchParams }: { searchParams: Promise<{ connecte?: string; erreur?: string; changer?: string; produit?: string }> }) {
+  const { shop, canManage, isOwner } = await requireShop();
   const q = await searchParams;
   const sb = await supabaseServer();
+  // Kit « Promouvoir sur Facebook » : le vendeur fait lui-même sa publicité sur son compte (aucune configuration Meta requise).
+  const { data: pub } = await sb.from("products").select("id, slug, title, price, images:product_images(url, position)").eq("shop_id", shop.id).eq("status", "published").order("updated_at", { ascending: false }).limit(100);
+  const shopItem: PromoItem = { key: "boutique", kind: "shop", title: shop.name, url: `${SITE.url}/b/${shop.slug}`, image: shop.logo_url ?? shop.cover_url };
+  const prodItems: PromoItem[] = ((pub ?? []) as { id: string; slug: string; title: string; price: number; images: { url: string; position: number }[] }[])
+    .map((p) => ({ key: p.id, kind: "product", title: p.title, price: p.price, url: `${SITE.url}/p/${p.slug}`, image: [...(p.images ?? [])].sort((a, b) => a.position - b.position)[0]?.url ?? null }));
+  const chosen = prodItems.find((p) => p.key === q.produit);
+  const kitItems = chosen ? [chosen, shopItem, ...prodItems.filter((p) => p !== chosen)] : [shopItem, ...prodItems];
+  // Connexion directe à l'API Meta : option avancée, uniquement si l'application Meta est configurée et pour le propriétaire.
+  if (!metaConfigured() || !isOwner) return (
+    <div className="space-y-6">
+      <header className="flex items-center gap-4">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#1877f2] text-white"><Icon name="facebook" size={24} /></span>
+        <div><h1 className="text-2xl font-bold md:text-3xl">Facebook Ads</h1>
+          <p className="text-sm text-slate">Faites la publicité de votre boutique ou d'un produit sur votre propre compte Facebook, en 3 étapes.</p></div>
+      </header>
+      <FacebookPromoKit items={kitItems} shopName={shop.name} />
+      <p className="text-sm text-slate">Besoin d'un texte accrocheur ? <Link href="/vendeur/ia/publicite" className="link">Shoppy AI rédige vos textes de pub</Link>.</p>
+    </div>
+  );
   const [{ data: conn }, { data: ads }] = await Promise.all([
     sb.from("meta_connections").select("fb_user_name, token_expires_at, ad_account_id, ad_account_name, currency, page_id, page_name").eq("shop_id", shop.id).maybeSingle(),
     sb.from("meta_ads").select("id, title, campaign_id, ad_account_id, daily_budget, currency, days, status, error, created_at").eq("shop_id", shop.id).order("created_at", { ascending: false }).limit(30),
@@ -46,6 +67,8 @@ export default async function FacebookAdsPage({ searchParams }: { searchParams: 
           <p className="text-sm text-slate">Créez vos publicités Facebook et Instagram depuis Shoppy, sur votre propre compte publicitaire Meta.</p></div>
       </header>
       {q.connecte && <p role="status" className="rounded-2xl bg-success-soft p-4 text-sm text-success">Compte Facebook connecté. Choisissez maintenant votre compte publicitaire et votre Page.</p>}
+      <details className="card p-4 text-sm"><summary className="cursor-pointer font-semibold">Promouvoir moi-même sur Facebook (copier le lien et ouvrir Facebook Ads)</summary>
+        <div className="mt-3"><FacebookPromoKit items={kitItems} shopName={shop.name} /></div></details>
       {q.erreur && <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm text-danger">{ERR[q.erreur] ?? ERR.meta}</p>}
 
       {!metaConfigured() ? (

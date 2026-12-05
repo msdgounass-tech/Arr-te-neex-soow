@@ -3,7 +3,8 @@ import Image from "next/image";
 import { requireShop } from "@/lib/auth";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PageTitle, EmptyState } from "@/components/ui/bits";
-import { ShareButton, PromoteButton } from "@/components/product/ShareButtons";
+import { ShareButton } from "@/components/product/ShareButtons";
+import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
 import { WhatsAppKit } from "@/components/seller/WhatsAppKit";
 import { SITE } from "@/lib/site";
@@ -23,7 +24,7 @@ export default async function PromotePage() {
       <section className="card p-5">
         <h2 className="font-semibold">Ma boutique</h2>
         <p className="mt-1 text-sm text-slate">/b/{shop.slug}</p>
-        <div className="mt-3 flex flex-wrap gap-2"><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} /><PromoteButton url={`/b/${shop.slug}`} /></div>
+        <div className="mt-3 flex flex-wrap gap-2"><ShareButton url={`/b/${shop.slug}`} title={shop.name} shopId={shop.id} /><Link href="/vendeur/facebook-ads" className="btn btn-secondary press"><Icon name="facebook" size={18} />Promouvoir sur Facebook Ads</Link></div>
       </section>
       <section>
         <h2 className="mb-3 font-semibold">Mes produits publiés</h2>
@@ -33,7 +34,7 @@ export default async function PromotePage() {
             return (<li key={p.id} className="card flex flex-wrap items-center gap-3 p-3">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-mist">{img && <Image src={img.url} alt="" fill sizes="56px" className="object-cover" />}</div>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{p.title}</p><p className="text-sm text-slate">{formatPrice(p.price)}</p></div>
-              <div className="flex gap-2"><ShareButton url={`/p/${p.slug}`} title={p.title} shopId={shop.id} productId={p.id} compact /><PromoteButton url={`/p/${p.slug}`} label="Facebook" /></div>
+              <div className="flex gap-2"><ShareButton url={`/p/${p.slug}`} title={p.title} shopId={shop.id} productId={p.id} compact /><Link href={`/vendeur/facebook-ads?produit=${p.id}`} className="btn btn-secondary press"><Icon name="facebook" size={18} />Facebook Ads</Link></div>
             </li>);
           })}</ul>
         )}

@@ -149,13 +149,12 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
   concurrents, publicité Facebook et TikTok).
 
 ## Facebook Ads (migration 42)
-- **Page** : `/vendeur/facebook-ads` (propriétaire de la boutique uniquement, menu « Publicité et promotions »).
-- **Principe** : le vendeur connecte **son** compte Facebook (« Continuer avec Facebook »), choisit son compte publicitaire et sa Page, puis crée
-  une publicité pour un produit publié : campagne Trafic, ensemble (Sénégal, âges choisis, budget/jour, 1 à 30 jours), visuel = 1re photo du produit,
-  bouton « Acheter » vers la fiche (`?src=facebook`). Tout est créé **EN PAUSE** ; l'activation exige de cocher la dépense maximale affichée.
-  Les publicités sont payées par le vendeur directement à Meta ; Shoppy n'encaisse et ne paie rien.
-- **Sécurité** : jeton Meta chiffré (AES-256-GCM) côté serveur, jamais lisible par le navigateur (colonne non accordée) ; fonctions réservées au
-  propriétaire réel ET au serveur du site (`meta_owner_guard` → `guest_request_ok()`) ; état OAuth signé (15 min) ; `appsecret_proof` sur chaque appel.
-  « Déconnecter » efface uniquement le jeton ; l'historique reste.
-- **Activation (propriétaire du site)** : sans `META_APP_ID` et `META_APP_SECRET`, la page affiche « Bientôt disponible ». Étapes : voir
-  `docs/marketplace/LANCEMENT.md` § 1, ligne 11.
+- **Page** : `/vendeur/facebook-ads` (tout membre de la boutique, menu « Publicité et promotions » ; aussi depuis « Partager et promouvoir »,
+  bouton « Facebook Ads » sur chaque produit, qui le présélectionne).
+- **Par défaut (aucune configuration Meta requise)** : le vendeur fait sa publicité **lui-même, sur son propre compte Facebook**. Il choisit sa page
+  boutique ou un produit ; Shoppy prépare le lien (`?src=facebook&campagne=facebook-ads`), un texte modifiable (titre, prix réel, lien) et la photo ;
+  « Ouvrir Facebook Ads » copie le lien et ouvre le Gestionnaire de publicités ; « Publier sur ma Page, puis Booster » ouvre le partage Facebook.
+  Shoppy ne crée rien et ne paie rien à la place du vendeur.
+- **Option avancée (dormante)** : si `META_APP_ID` et `META_APP_SECRET` sont un jour définis, le propriétaire peut en plus connecter son compte
+  et créer des publicités en pause depuis Shoppy (jeton chiffré, `meta_owner_guard`, `appsecret_proof`, boutiques de démonstration exclues).
+  Étapes : `docs/marketplace/LANCEMENT.md` § 1, ligne 11 (facultatif).
