@@ -147,3 +147,15 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
 - **Menu vendeur** : 6 menus repliables (Au quotidien, Ma boutique, Ce qui marche — Shoppy AI, Publicité et promotions, Confiance, Aide) ; aucune page
   supprimée. Téléphone : bouton « Menu » + 4 raccourcis. Tableau de bord : « Vendre plus avec Shoppy AI » (ce qui marche, produits gagnants,
   concurrents, publicité Facebook et TikTok).
+
+## Facebook Ads (migration 42)
+- **Page** : `/vendeur/facebook-ads` (propriétaire de la boutique uniquement, menu « Publicité et promotions »).
+- **Principe** : le vendeur connecte **son** compte Facebook (« Continuer avec Facebook »), choisit son compte publicitaire et sa Page, puis crée
+  une publicité pour un produit publié : campagne Trafic, ensemble (Sénégal, âges choisis, budget/jour, 1 à 30 jours), visuel = 1re photo du produit,
+  bouton « Acheter » vers la fiche (`?src=facebook`). Tout est créé **EN PAUSE** ; l'activation exige de cocher la dépense maximale affichée.
+  Les publicités sont payées par le vendeur directement à Meta ; Shoppy n'encaisse et ne paie rien.
+- **Sécurité** : jeton Meta chiffré (AES-256-GCM) côté serveur, jamais lisible par le navigateur (colonne non accordée) ; fonctions réservées au
+  propriétaire réel ET au serveur du site (`meta_owner_guard` → `guest_request_ok()`) ; état OAuth signé (15 min) ; `appsecret_proof` sur chaque appel.
+  « Déconnecter » efface uniquement le jeton ; l'historique reste.
+- **Activation (propriétaire du site)** : sans `META_APP_ID` et `META_APP_SECRET`, la page affiche « Bientôt disponible ». Étapes : voir
+  `docs/marketplace/LANCEMENT.md` § 1, ligne 11.

@@ -1203,5 +1203,29 @@ do $$ begin
 end $$;
 select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Sixième publication flash', 'Une vente flash de trop ce mois-ci.', 'Dakar', '', 10000, 8000, 6, '771234567')$$, 'ANNONCES_LIMITE_MOIS'), 'vente flash : refusée après 5 publications du mois (annonces comprises)');
 reset role;
-select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Vente flash anonyme', 'Tentative sans compte connecté.', 'Dakar', '', 10000, 8000, 6, '771234567')$$, 'COMPTE_REQUIS')
-  or not has_function_privilege('anon', 'public.create_flash_classified(text, text, text, text, text, int, int, int, text, text[])', 'execute'), 'vente flash : compte obligatoire');
+select pg_temp.ok(not has_function_privilege('anon', 'public.create_flash_classified(text, text, text, text, text, int, int, int, text, text[])', 'execute'), 'vente flash : compte obligatoire (visiteurs non connectés refusés)');
+
+-- ───────── Migration 42 : connexion Facebook Ads (jeton protégé, propriétaire seulement, serveur seulement) ─────────
+select pg_temp.as_user((select owner_id from public.shops where id = current_setting('test.shop_a')::uuid));
+select public.meta_save_connection(current_setting('test.shop_a')::uuid, 'Awa Diop', 'v1.chiffre.jeton', now() + interval '60 days');
+select pg_temp.ok(public.meta_get_token(current_setting('test.shop_a')::uuid) = 'v1.chiffre.jeton', 'Facebook Ads : le serveur relit le jeton chiffré du propriétaire');
+select pg_temp.ok(pg_temp.fails($$select token_enc from public.meta_connections$$, 'permission'), 'Facebook Ads : jeton jamais lisible depuis le navigateur');
+select pg_temp.ok((select count(*) = 1 from public.meta_connections where fb_user_name = 'Awa Diop'), 'Facebook Ads : le propriétaire voit l''état de sa connexion');
+select pg_temp.ok(pg_temp.fails($$select public.meta_set_targets(current_setting('test.shop_a')::uuid, 'act_abc', '', 'XOF', '123', '')$$, 'meta_connections_ad_account_id_check'), 'Facebook Ads : identifiant de compte publicitaire invalide refusé');
+select public.meta_set_targets(current_setting('test.shop_a')::uuid, 'act_123456', 'Compte test', 'xof', '987654', 'Page test');
+select set_config('test.meta_ad', public.meta_log_ad(current_setting('test.shop_a')::uuid, null, 'act_123456', '111', '222', '333', 'Robe wax', 2000, 'XOF', 7, 'paused', null)::text, false);
+select pg_temp.ok((select status = 'paused' and currency = 'XOF' from public.meta_ads where id = current_setting('test.meta_ad')::uuid), 'Facebook Ads : publicité enregistrée en pause');
+-- Sans la clé serveur (appel direct depuis un navigateur) : refusé.
+select set_config('request.headers', '{}', false);
+select pg_temp.ok(pg_temp.fails($$select public.meta_get_token(current_setting('test.shop_a')::uuid)$$, 'INTERDIT'), 'Facebook Ads : jeton refusé hors du serveur du site');
+select set_config('request.headers', '{"x-shoppy-guest-key":"cle-test-invite"}', false);
+reset role;
+-- Un autre compte (même connecté, même via le serveur) n'y a pas accès.
+select pg_temp.as_user('00000000-0000-0000-0000-000000000b03');
+select pg_temp.ok(pg_temp.fails($$select public.meta_get_token(current_setting('test.shop_a')::uuid)$$, 'INTERDIT'), 'Facebook Ads : jeton refusé à un autre compte');
+select pg_temp.ok((select count(*) = 0 from public.meta_connections) and (select count(*) = 0 from public.meta_ads), 'Facebook Ads : connexion et publicités invisibles des autres comptes');
+reset role;
+select pg_temp.as_user((select owner_id from public.shops where id = current_setting('test.shop_a')::uuid));
+select public.meta_disconnect(current_setting('test.shop_a')::uuid);
+select pg_temp.ok((select count(*) = 0 from public.meta_connections) and (select count(*) = 1 from public.meta_ads), 'Facebook Ads : déconnexion efface le jeton, l''historique reste');
+reset role;

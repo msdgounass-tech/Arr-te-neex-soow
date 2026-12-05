@@ -25,7 +25,7 @@ export const SELLER_GROUPS: readonly Group[] = [
     ["/vendeur/ia/plan", "Plan d'action de la semaine", "check"], ["/vendeur/ia/calendrier", "Calendrier des fêtes", "clock"], ["/vendeur/ia/conseiller", "Poser une question", "message"],
   ] },
   { id: "publicite", label: "Publicité et promotions", icon: "megaphone", items: [
-    ["/vendeur/ia/publicite", "Publicités Facebook, Instagram, TikTok", "facebook"], ["/vendeur/ia/creer", "Textes et photos produits (IA)", "image"],
+    ["/vendeur/facebook-ads", "Facebook Ads (créer et lancer)", "facebook"], ["/vendeur/ia/publicite", "Textes de pub Facebook, Instagram, TikTok", "megaphone"], ["/vendeur/ia/creer", "Textes et photos produits (IA)", "image"],
     ["/vendeur/ventes-flash", "Ventes flash", "bolt"], ["/vendeur/croissance", "Mise en avant et relances", "rocket"], ["/vendeur/campagnes", "Campagnes sponsorisées", "megaphone"],
     ["/vendeur/coupons", "Coupons", "receipt"], ["/vendeur/promouvoir", "Partager (WhatsApp, affiche)", "share"],
     ["/vendeur/ia/fidelisation", "Fidéliser mes clients", "heart"], ["/vendeur/parrainage", "Parrainage", "user"],
@@ -36,7 +36,7 @@ export const SELLER_GROUPS: readonly Group[] = [
 /** Liste à plat (compatibilité avec les autres écrans). */
 export const SELLER_LINKS = SELLER_GROUPS.flatMap((g) => g.items);
 /** Pages réservées au propriétaire : masquées pour les employés. */
-const OWNER_ONLY = new Set(["/vendeur/boutique", "/vendeur/equipe", "/vendeur/abonnement", "/vendeur/parrainage", "/vendeur/confiance"]);
+const OWNER_ONLY = new Set(["/vendeur/facebook-ads", "/vendeur/boutique", "/vendeur/equipe", "/vendeur/abonnement", "/vendeur/parrainage", "/vendeur/confiance"]);
 const QUICK = ["/vendeur", "/vendeur/commandes", "/vendeur/produits", "/vendeur/ia/ventes"];
 
 export function SellerNav({ pending, isOwner = true }: { pending: number; isOwner?: boolean }) {

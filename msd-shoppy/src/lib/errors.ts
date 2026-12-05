@@ -88,6 +88,7 @@ const MESSAGES: Record<string, string> = {
   MODULE_INTROUVABLE: "Module introuvable.",
   ANNONCES_LIMITE_JOUR: "Vous avez déjà publié 5 petites annonces aujourd'hui. Réessayez demain.",
   ANNONCES_LIMITE_MOIS: "Vous avez utilisé vos 5 publications gratuites de ce mois (petites annonces et ventes flash). Vous pourrez en publier de nouvelles le 1er du mois prochain.",
+  META_NON_CONNECTE: "Connectez d'abord votre compte Facebook.",
   PRIX_INVALIDE: "Indiquez le prix normal et le prix de la vente flash, en francs CFA.",
   REDUCTION_INVALIDE: "Le prix flash doit être inférieur au prix normal, avec une réduction de 5 % à 90 %.",
   QUOTA_VENTES_FLASH_MOIS: "Vous avez utilisé vos 5 ventes flash de ce mois. Vous pourrez en lancer de nouvelles le 1er du mois prochain.",

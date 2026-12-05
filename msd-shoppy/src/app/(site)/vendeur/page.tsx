@@ -17,7 +17,7 @@ const GROW = [
   ["/vendeur/ia/ventes", "Ce qui marche et ce qui ne marche pas", "Vos produits qui se vendent, ceux qui sont vus sans être achetés, ceux qui dorment.", "trend-up"],
   ["/vendeur/ia/marche", "Produits gagnants", "Ce que les clients cherchent et achètent le plus sur Shoppy en ce moment.", "trending"],
   ["/vendeur/ia/concurrents", "Produits des concurrents", "Comparez vos prix et vos catégories à ceux des boutiques qui vendent comme vous.", "eye"],
-  ["/vendeur/ia/publicite", "Publicité Facebook et TikTok", "Conseils, textes et scripts vidéo à publier vous-même (aucune connexion à Meta ou TikTok).", "facebook"],
+  ["/vendeur/facebook-ads", "Publicité Facebook et Instagram", "Créez et lancez vos publicités Meta depuis Shoppy, sur votre compte publicitaire.", "facebook"],
 ] as const;
 
 export default async function SellerDashboard() {

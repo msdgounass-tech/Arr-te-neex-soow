@@ -14,7 +14,7 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-bold">Conseiller en publicité</h2>
-      <DataNote>Shoppy AI rédige vos textes et scripts. Il ne crée ni ne gère de campagne Meta ou Google : aucune connexion à ces plateformes n'est en place.
+      <DataNote>Shoppy AI rédige vos textes et scripts. Pour créer et lancer la publicité sur Facebook et Instagram, collez le texte dans <Link href="/vendeur/facebook-ads" className="link">Facebook Ads</Link>. TikTok et Google ne sont pas connectés.
         Pour choisir quoi promouvoir, regardez <Link href="/vendeur/ia/ventes" className="link">vos produits qui convertissent bien</Link>.</DataNote>
       {!aiReady ? <DataNote>La génération par IA n'est pas encore activée sur la plateforme.</DataNote>
         : <div className="space-y-5"><WeeklyPack /><AdWriter products={(products ?? []) as { id: string; title: string }[]} initial={produit} initialBrief={brief?.slice(0, 1500)} canTranslate={level("ai_translate") !== "none"} /></div>}
