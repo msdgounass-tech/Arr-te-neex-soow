@@ -6,13 +6,19 @@ import { progressOf } from "@/lib/assistant";
 import { StatCard } from "@/components/seller/StatCard";
 import { Checklist } from "@/components/seller/Checklist";
 import { Icon } from "@/components/ui/Icon";
-import { AiShortcut } from "@/components/ai/AiShortcut";
 import { ShopNumbers } from "@/components/ai/ShopNumbers";
 import { TodayActions } from "@/components/ai/TodayActions";
 import { ReferralCapture } from "@/components/seller/ReferralCapture";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const metadata = { title: "Tableau de bord" };
+
+const GROW = [
+  ["/vendeur/ia/ventes", "Ce qui marche et ce qui ne marche pas", "Vos produits qui se vendent, ceux qui sont vus sans être achetés, ceux qui dorment.", "trend-up"],
+  ["/vendeur/ia/marche", "Produits gagnants", "Ce que les clients cherchent et achètent le plus sur Shoppy en ce moment.", "trending"],
+  ["/vendeur/ia/concurrents", "Produits des concurrents", "Comparez vos prix et vos catégories à ceux des boutiques qui vendent comme vous.", "eye"],
+  ["/vendeur/ia/publicite", "Publicité Facebook et TikTok", "Conseils, textes et scripts vidéo à publier vous-même (aucune connexion à Meta ou TikTok).", "facebook"],
+] as const;
 
 export default async function SellerDashboard() {
   const { shop, canManage } = await requireShop();
@@ -28,8 +34,17 @@ export default async function SellerDashboard() {
       <ReferralCapture apply />
       <Suspense fallback={<div className="skeleton h-40 rounded-2xl" aria-label="Chargement des actions" />}><TodayActions shop={shop} pending={o.orders.pending} /></Suspense>
       <Suspense fallback={<div className="skeleton h-48 rounded-2xl" aria-label="Analyse en cours" />}><ShopNumbers /></Suspense>
-      <AiShortcut title="Shoppy AI" text="Vos alertes, opportunités et actions de la semaine, calculées sur vos vraies données."
-        links={[{ href: "/vendeur/ia", label: "Ouvrir Shoppy AI" }, { href: "/vendeur/ia/plan", label: "Mon plan d'action" }]} />
+      <section aria-labelledby="grow-title">
+        <div className="mb-3 flex items-center justify-between gap-3"><h2 id="grow-title" className="font-semibold">Vendre plus avec Shoppy AI</h2>
+          <Link href="/vendeur/ia" className="link text-sm">Tous les outils</Link></div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {GROW.map(([href, title, text, icon]) => (
+            <Link key={href} href={href} className="card press flex flex-col gap-2 p-4 hover:border-[#c9d0cc]">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange-soft text-orange-text"><Icon name={icon} size={20} /></span>
+              <b className="text-sm leading-snug">{title}</b><span className="text-xs leading-snug text-slate">{text}</span>
+            </Link>))}
+        </div>
+      </section>
 
       {o.orders.pending > 0 && (
         <Link href="/vendeur/commandes?statut=pending" className="press flex items-center gap-3 rounded-2xl bg-ink p-4 text-white">

@@ -80,7 +80,10 @@ html[data-js] .fade-img:not([data-loaded="true"]) { opacity: 0; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes ring-in { from { opacity: 0; transform: scale(0.9); } }
 
-/* Accordéon */
+/* Accordéon (classe « accordion » : « collapse » est déjà une classe Tailwind = visibility: collapse) */
+.accordion { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-base) var(--ease-out); }
+.accordion[data-open="true"] { grid-template-rows: 1fr; }
+.accordion > * { overflow: hidden; min-height: 0; }
 .collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-base) var(--ease-out); }
 .collapse[data-open="true"] { grid-template-rows: 1fr; }
 .collapse > * { overflow: hidden; }
@@ -92,7 +95,7 @@ html[data-js] .fade-img:not([data-loaded="true"]) { opacity: 0; }
   .card-interactive:hover .card-zoom { transform: none; }
   .toast[data-state="open"] { @starting-style { transform: none; } }
   .toast[data-state="closing"] { transform: none; }
-  .toast-slot { transition: none; }
+  .toast-slot, .accordion { transition: none; }
   .popover { @starting-style { transform: none; } }
   .skeleton { animation: none; }
   .success-check { animation-duration: 1ms; }

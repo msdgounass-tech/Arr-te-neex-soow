@@ -1184,3 +1184,24 @@ begin
   perform set_config('request.jwt.claims', '', true);
   raise notice 'ok - statistiques du site : visites anonymisées, dédoublonnées, réservées à l''administration';
 end $$;
+
+-- ───────── Migration 41 : vente flash sans boutique (petite annonce, 5 publications par mois en tout) ─────────
+select pg_temp.as_user('00000000-0000-0000-0000-000000000b03');
+select pg_temp.ok(not exists (select 1 from public.shops where owner_id = auth.uid()), 'vente flash sans boutique : le compte de test n''a pas de boutique');
+select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Téléphone en vente flash', 'Téléphone en très bon état, chargeur fourni.', 'Dakar', '', 50000, 49000, 24, '771234567')$$, 'REDUCTION_INVALIDE'), 'vente flash : réduction de moins de 5 % refusée');
+select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Téléphone en vente flash', 'Téléphone en très bon état, chargeur fourni.', 'Dakar', '', 50000, 60000, 24, '771234567')$$, 'REDUCTION_INVALIDE'), 'vente flash : prix flash supérieur au prix normal refusé');
+select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Téléphone en vente flash', 'Téléphone en très bon état, chargeur fourni.', 'Dakar', '', 50000, 40000, 5, '771234567')$$, 'ACTION_INVALIDE'), 'vente flash : durée hors liste refusée');
+select set_config('test.flash_cl', public.create_flash_classified('materiel', 'Téléphone en vente flash', 'Téléphone en très bon état, chargeur fourni.', 'Dakar', '', 50000, 40000, 24, '771234567') ->> 'id', false);
+select pg_temp.ok((select flash_price = 40000 and regular_price = 50000 and budget = 40000 and flash_ends_at > now() + interval '23 hours'
+  and flash_ends_at < now() + interval '25 hours' and expires_at = flash_ends_at from public.classifieds where id = current_setting('test.flash_cl')::uuid),
+  'vente flash sans boutique : prix, durée et fin de l''annonce enregistrés');
+select pg_temp.ok(public.my_classifieds_left() = 4, 'vente flash : compte dans les 5 publications gratuites du mois');
+do $$ begin
+  while public.my_classifieds_left() > 0 loop
+    perform public.create_classified('offre', 'services', 'Annonce du mois', 'Annonce de test pour le plafond mensuel.', 'Dakar', '', null, '771234567');
+  end loop;
+end $$;
+select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Sixième publication flash', 'Une vente flash de trop ce mois-ci.', 'Dakar', '', 10000, 8000, 6, '771234567')$$, 'ANNONCES_LIMITE_MOIS'), 'vente flash : refusée après 5 publications du mois (annonces comprises)');
+reset role;
+select pg_temp.ok(pg_temp.fails($$select public.create_flash_classified('materiel', 'Vente flash anonyme', 'Tentative sans compte connecté.', 'Dakar', '', 10000, 8000, 6, '771234567')$$, 'COMPTE_REQUIS')
+  or not has_function_privilege('anon', 'public.create_flash_classified(text, text, text, text, text, int, int, int, text, text[])', 'execute'), 'vente flash : compte obligatoire');

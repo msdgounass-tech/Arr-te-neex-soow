@@ -3,6 +3,9 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { FlashCountdown } from "@/components/product/FlashCountdown";
 import { Icon } from "@/components/ui/Icon";
 import { getFlashProducts, getTrustMap } from "@/lib/queries";
+import { ClassifiedCard } from "@/components/classifieds/ClassifiedCard";
+import { CL_COLUMNS, type Classified } from "@/lib/classifieds";
+import { supabasePublic } from "@/lib/supabase/public";
 
 export const revalidate = 30;
 export const metadata = {
@@ -12,7 +15,9 @@ export const metadata = {
 
 export default async function FlashSalesPage() {
   const items = await getFlashProducts(60);
-  const trust = await getTrustMap(items.map((p) => p.shop.id));
+  const [trust, { data: cl }] = await Promise.all([getTrustMap(items.map((p) => p.shop.id)),
+    supabasePublic().from("classifieds").select(CL_COLUMNS).eq("status", "published").gt("flash_ends_at", new Date().toISOString()).order("flash_ends_at").limit(40)]);
+  const people = (cl ?? []) as Classified[];
   return (
     <>
       <section className="relative overflow-hidden bg-gradient-to-br from-[#d9400c] via-orange-strong to-[#f8a25c] text-white">
@@ -23,7 +28,9 @@ export default async function FlashSalesPage() {
         </div>
       </section>
       <section className="container-page mt-5">
-        {items.length ? (
+        {items.length || people.length ? (<>
+          {people.length > 0 && items.length > 0 && <h2 className="mb-3 font-semibold">Boutiques</h2>}
+          {items.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {items.map((p, i) => (
               <li key={p.id} className="flex flex-col gap-1.5">
@@ -31,8 +38,16 @@ export default async function FlashSalesPage() {
                 {p.flash_ends_at && <span className="inline-flex items-center justify-center gap-1 rounded-full bg-orange-soft px-2 py-1 text-[11px] font-semibold text-orange-text">
                   <Icon name="clock" size={12} /><FlashCountdown endsAt={p.flash_ends_at} compact /></span>}
               </li>))}
-          </ul>
-        ) : (
+          </ul>)}
+          {people.length > 0 && (<>
+            <h2 className="mb-3 mt-8 font-semibold">Particuliers <span className="text-sm font-normal text-slate">· sans boutique, contact direct</span></h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {people.map((c) => (
+                <li key={c.id} className="flex flex-col gap-1.5"><ClassifiedCard c={c} />
+                  <span className="inline-flex items-center justify-center gap-1 rounded-full bg-orange-soft px-2 py-1 text-[11px] font-semibold text-orange-text">
+                    <Icon name="clock" size={12} /><FlashCountdown endsAt={c.flash_ends_at!} compact /></span></li>))}
+            </ul></>)}
+        </>) : (
           <div className="flex flex-col items-center rounded-3xl px-6 py-14 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange-soft text-orange-text"><Icon name="bolt" size={28} /></span>
             <h2 className="mt-4 font-semibold">Aucune vente flash en ce moment</h2>
@@ -40,7 +55,7 @@ export default async function FlashSalesPage() {
             <Link href="/explorer" className="btn btn-secondary press mt-5">Explorer les produits</Link>
           </div>
         )}
-        <p className="mt-6 text-center text-xs text-slate">Vous vendez ? <Link href="/vendre" className="link">Lancez votre propre vente flash</Link>.</p>
+        <p className="mt-6 text-center text-xs text-slate">Vous vendez ? <Link href="/petites-annonces/nouvelle?type=flash" className="link">Lancez votre vente flash, même sans boutique</Link>.</p>
       </section>
     </>
   );

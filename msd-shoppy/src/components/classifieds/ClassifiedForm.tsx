@@ -8,11 +8,14 @@ import { AiBadge } from "@/components/ai/AiBadge";
 
 /** Formulaire de publication : demande (« je cherche ») ou offre (« je propose »), avec 3 photos facultatives. */
 const KIND_LABEL = { demande: ["Je cherche", "un service, une personne, un emploi…"], offre: ["Je propose", "mes services, un emploi, mon savoir-faire…"],
-  loue: ["Je loue", "voiture, sono, tente, bagages, matériel…"], cherche_location: ["Je cherche à louer", "un objet, un véhicule, du matériel…"] } as const;
+  loue: ["Je loue", "voiture, sono, tente, bagages, matériel…"], cherche_location: ["Je cherche à louer", "un objet, un véhicule, du matériel…"],
+  flash: ["Vente flash", "je vends un article à prix réduit pendant quelques heures, sans boutique"] } as const;
 
-export function ClassifiedForm({ regions }: { regions: string[] }) {
-  const [kind, setKind] = useState<keyof typeof KIND_LABEL>("demande");
-  const [category, setCategory] = useState("transport");
+export function ClassifiedForm({ regions, initialKind = "demande" }: { regions: string[]; initialKind?: keyof typeof KIND_LABEL }) {
+  const [kind, setKind] = useState<keyof typeof KIND_LABEL>(initialKind);
+  const [category, setCategory] = useState(initialKind === "flash" ? "materiel" : "transport");
+  const [regular, setRegular] = useState(""); const [flashP, setFlashP] = useState("");
+  const pct = Number(regular) > 0 && Number(flashP) > 0 && Number(flashP) < Number(regular) ? Math.round((1 - Number(flashP) / Number(regular)) * 100) : null;
   const [title, setTitle] = useState(""); const [body, setBody] = useState(""); const [unit, setUnit] = useState("jour");
   // Shoppy AI : quelques mots → type, catégorie, titre, description et liste de ce qu'il manque. L'auteur relit avant de publier.
   const [notes, setNotes] = useState(""); const [aiBusy, setAiBusy] = useState(false);
@@ -65,8 +68,8 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
       </section>
       <fieldset><legend className="label">Vous…</legend>
         <div className="grid grid-cols-2 gap-2">
-          {(["demande", "offre", "loue", "cherche_location"] as const).map((k, i) => (
-            <label key={k} className="press flex cursor-pointer flex-col rounded-xl border border-line p-3 has-[:checked]:border-orange-strong has-[:checked]:bg-orange-soft">
+          {(["demande", "offre", "loue", "cherche_location", "flash"] as const).map((k) => (
+            <label key={k} className={`press flex cursor-pointer ${k === "flash" ? "col-span-2" : ""} flex-col rounded-xl border border-line p-3 has-[:checked]:border-orange-strong has-[:checked]:bg-orange-soft`}>
               <span className="flex items-center gap-2"><input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} /><span className="font-semibold">{KIND_LABEL[k][0]}</span></span>
               <span className="text-xs text-slate">{KIND_LABEL[k][1]}</span>
             </label>))}
@@ -75,9 +78,9 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
       <div><label className="label" htmlFor="category">Catégorie</label>
         <select id="category" name="category" className="field" value={category} onChange={(e) => setCategory(e.target.value)}>{CL_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select></div>
       <div><label className="label" htmlFor="title">Titre</label>
-        <input id="title" name="title" required minLength={5} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Je cherche un chauffeur pour le week-end" className="field" /></div>
+        <input id="title" name="title" required minLength={5} maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "flash" ? "Ex. iPhone 12 128 Go, très bon état" : "Ex. Je cherche un chauffeur pour le week-end"} className="field" /></div>
       <div><label className="label" htmlFor="body">Description</label>
-        <textarea id="body" name="body" required minLength={10} maxLength={1500} rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Précisez le besoin : dates, horaires, lieu, expérience demandée…" className="field" /></div>
+        <textarea id="body" name="body" required minLength={10} maxLength={1500} rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder={kind === "flash" ? "État, taille ou modèle, accessoires fournis, remise en main propre ou livraison…" : "Précisez le besoin : dates, horaires, lieu, expérience demandée…"} className="field" /></div>
       <div>
         <span className="label">Photos (facultatif, 3 au plus)</span>
         <div className="grid grid-cols-3 gap-2">
@@ -101,17 +104,31 @@ export function ClassifiedForm({ regions }: { regions: string[] }) {
           <select id="region" name="region" required className="field" defaultValue=""><option value="" disabled>Choisir</option>{regions.map((r) => <option key={r} value={r}>{r}</option>)}</select></div>
         <div><label className="label" htmlFor="city">Ville ou quartier</label><input id="city" name="city" maxLength={60} className="field" /></div>
       </div>
+      {kind === "flash" && (
+        <fieldset className="rounded-2xl border border-orange-strong/30 bg-orange-soft/60 p-4">
+          <legend className="px-1 text-sm font-bold text-orange-text">Prix de la vente flash</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div><label className="label" htmlFor="regular_price">Prix normal (FCFA)</label>
+              <input id="regular_price" name="regular_price" inputMode="numeric" maxLength={9} required value={regular} onChange={(e) => setRegular(e.target.value.replace(/\D/g, ""))} className="field" /></div>
+            <div><label className="label" htmlFor="flash_price">Prix flash (FCFA)</label>
+              <input id="flash_price" name="flash_price" inputMode="numeric" maxLength={9} required value={flashP} onChange={(e) => setFlashP(e.target.value.replace(/\D/g, ""))} className="field" /></div>
+            <div><label className="label" htmlFor="hours">Durée</label>
+              <select id="hours" name="hours" className="field" defaultValue="24"><option value="6">6 heures</option><option value="12">12 heures</option><option value="24">24 heures</option><option value="48">2 jours</option><option value="72">3 jours</option></select></div>
+          </div>
+          <p className="hint mt-2">{pct != null ? `Réduction affichée : −${pct} %. ` : ""}Réduction de 5 % à 90 %. L'annonce s'affiche dans « Ventes flash » puis disparaît à la fin de la durée. Elle compte dans vos 5 publications gratuites du mois.</p>
+        </fieldset>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className="label" htmlFor="budget">{kind === "loue" || kind === "cherche_location" ? "Prix de location (FCFA, facultatif)" : "Budget ou tarif (FCFA, facultatif)"}</label>
+        {kind !== "flash" && <div><label className="label" htmlFor="budget">{kind === "loue" || kind === "cherche_location" ? "Prix de location (FCFA, facultatif)" : "Budget ou tarif (FCFA, facultatif)"}</label>
           <div className="flex gap-2"><input id="budget" name="budget" inputMode="numeric" maxLength={9} className="field" />
-            {(kind === "loue" || kind === "cherche_location") && <select name="rent_unit" aria-label="Par" className="field w-28 shrink-0" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="jour">/ jour</option><option value="semaine">/ semaine</option><option value="mois">/ mois</option></select>}</div></div>
+            {(kind === "loue" || kind === "cherche_location") && <select name="rent_unit" aria-label="Par" className="field w-28 shrink-0" value={unit} onChange={(e) => setUnit(e.target.value)}><option value="jour">/ jour</option><option value="semaine">/ semaine</option><option value="mois">/ mois</option></select>}</div></div>}
         <div><label className="label" htmlFor="phone">Votre numéro (WhatsApp ou appel)</label><input id="phone" name="phone" type="tel" required placeholder="77 123 45 67" className="field" /></div>
       </div>
-      <p className="hint">Votre numéro n'est jamais affiché en clair : seuls les membres connectés peuvent le voir, annonce par annonce. L'annonce reste en ligne 30 jours.</p>
+      <p className="hint">Votre numéro n'est jamais affiché en clair : seuls les membres connectés peuvent le voir, annonce par annonce. {kind === "flash" ? "La vente flash reste en ligne pendant la durée choisie." : "L'annonce reste en ligne 30 jours."}</p>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="terms" className="mt-1" required />
         <span>Mon annonce est honnête et légale (pas d'arme, de drogue, de faux papiers ni de demande de paiement d'avance). Je respecte les <a href="/aide/conditions" className="link">conditions d'utilisation</a>.</span></label>
       {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
-      <button type="submit" disabled={pending} className="btn btn-primary press w-full">{pending ? "Publication…" : "Publier l'annonce"}</button>
+      <button type="submit" disabled={pending} className="btn btn-primary press w-full">{pending ? "Publication…" : kind === "flash" ? "Lancer ma vente flash" : "Publier l'annonce"}</button>
     </form>
   );
 }

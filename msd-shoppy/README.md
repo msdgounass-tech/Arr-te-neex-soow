@@ -138,3 +138,12 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
 - Mesure anonyme (`SiteTracker` → `log_visit`) : empreinte hachée, aucune donnée personnelle, administrateurs et robots exclus,
   une visite par session (30 minutes). Les visites ne sont comptées qu'à partir du déploiement : rien n'est reconstitué.
 - Les affichages dans Google sans clic ne sont visibles que dans Google Search Console (validation du site par le propriétaire).
+
+## Vente flash sans boutique et menu vendeur regroupé (migration 41)
+- **Vente flash sans boutique** : `/petites-annonces/nouvelle?type=flash` (ou « Vente flash » dans le formulaire d'annonce). Prix normal, prix flash
+  (réduction de 5 % à 90 %), durée 6 h à 3 jours (`create_flash_classified`). C'est une petite annonce : mêmes contrôles et **même plafond de
+  5 publications gratuites par mois** (annonces et ventes flash ensemble). Affichée dans « Ventes flash » (section Particuliers) avec compte à rebours,
+  puis retirée à la fin de la durée. Les boutiques gardent leurs ventes flash produit (5 lancements par mois).
+- **Menu vendeur** : 6 menus repliables (Au quotidien, Ma boutique, Ce qui marche — Shoppy AI, Publicité et promotions, Confiance, Aide) ; aucune page
+  supprimée. Téléphone : bouton « Menu » + 4 raccourcis. Tableau de bord : « Vendre plus avec Shoppy AI » (ce qui marche, produits gagnants,
+  concurrents, publicité Facebook et TikTok).

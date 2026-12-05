@@ -8,7 +8,8 @@ import { formatPrice } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { FadeImage } from "@/components/motion/FadeImage";
 import { ContactReveal } from "@/components/classifieds/ContactReveal";
-import { CL_COLUMNS, clKind, clCategory, type Classified } from "@/lib/classifieds";
+import { CL_COLUMNS, clKind, clCategory, clFlash, type Classified } from "@/lib/classifieds";
+import { FlashCountdown } from "@/components/product/FlashCountdown";
 
 async function load(id: string) {
   if (!z.uuid().safeParse(id).success) return null;
@@ -53,7 +54,13 @@ export default async function ClassifiedPage({ params, searchParams }: { params:
           <span className="inline-flex items-center gap-1"><Icon name="map-pin" size={14} />{c.city ? `${c.city}, ` : ""}{c.region}</span>
           <span className="inline-flex items-center gap-1"><Icon name="clock" size={14} />{new Date(c.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</span>
         </p>
-        {c.budget ? <p className="mt-3 text-lg font-bold">{c.rent_unit ? "Location : " : c.kind === "demande" ? "Budget : " : "Tarif : "}{formatPrice(c.budget)}{c.rent_unit ? ` / ${c.rent_unit}` : ""}</p> : null}
+        {clFlash(c) ? (
+          <div className="mt-3 rounded-2xl bg-orange-soft p-3">
+            <p className="flex flex-wrap items-baseline gap-2"><span className="rounded-full bg-orange-strong px-2 py-0.5 text-xs font-bold text-white">Vente flash −{Math.round((1 - c.flash_price! / c.regular_price!) * 100)} %</span>
+              <b className="font-display text-2xl text-orange-text">{formatPrice(c.flash_price)}</b><s className="text-slate">{formatPrice(c.regular_price)}</s></p>
+            <p className="mt-1 flex items-center gap-1 text-sm text-orange-text"><Icon name="clock" size={14} /> <FlashCountdown endsAt={c.flash_ends_at!} /></p>
+          </div>
+        ) : c.budget ? <p className="mt-3 text-lg font-bold">{c.rent_unit ? "Location : " : c.kind === "demande" ? "Budget : " : "Tarif : "}{formatPrice(c.budget)}{c.rent_unit ? ` / ${c.rent_unit}` : ""}</p> : null}
         <p className="mt-4 whitespace-pre-line leading-relaxed">{c.body}</p>
         <div className="mt-6">{mine ? <Link href="/compte/annonces" className="btn btn-secondary press w-full">Gérer mon annonce</Link>
           : c.is_demo ? null : c.status === "published" && !expired ? <ContactReveal id={c.id} title={c.title} signedIn={Boolean(user)} /> : null}</div>

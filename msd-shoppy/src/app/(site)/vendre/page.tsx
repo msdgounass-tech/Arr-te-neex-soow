@@ -39,11 +39,13 @@ export default async function SellPage() {
       text: mine ? `${mine.shop.name} : commandes, produits, statistiques et outils de vente.` : "Votre vitrine professionnelle : catalogue, commandes suivies, avis vérifiés et Shoppy AI.",
       points: ["Commandes et stock suivis", "Shoppy AI pour vos fiches et vos ventes", "Paiement par Wave ou Orange Money, sans commission"],
       href: shopHref, cta: mine ? (mine.canManage ? "Ouvrir mon espace vendeur" : "Réactiver mon abonnement") : "Créer ma boutique" },
-    { icon: "bolt", tag: "Pour les boutiques", title: "Lancer une vente flash", tone: "dark",
-      text: "Une remise limitée dans le temps sur un de vos produits, affichée avec un compte à rebours sur la page Ventes flash.",
-      points: ["Connexion, choix du produit, c'est en ligne", "Prix garanti par Shoppy jusqu'à la fin", "Incluse dès la formule Starter"],
-      href: mine ? "/vendeur/ventes-flash" : user ? "/vendre/creer" : "/connexion?suite=/vendeur/ventes-flash",
-      cta: mine ? "Lancer une vente flash" : user ? "Créer d'abord ma boutique" : "Me connecter pour lancer", secondary: { href: "/ventes-flash", label: "Voir les ventes flash" } },
+    { icon: "bolt", tag: "Avec ou sans boutique", title: "Lancer une vente flash", tone: "dark",
+      text: "Une remise limitée dans le temps, affichée avec un compte à rebours sur la page Ventes flash. Pas besoin de boutique : un compte suffit.",
+      points: mine ? ["Choisissez un produit de votre boutique", "Prix garanti par Shoppy jusqu'à la fin", "5 lancements par mois"]
+        : ["Sans boutique : prix normal, prix flash et durée", "Compte dans vos 5 publications gratuites du mois", "Contact direct par WhatsApp ou téléphone"],
+      href: mine ? "/vendeur/ventes-flash" : user ? "/petites-annonces/nouvelle?type=flash" : "/connexion?suite=/petites-annonces/nouvelle?type=flash",
+      cta: mine ? "Lancer une vente flash" : user ? "Publier ma vente flash" : "Me connecter pour lancer",
+      secondary: mine ? { href: "/petites-annonces/nouvelle?type=flash", label: "Vente flash d'un article hors boutique" } : { href: "/ventes-flash", label: "Voir les ventes flash" } },
   ];
   const tone = {
     light: { card: "bg-white border border-line", icon: "bg-orange-soft text-orange-text", tag: "bg-success-soft text-success", text: "text-slate", btn: "btn-secondary", check: "text-success" },

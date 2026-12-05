@@ -18,5 +18,8 @@ export const clKind = (c: { kind: "demande" | "offre"; rent_unit?: string | null
 export const clCategory = (v: string) => CL_CATEGORIES.find((c) => c.value === v) ?? CL_CATEGORIES[CL_CATEGORIES.length - 1];
 
 export interface Classified { id: string; user_id?: string; kind: "demande" | "offre"; category: string; title: string; body: string; region: string; city: string;
-  budget: number | null; images?: string[]; rent_unit?: string | null; status?: string; flags?: string[]; expires_at?: string; created_at: string; is_demo?: boolean }
-export const CL_COLUMNS = "id, user_id, kind, category, title, body, region, city, budget, images, rent_unit, status, flags, expires_at, created_at, is_demo";
+  budget: number | null; images?: string[]; rent_unit?: string | null; regular_price?: number | null; flash_price?: number | null; flash_ends_at?: string | null; status?: string; flags?: string[]; expires_at?: string; created_at: string; is_demo?: boolean }
+export const CL_COLUMNS = "id, user_id, kind, category, title, body, region, city, budget, images, rent_unit, regular_price, flash_price, flash_ends_at, status, flags, expires_at, created_at, is_demo";
+/** Vente flash d'un particulier encore en cours. */
+export const clFlash = (c: Pick<Classified, "flash_price" | "regular_price" | "flash_ends_at">) =>
+  Boolean(c.flash_price && c.regular_price && c.flash_ends_at && new Date(c.flash_ends_at).getTime() > Date.now());

@@ -10,7 +10,7 @@ import { CL_CATEGORIES } from "@/lib/classifieds";
 
 // Petites annonces : chaque règle (compte, limites, contenus interdits, numéro protégé) est vérifiée en base (migration 32).
 const schema = z.object({
-  kind: z.enum(["demande", "offre", "loue", "cherche_location"]),
+  kind: z.enum(["demande", "offre", "loue", "cherche_location", "flash"]),
   rent_unit: z.enum(["jour", "semaine", "mois"]).optional().default("jour"),
   category: z.enum(CL_CATEGORIES.map((c) => c.value) as [string, ...string[]]),
   title: z.string().trim().min(5, "Titre trop court (5 caractères minimum).").max(80),
@@ -20,6 +20,9 @@ const schema = z.object({
   budget: z.string().trim().regex(/^\d{0,9}$/, "Budget en francs CFA, sans espace.").transform((v) => (v ? Number(v) : null)),
   phone: z.string().trim().min(9, "Indiquez votre numéro."),
   terms: z.literal("on", { message: "Acceptez les règles de publication." }),
+  regular_price: z.string().trim().regex(/^\d{0,9}$/, "Prix en francs CFA, sans espace.").optional().default(""),
+  flash_price: z.string().trim().regex(/^\d{0,9}$/, "Prix en francs CFA, sans espace.").optional().default(""),
+  hours: z.enum(["6", "12", "24", "48", "72"]).optional().default("24"),
 });
 
 export async function createClassifiedAction(_: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -44,6 +47,15 @@ export async function createClassifiedAction(_: ActionResult | null, form: FormD
       if (upErr) return { ok: false, error: "L'envoi d'une photo a échoué. Réessayez." };
       images.push(srv.storage.from("media").getPublicUrl(path).data.publicUrl);
     }
+  }
+  if (d.kind === "flash") {
+    if (!d.regular_price || !d.flash_price) return { ok: false, error: "Indiquez le prix normal et le prix de la vente flash." };
+    const { data, error } = await sb.rpc("create_flash_classified", { p_category: d.category, p_title: d.title, p_body: d.body, p_region: d.region, p_city: d.city,
+      p_regular: Number(d.regular_price), p_flash: Number(d.flash_price), p_hours: Number(d.hours), p_phone: d.phone, p_images: images });
+    if (error) return { ok: false, error: friendlyError(error) };
+    const r = data as { id: string; status: string };
+    revalidatePath("/petites-annonces"); revalidatePath("/ventes-flash");
+    redirect(`/petites-annonces/${r.id}${r.status === "pending" ? "?verif=1" : "?publie=1"}`);
   }
   const rental = d.kind === "loue" || d.kind === "cherche_location";
   const kind = d.kind === "loue" ? "offre" : d.kind === "cherche_location" ? "demande" : d.kind;
