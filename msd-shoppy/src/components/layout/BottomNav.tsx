@@ -7,11 +7,11 @@ import { useCart } from "@/lib/store/cart";
 import { Icon } from "@/components/ui/Icon";
 
 const ITEMS = [
-  { href: "/", label: "Accueil", key: "nav_home", icon: "home" },
-  { href: "/ventes-flash", label: "Flash", key: "nav_flash", icon: "bolt" },
-  { href: "/vendre", label: "Vendre", key: "nav_sell", icon: "store" },
-  { href: "/panier", label: "Panier", key: "nav_cart", icon: "cart" },
-  { href: "/compte", label: "Compte", key: "nav_account", icon: "user" },
+  { href: "/", label: "Accueil", key: "nav_home", icon: "home", tour: undefined },
+  { href: "/ventes-flash", label: "Flash", key: "nav_flash", icon: "bolt", tour: "flash" },
+  { href: "/vendre", label: "Vendre", key: "nav_sell", icon: "store", tour: "vendre" },
+  { href: "/panier", label: "Panier", key: "nav_cart", icon: "cart", tour: "panier" },
+  { href: "/compte", label: "Compte", key: "nav_account", icon: "user", tour: "compte" },
 ] as const;
 
 /** Barre de navigation mobile, plate et lisible (5 entrées, aucune touche flottante). */
@@ -33,7 +33,7 @@ export function BottomNav() {
           const active = isActive(it.href);
           return (
             <li key={it.href}>
-              <Link href={it.href} aria-current={active ? "page" : undefined}
+              <Link href={it.href} data-tour={it.tour} aria-current={active ? "page" : undefined}
                 className={`press group relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] [-webkit-tap-highlight-color:transparent] ${active ? "font-semibold text-orange-text" : "font-medium text-slate"}`}>
                 <span className={`relative grid h-8 w-14 place-items-center rounded-full transition-colors duration-150 group-active:bg-orange-soft ${active ? "bg-orange-soft/70" : ""}`}>
                   <Icon name={it.icon} size={23} filled={active && it.icon === "bolt"} strokeWidth={active ? 2.2 : 1.8} />

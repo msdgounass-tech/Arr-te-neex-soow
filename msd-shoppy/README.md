@@ -121,3 +121,11 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
 - `personalize` : chemin de recherche figé ; longueurs bornées des champs libres des commandes et profils (contraintes `NOT VALID`).
 - Coûts IA : `admin_agent_usage` + `admin_agent_log` ; l'assistant d'administration compte dans `ai_month_spend` et s'arrête au budget (`admin_agent_budget_ok`) ; petites annonces et assistant visibles dans `admin_ai_overview`.
 - Abonnements : `subscription_ref_guard` refuse une référence de transaction déjà déclarée (comparée sans espaces ni casse).
+
+## Visite guidée et écran d'ouverture
+
+- `src/components/onboarding/WelcomeTour.tsx` : à la première visite de l'accueil (une fois par appareil), six étapes expliquent
+  Rechercher, Ventes flash, Favoris, Panier, Compte et Vendre. Le reste de l'écran est assombri et flouté ; seul l'élément expliqué
+  reste net, entouré d'orange. Les cibles portent l'attribut `data-tour` (en-tête sur ordinateur, barre du bas sur téléphone).
+  Relancer : lien « Visite guidée » du pied de page (`/?visite=1`). Désactivée pour les outils automatiques (`navigator.webdriver`).
+- Écran d'ouverture (`.app-splash`, `src/styles/motion.css`) : logo en fondu une fois par session, effacé après moins d'une seconde.

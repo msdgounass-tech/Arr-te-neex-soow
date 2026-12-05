@@ -10,6 +10,7 @@ export function Footer({ lang }: { lang: Lang }) {
         <span className="flex items-center gap-3"><span>© {new Date().getFullYear()} Shoppy by MSD</span><LangSwitcher lang={lang} up /></span>
         <nav aria-label="Liens utiles" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
           <Link href="/aide" className="hover:text-ink">Aide</Link>
+          <a href="/?visite=1" className="hover:text-ink">Visite guidée</a>
           <Link href="/suivi" className="hover:text-ink">Suivre une commande</Link>
           <Link href="/petites-annonces" className="hover:text-ink">Petites annonces</Link>
           <Link href="/location" className="hover:text-ink">Location</Link>

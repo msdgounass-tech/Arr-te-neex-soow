@@ -78,6 +78,8 @@ Un test unitaire compare les deux fichiers pour qu'ils ne divergent jamais.
 | **Chargement** | `<Skeleton>` | Pulsation d'opacité `linear`, désactivée en mouvement réduit (gris fixe). |
 | **Tableau de bord, statistiques** | `<StatCard>`, graphiques | **Chiffres affichés directement, sans compteur animé** (donnée lue et utilisée). Graphique : fondu de 200 ms au premier affichage seulement, mise à jour sans animation. |
 | **Assistant vendeur** | `<GuideStep>` | Passage d'étape : glissement horizontal court, `--ease-in-out`. Mise en évidence de l'élément ciblé : contour orange en fondu, pas de pulsation infinie. |
+| **Visite guidée (nouveaux visiteurs)** | `<WelcomeTour>` | Accueil, une fois par appareil (`localStorage`), relançable par « Visite guidée » dans le pied de page (`/?visite=1`). Fond assombri + flou léger de 3 px **découpé** autour de l'élément expliqué (`clip-path`), statique : seule exception à « pas de flou sur de grandes surfaces », car affiché une seule fois. Contour orange en fondu, bulle : glissement horizontal court `--ease-in-out`. Échap ou « Passer » ferme. |
+| **Ouverture de l'application** | `.app-splash` | Une fois par session : logo `scale(0.96)`→1 + opacité (`--dur-reveal`), puis effacement après 650 ms. Aucun JavaScript requis pour disparaître ; non cliquable. |
 | **Moments rares** | `<SuccessMark>` | Coche dessinée (`stroke-dashoffset`) + léger ressort (`bounce: 0.2`) : boutique créée, commande envoyée, premier produit publié. Seul endroit où le « plaisir » est permis. |
 
 ## 5. Mobile et ordinateur

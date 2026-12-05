@@ -106,3 +106,30 @@ html[data-js] .fade-img:not([data-loaded="true"]) { opacity: 0; }
   border-radius: 9999px; animation: page-loader 1.1s linear infinite; }
 @keyframes page-loader { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @media (prefers-reduced-motion: reduce) { .page-loader::before { animation: none; width: 100%; opacity: 0.6; } }
+
+/* Visite guidée (nouveaux visiteurs, une fois par appareil) — composant WelcomeTour.
+   Fond : assombri + léger flou, découpé autour de l'élément expliqué. Exception documentée à la règle « pas de flou
+   sur de grandes surfaces » : écran affiché une seule fois, statique (aucune animation du flou). */
+.tour-scrim { position: fixed; inset: 0; background: rgb(28 34 48 / 0.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  transition: opacity var(--dur-base) var(--ease-out); }
+.tour-scrim { @starting-style { opacity: 0; } }
+/* Contour orange en fondu (pas de pulsation infinie). */
+.tour-ring { position: fixed; left: 0; top: 0; pointer-events: none; border: 2px solid var(--color-orange);
+  box-shadow: 0 0 0 4px rgb(242 107 29 / 0.3); transition: opacity var(--dur-base) var(--ease-out); }
+.tour-ring { @starting-style { opacity: 0; } }
+/* Passage d'étape : glissement horizontal court. */
+.tour-bubble { transition: opacity var(--dur-base) var(--ease-in-out), transform var(--dur-base) var(--ease-in-out); }
+.tour-bubble { @starting-style { opacity: 0; transform: translateX(12px); } }
+
+/* Ouverture de l'application : logo en fondu (0,96 → 1), puis l'écran s'efface. Une fois par session (script dans app/layout). */
+.app-splash { display: none; }
+html[data-splash] .app-splash { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: #fff;
+  pointer-events: none; animation: splash-out var(--dur-reveal) var(--ease-out) 650ms forwards; }
+html[data-splash] .app-splash > * { animation: splash-in var(--dur-reveal) var(--ease-out) both; }
+@keyframes splash-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-bubble { @starting-style { transform: none; } }
+  html[data-splash] .app-splash > * { animation-name: fade; }
+}

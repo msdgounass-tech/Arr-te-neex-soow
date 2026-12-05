@@ -62,7 +62,7 @@ export default async function HomePage() {
       <section className="bg-[linear-gradient(180deg,#f26b1d_0%,#f58a45_34%,#f9b07e_58%,#fdd9bf_80%,#fff3ea_93%,#ffffff_100%)] pb-6 pt-5 md:pb-8 md:pt-8">
         <div className="container-page">
           <h1 className="sr-only">Shoppy by MSD — acheter auprès des boutiques du Sénégal</h1>
-          <div className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
+          <div data-tour="recherche" className="mx-auto max-w-2xl"><SearchLauncher placeholder={t(lang, "search_hint")} /></div>
           {announcements.length > 0 && <AnnouncementCarousel items={announcements} />}
         </div>
       </section>

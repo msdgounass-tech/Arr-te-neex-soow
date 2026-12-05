@@ -10,7 +10,7 @@ export function Header({ signedIn, unread }: { signedIn: boolean; unread: number
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white/95 backdrop-blur-sm">
       <div className="container-page flex h-16 items-center gap-3">
         <Logo />
-        <div className="hidden flex-1 md:block md:max-w-lg">
+        <div data-tour="recherche" className="hidden flex-1 md:block md:max-w-lg">
           <HeaderSearch />
         </div>
         <div className="ml-auto flex items-center gap-1.5">
@@ -24,14 +24,14 @@ export function Header({ signedIn, unread }: { signedIn: boolean; unread: number
           <Link href="/messages" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Messages">
             <Icon name="message" size={22} />
           </Link>
-          <Link href="/favoris" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Favoris">
+          <Link href="/favoris" data-tour="favoris" className="press grid h-10 w-10 place-items-center rounded-full hover:bg-mist active:bg-orange-soft" aria-label="Favoris">
             <Icon name="heart" size={22} />
           </Link>
-          <Link href="/ventes-flash" className="press hidden h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">
+          <Link href="/ventes-flash" data-tour="flash" className="press hidden h-10 items-center gap-1 rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">
             <Icon name="bolt" size={18} filled />Ventes flash</Link>
-          <span className="hidden md:block"><CartLink /></span>
-          <Link href="/compte" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold hover:bg-mist md:flex">Compte</Link>
-          <Link href="/vendre" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">Vendre</Link>
+          <span data-tour="panier" className="hidden md:block"><CartLink /></span>
+          <Link href="/compte" data-tour="compte" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold hover:bg-mist md:flex">Compte</Link>
+          <Link href="/vendre" data-tour="vendre" className="press hidden h-10 items-center rounded-full px-3 text-sm font-semibold text-orange-text hover:bg-mist md:flex">Vendre</Link>
         </div>
       </div>
     </header>
