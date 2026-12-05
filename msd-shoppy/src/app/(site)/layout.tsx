@@ -33,7 +33,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <GuestOrderClaimer signedIn={Boolean(user)} />
       {!isSupabaseConfigured && <SetupNotice />}
       {isDemoMode && (
-        <p className="truncate bg-ink px-4 py-1 text-center text-[11px] text-white/85">
+        <p className="bg-ink px-4 py-1.5 text-center text-[11px] leading-4 text-white/85">
           Démo : boutiques fictives · <Link href="/demo" className="font-semibold text-white underline-offset-2 hover:underline">Essayer</Link>
         </p>
       )}

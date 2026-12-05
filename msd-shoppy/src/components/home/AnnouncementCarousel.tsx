@@ -29,17 +29,17 @@ export function AnnouncementCarousel({ items }: { items: Announcement[] }) {
 
   return (
     <section aria-label="Annonces" aria-roledescription="carrousel" className="mt-5 md:mx-auto md:max-w-2xl">
-      <div className="overflow-hidden rounded-2xl shadow-[0_8px_24px_-14px_rgb(23_32_51/0.35)]"
+      <div className="overflow-hidden rounded-2xl bg-white shadow-[0_8px_24px_-14px_rgb(23_32_51/0.35)]"
         onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => {
           if (startX.current == null) return;
           const dx = e.changedTouches[0].clientX - startX.current; startX.current = null;
           if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1));
         }}>
-        <ul className="flex" style={{ transform: `translateX(-${i * 100}%)`, transition: reduced ? "none" : "transform 500ms var(--ease-in-out, cubic-bezier(0.77, 0, 0.175, 1))" }}>
+        <ul className="flex items-stretch" style={{ transform: `translateX(-${i * 100}%)`, transition: reduced ? "none" : "transform 500ms var(--ease-in-out, cubic-bezier(0.77, 0, 0.175, 1))" }}>
           {items.map((a, k) => (
             <li key={a.id} className="w-full shrink-0" aria-hidden={k !== i} aria-roledescription="annonce" aria-label={`${k + 1} sur ${n}`}>
-              <Link href={a.href} tabIndex={k === i ? 0 : -1} className="press flex min-h-[92px] items-center gap-3 bg-white p-4">
+              <Link href={a.href} tabIndex={k === i ? 0 : -1} className="press flex h-full min-h-[92px] items-center gap-3 bg-white p-4">
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-orange-soft to-white" aria-hidden="true">
                   {icon3d(a.emoji) ? (
                     // La clé relance l'animation d'arrivée à chaque nouvelle annonce affichée.
