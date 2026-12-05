@@ -15,6 +15,7 @@ const ERR: Record<string, string> = {
   etat: "La connexion a expiré ou n'a pas pu être vérifiée. Recommencez.",
   meta: "Facebook n'a pas validé la connexion. Recommencez dans un instant.",
   enregistrement: "La connexion n'a pas pu être enregistrée. Recommencez.",
+  demo: "Boutique de démonstration : la connexion Facebook Ads est réservée aux vraies boutiques. Créez votre propre compte pour l'utiliser.",
 };
 const STATUS: Record<string, [string, string]> = { paused: ["En pause", "bg-mist text-slate"], active: ["Active", "bg-success-soft text-success"], error: ["Incomplète", "bg-danger-soft text-danger"] };
 
@@ -57,12 +58,13 @@ export default async function FacebookAdsPage({ searchParams }: { searchParams: 
         <section className="card space-y-3 p-5 text-sm">
           <h2 className="font-semibold">{expired ? "Connexion expirée" : "Connecter votre compte Facebook"}</h2>
           <ul className="space-y-1.5 text-slate">
-            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-success" />Vous autorisez Shoppy à créer des publicités sur <b className="text-ink">votre</b> compte publicitaire Meta.</li>
+            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-success" /><span>Vous autorisez Shoppy à créer des publicités sur <b className="text-ink">votre</b> compte publicitaire Meta.</span></li>
             <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-success" />Les publicités sont payées par vous, directement à Meta. Shoppy ne prend aucune commission.</li>
             <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-success" />Chaque publicité est créée en pause : rien n'est diffusé ni dépensé sans votre confirmation.</li>
             <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 shrink-0 text-success" />Vous pouvez vous déconnecter à tout moment.</li>
           </ul>
-          {canManage ? <a href="/api/meta/connect" className="btn press inline-flex bg-[#1877f2] text-white hover:bg-[#166fe5]"><Icon name="facebook" size={18} />Continuer avec Facebook</a>
+          {shop.is_demo ? <p className="text-warning">{ERR.demo}</p>
+            : canManage ? <a href="/api/meta/connect" className="btn press inline-flex bg-[#1877f2] text-white hover:bg-[#166fe5]"><Icon name="facebook" size={18} />Continuer avec Facebook</a>
             : <p className="text-warning">Abonnement inactif : réactivez votre boutique pour utiliser Facebook Ads.</p>}
           <p className="text-xs text-slate">Il vous faut une Page Facebook et un compte publicitaire avec un moyen de paiement enregistré chez Meta.</p>
         </section>

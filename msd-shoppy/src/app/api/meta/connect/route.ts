@@ -12,6 +12,8 @@ export async function GET() {
   const user = await getUser();
   const mine = user ? await getMyShop() : null;
   if (!user || !mine || !mine.isOwner) return NextResponse.redirect(`${SITE.url}/connexion?suite=${encodeURIComponent(PAGE)}`);
+  // Comptes de démonstration partagés : la base refuserait l'enregistrement, on ne les envoie pas chez Facebook.
+  if (mine.shop.is_demo) return NextResponse.redirect(`${SITE.url}${PAGE}?erreur=demo`);
   const state = signState(`${mine.shop.id}:${user.id}:${Date.now()}`);
   return NextResponse.redirect(dialogUrl(`${SITE.url}/api/meta/callback`, state));
 }
