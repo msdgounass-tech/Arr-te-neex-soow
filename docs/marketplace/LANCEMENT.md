@@ -16,7 +16,7 @@ et les procédures de déploiement, de contrôle et de retour arrière.
 | 7 | **Sauvegardes** | Offre Supabase gratuite : pas de restauration à un instant précis. Exporter régulièrement (Dashboard › Database › Backups, ou `pg_dump`), ou passer à l'offre payante. | Supabase |
 | 8 | **Mots de passe compromis** | Protection « HaveIBeenPwned » désactivée (option de l'offre payante de Supabase). | Supabase › Auth › Passwords |
 | 9 | **Domaine** | Le site tourne sur `shoppy-by-msd.vercel.app`. Un domaine propre (ex. `.sn`) améliore la confiance et le référencement ; mettre ensuite à jour `NEXT_PUBLIC_SITE_URL` et les URL de redirection Supabase. | Vercel › Domains |
-| 10 | **Autoriser le déploiement de l'audit** | Migration 39 et code de l'audit prêts, **non déployés** (consigne). | Voir § 3 |
+| 10 | ~~Déploiement de l'audit~~ | **Fait le 5 décembre 2026** : migration 39 appliquée, code en ligne, contrôles du § 4 exécutés (sauf ceux qui exigent un compte administrateur). | — |
 
 ## 2. Ce qui a été vérifié
 
@@ -25,6 +25,7 @@ et les procédures de déploiement, de contrôle et de retour arrière.
 - **Tests** : 358 tests de base, 29 tests unitaires, TypeScript, compilation Next.js : tous réussis. `npm audit` (production) : 0 vulnérabilité. ESLint n'est pas installé dans le projet.
 - **Pages** : 222 vérifications en production (20 pages publiques × 6 tailles d'écran, 12 pages client et 33 pages vendeur connectées sur téléphone et ordinateur) : aucune erreur JavaScript, aucun débordement horizontal, aucune image cassée, aucun message technique.
 - **Lighthouse (production, mobile)** : accueil 81–92 / accessibilité 100 / bonnes pratiques 100 / SEO 100 ; fiche produit 92 / 96 / 100 / 100.
+- Journaux Vercel : deux plantages de l'administration relevés (« Utilisateurs » avec les comptes invités sans e-mail ; tableau de bord, déjà corrigé auparavant) ; le premier est corrigé et déployé.
 - Les pages d'administration n'ont pas pu être parcourues connectées (double authentification de l'administrateur) : vérifiées par compilation et redirection seulement.
 
 ## 3. Déploiement
