@@ -16,13 +16,13 @@ import { PriceHint } from "./PriceHint";
 type V = { key: string; id?: string; size: string; color: string; model: string; sku: string; price: string; stock: string };
 const toV = (v: ProductVariant): V => ({ key: v.id, id: v.id, size: v.size ?? "", color: v.color ?? "", model: v.model ?? "", sku: v.sku ?? "", price: v.price ? String(v.price) : "", stock: v.stock != null ? String(v.stock) : "" });
 
-export function ProductForm({ product, images: initialImages, variants: initialVariants, domains, categories, canManage, firstProduct, ai }:
+export function ProductForm({ product, images: initialImages, variants: initialVariants, domains, categories, canManage, firstProduct, ai, initialTitle }:
   { product: Product | null; images: ProductImage[]; variants: ProductVariant[]; domains: Domain[]; categories: Category[]; canManage: boolean; firstProduct: boolean;
-    ai?: { enabled: boolean; reason?: string } }) {
+    ai?: { enabled: boolean; reason?: string }; initialTitle?: string }) {
   const router = useRouter();
   const [productId, setProductId] = useState(product?.id ?? null);
   const [f, setF] = useState({
-    title: product?.title ?? "", description: product?.description ?? "", price: product ? String(product.price) : "",
+    title: product?.title ?? initialTitle ?? "", description: product?.description ?? "", price: product ? String(product.price) : "",
     compare_at_price: product?.compare_at_price ? String(product.compare_at_price) : "", category_id: product?.category_id ? String(product.category_id) : "",
     sku: product?.sku ?? "", availability: product?.availability ?? "in_stock", stock: product?.stock != null ? String(product.stock) : "",
     sale_enabled: product?.sale_enabled === false ? "" : "on", rent_enabled: product?.rent_enabled ? "on" : "",

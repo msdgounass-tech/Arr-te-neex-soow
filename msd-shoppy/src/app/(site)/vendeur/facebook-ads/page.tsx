@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireShop } from "@/lib/auth";
 import { promoItems } from "@/lib/promo";
+import { SocialTrendWatch } from "@/components/ai/SocialTrendWatch";
+import type { Demand } from "@/components/ai/DemandDashboard";
 import { FacebookPromoKit } from "@/components/meta/FacebookPromoKit";
 import { supabaseServer } from "@/lib/supabase/server";
 import { metaConfigured } from "@/lib/meta/graph";
@@ -29,7 +31,7 @@ export default async function FacebookAdsPage({ searchParams }: { searchParams: 
   const q = await searchParams;
   const sb = await supabaseServer();
   // Kit « Promouvoir sur Facebook » : le vendeur fait lui-même sa publicité sur son compte (aucune configuration Meta requise).
-  const kitItems = await promoItems(sb, shop, q.produit);
+  const [kitItems, { data: demand }] = await Promise.all([promoItems(sb, shop, q.produit), sb.rpc("demand_insights", { p_days: 30, p_domain: shop.domain_id })]);
   // Connexion directe à l'API Meta : option avancée, uniquement si l'application Meta est configurée et pour le propriétaire.
   if (!metaConfigured() || !isOwner) return (
     <div className="space-y-6">
@@ -39,7 +41,8 @@ export default async function FacebookAdsPage({ searchParams }: { searchParams: 
           <p className="text-sm text-slate">Faites la publicité de votre boutique ou d'un produit sur votre propre compte Facebook, en 3 étapes.</p></div>
       </header>
       <FacebookPromoKit items={kitItems} shopName={shop.name} />
-      <p className="text-sm text-slate">Besoin d'un texte accrocheur ? <Link href="/vendeur/ia/publicite" className="link">Shoppy AI rédige vos textes de pub</Link>.</p>
+      <SocialTrendWatch d={(demand as Demand | null) ?? null} days={30} compact />
+      <p className="text-sm text-slate"><Link href="/vendeur/ia/marche" className="link">Tous les produits gagnants (Shoppy, Facebook, TikTok)</Link>. Besoin d'un texte accrocheur ? <Link href="/vendeur/ia/publicite" className="link">Shoppy AI rédige vos textes de pub</Link>.</p>
     </div>
   );
   const [{ data: conn }, { data: ads }] = await Promise.all([

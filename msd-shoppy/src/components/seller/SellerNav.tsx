@@ -20,7 +20,7 @@ export const SELLER_GROUPS: readonly Group[] = [
   ] },
   { id: "analyses", label: "Ce qui marche (Shoppy AI)", icon: "sparkles", items: [
     ["/vendeur/ia", "Vue d'ensemble Shoppy AI", "sparkles"], ["/vendeur/ia/ventes", "Produits qui marchent et qui ne marchent pas", "trend-up"],
-    ["/vendeur/ia/marche", "Produits gagnants du marché", "trending"], ["/vendeur/ia/concurrents", "Produits des concurrents", "eye"],
+    ["/vendeur/ia/marche", "Produits gagnants (Shoppy, Facebook, TikTok)", "trending"], ["/vendeur/ia/concurrents", "Produits des concurrents", "eye"],
     ["/vendeur/ia/prix", "Mes prix", "tag"], ["/vendeur/ia/stock", "Mon stock", "package"], ["/vendeur/statistiques", "Statistiques", "chart"],
     ["/vendeur/ia/plan", "Plan d'action de la semaine", "check"], ["/vendeur/ia/calendrier", "Calendrier des fêtes", "clock"], ["/vendeur/ia/conseiller", "Poser une question", "message"],
   ] },

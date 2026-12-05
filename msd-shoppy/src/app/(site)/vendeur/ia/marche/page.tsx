@@ -3,6 +3,7 @@ import { getAiAccess } from "@/lib/ai/access";
 import { Locked } from "@/components/ai/Locked";
 import { DemandDashboard, type Demand } from "@/components/ai/DemandDashboard";
 import { WinningProducts } from "@/components/ai/WinningProducts";
+import { SocialTrendWatch } from "@/components/ai/SocialTrendWatch";
 
 export const metadata = { title: "Produits gagnants" };
 
@@ -25,6 +26,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       <p className="text-sm text-slate">Ce que les clients cherchent, regardent et achètent {all ? "sur toute la marketplace" : "dans votre domaine"}.
         {lv === "advanced" && <> <Link href={all ? "/vendeur/ia/marche" : "/vendeur/ia/marche?tout=1"} className="link">{all ? "Voir mon domaine" : "Voir tous les domaines"}</Link></>}</p>
       <WinningProducts domainId={all ? null : mine.shop.domain_id} limit={lv === "basic" ? 4 : 12} />
+      <SocialTrendWatch d={(data as Demand | null) ?? null} days={days} compact={lv === "basic"} />
       {data ? <DemandDashboard d={data as Demand} limited={lv === "basic"} /> : <p className="text-sm text-slate">Analyse indisponible pour le moment.</p>}
       <p className="text-sm text-slate">Pour une idée précise, demandez à <Link href="/vendeur/ia/conseiller?q=Quel+produit+devrais-je+ajouter+%C3%A0+ma+boutique+%3F" className="link">Shoppy AI</Link>.</p>
     </div>

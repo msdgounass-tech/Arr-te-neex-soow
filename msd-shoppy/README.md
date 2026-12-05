@@ -159,6 +159,11 @@ Voir `docs/marketplace/LANCEMENT.md` (décisions à prendre, déploiement, contr
   données communes `lib/promo.ts`). Texte adapté (« lien dans la bio » + mots-clés), photo enregistrée en JPEG, boutons « Ouvrir Instagram » /
   « Publicité Instagram (Gestionnaire Meta) » et « Ouvrir TikTok Ads Manager » / « Publier une vidéo sur TikTok », conseils « Booster » /
   « Promouvoir ». Liens suivis `?src=instagram` / `?src=tiktok` (statistiques). Accès aussi depuis « Partager et promouvoir » (icônes par produit).
+- **Produits gagnants sur Facebook, Instagram et TikTok** (`SocialTrendWatch`, dans `/vendeur/ia/marche` et `/vendeur/facebook-ads`) : liste
+  recalculée automatiquement à chaque visite depuis les données réelles de Shoppy (recherches sans offre, recherches fréquentes, produits consultés,
+  catégories qui vendent). Chaque mot ouvre la Bibliothèque publicitaire Meta (publicités actives au Sénégal), TikTok, la recherche Shoppy et
+  « Ajouter ce produit » (titre prérempli, `?titre=`). Limite assumée : l'API Ad Library de Meta ne fournit les publicités commerciales que pour
+  l'UE et le Royaume-Uni ; la copie automatisée du site Facebook est interdite par ses conditions. Aucun chiffre Facebook n'est donc importé ni inventé.
 - **Option avancée (dormante)** : si `META_APP_ID` et `META_APP_SECRET` sont un jour définis, le propriétaire peut en plus connecter son compte
   et créer des publicités en pause depuis Shoppy (jeton chiffré, `meta_owner_guard`, `appsecret_proof`, boutiques de démonstration exclues).
   Étapes : `docs/marketplace/LANCEMENT.md` § 1, ligne 11 (facultatif).
